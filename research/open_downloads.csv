@@ -8,7 +8,7 @@ id,result,source,words,note
 1-237,ok,pdf arxiv.org,13192,
 1-223,ok,pdf wrap.warwick.ac.uk,6848,
 1-245,failed,,,no file listed
-1-207,failed,,,www.ebi.ac.uk 500; not a PDF: pmc.ncbi.nlm.nih.gov; iris.uniroma1.it <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate 
+1-207,failed,,,not a PDF: pmc.ncbi.nlm.nih.gov; iris.uniroma1.it <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate ; www.ebi.ac.uk The read operation timed out
 1-271,failed,,,no file listed
 1-279,ok,pdf arxiv.org,22536,
 1-309,failed,,,no file listed
@@ -25,3 +25,98 @@ id,result,source,words,note
 1-343,ok,xml epmc,5914,
 2-S369,ok,pdf riviste.unime.it,6189,
 2-S384,ok,pdf research.dial.uclouvain.be,8421,
+1-449,failed,,,www.ebi.ac.uk 500
+1-516,ok,xml epmc,6302,
+2-S383,ok,xml epmc,7307,
+2-S445,ok,pdf iopscience.iop.org,7972,
+2-S412,ok,pdf www.dora.lib4ri.ch,7334,
+2-S394,ok,pdf iopscience.iop.org,9097,
+2-S660,failed,,,no file listed
+2-S396,ok,pdf arxiv.org,9572,
+2-S625,ok,pdf iopscience.iop.org,4993,
+2-S410,ok,pdf lirias.kuleuven.be,11818,
+2-S386,ok,pdf www.dora.lib4ri.ch,7869,
+2-S698,ok,pdf iopscience.iop.org,8097,
+2-S472,ok,pdf ro-journal.biomedcentral.com,5591,
+2-S764,ok,pdf zenodo.org,5216,
+2-S473,ok,pdf ro-journal.biomedcentral.com,6247,
+2-S766,ok,pdf hal.science,9302,
+2-S562,failed,,,no file listed
+2-S607,failed,,,no file listed
+1-1011,ok,pdf arxiv.org,12477,
+1-1024,ok,pdf journals.plos.org,13990,
+1-565,ok,pdf doi.org,2587,
+1-603,ok,pdf arxiv.org,9903,
+2-S850,ok,pdf riunet.upv.es,5701,
+1-613,ok,pdf arxiv.org,10038,
+1-615,failed,,,zenodo: no readable file
+1-630,ok,pdf arxiv.org,10588,
+2-S500,failed,,,"onlinelibrary.wiley.com refuses scripts, skipped"
+1-611,ok,pdf zen,4578,
+2-S755,ok,pdf jrpr.org,5462,
+2-S680,failed,,,jpr.vyomhansjournals.com 403
+1-638,failed,,,zenodo: no readable file
+2-S725,ok,pdf mcgill.scholaris.ca,36730,
+1-631,ok,pdf arxiv.org,14326,
+1-642,ok,pdf eartharxiv.org,15619,
+2-S734,failed,,,"onlinelibrary.wiley.com refuses scripts, skipped"
+2-S448,failed,,,"onlinelibrary.wiley.com refuses scripts, skipped; digital.csic.es <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate ; hdl.handle.net 403"
+2-S483,ok,pdf nrc-publications.canada.ca,8181,
+1-656,ok,pdf arxiv.org,3420,
+1-662,failed,,,zenodo: no readable file
+1-667,failed,,,zenodo: no readable file
+1-670,failed,,,zenodo: no readable file
+2-S772,failed,,,www.epj-conferences.org 403
+1-650,ok,pdf zen,2898,
+2-S901,failed,,,www.physicamedica.com 403
+1-726,ok,pdf arxiv.org,2559,
+2-S982,failed,,,www.physicamedica.com 403
+1-691,failed,,,zenodo: no readable file
+1-564,failed,,,no file listed
+1-736,ok,pdf link.springer.com,11100,
+1-594,failed,,,no file listed
+1-673,ok,pdf zen,7167,
+2-S545,failed,,,not a PDF: pmc.ncbi.nlm.nih.gov; www.ebi.ac.uk 500
+1-616,failed,,,dl.acm.org 403
+1-841,ok,pdf hal.science,4901,
+1-854,ok,pdf arxiv.org,10798,
+2-S405,ok,xml epmc,6580,
+1-866,ok,pdf arxiv.org,6512,
+1-880,ok,pdf arxiv.org,10789,
+1-722,failed,,,zenodo: no readable file
+1-934,ok,pdf arxiv.org,47890,
+1-685,ok,pdf zen,7314,
+1-943,ok,pdf arxiv.org,12100,
+2-S594,failed,,,not a PDF: pmc.ncbi.nlm.nih.gov; www.ebi.ac.uk The read operation timed out
+1-687,ok,pdf zen,3464,
+1-676,failed,,,no file listed
+2-S102,ok,pdf arxiv.org,13392,
+2-S549,ok,xml epmc,7076,
+2-S1046,ok,pdf arxiv.org,13710,
+2-S105,ok,pdf arxiv.org,13504,
+1-767,failed,,,zenodo: no readable file
+2-S11,ok,pdf hal.science,8017,
+2-S109,ok,pdf arxiv.org,12927,
+1-782,failed,,,zenodo: no readable file
+2-S110,ok,pdf arxiv.org,15086,
+2-S116,ok,pdf arxiv.org,9972,
+2-S125,ok,pdf arxiv.org,10346,
+1-693,ok,pdf zen,4879,
+2-S506,failed,,,www.sciencedirect.com 403; not a PDF: pmc.ncbi.nlm.nih.gov; riunet.upv.es 500; www.ebi.ac.uk The read operation timed out
+1-820,failed,,,zenodo: no readable file
+2-S121,ok,pdf www.biorxiv.org,9616,
+2-S127,ok,pdf arxiv.org,3450,
+2-S709,ok,xml epmc,6404,
+2-S148,ok,pdf arxiv.org,8583,
+1-7,failed,,,"www.sciencedirect.com refuses scripts, skipped"
+2-S15,ok,pdf arxiv.org,12624,
+2-S930,ok,xml epmc,4700,
+1-695,ok,pdf zen,3962,
+2-S18,ok,pdf hal.archives-ouvertes.fr,8578,
+1-805,failed,,,dl.acm.org 403; escholarship.org 403
+2-S16,ok,pdf arxiv.org,73814,
+2-S24,ok,pdf gmd.copernicus.org,6464,
+2-S242,failed,,,no file listed
+2-S22,ok,pdf hal.science,6029,
+1-698,ok,pdf zen,4649,
+2-S170,ok,pdf arxiv.org,13000,

@@ -9,7 +9,7 @@ R.sort(key=lambda x: (sys.argv.index(x['document']), x['id']))
 done = {x['id']: x for x in csv.DictReader(open(LOG, encoding='utf-8-sig'))} if os.path.exists(LOG) else {}
 R = [x for x in R if done.get(x['id'], {}).get('result') != 'ok']
 lock = threading.Lock(); hosts = collections.defaultdict(threading.Lock); last = {}; refused = collections.Counter()
-def get(u, t=40):
+def get(u, t=20):
     h = urllib.parse.urlparse(u).netloc
     with lock: L = hosts[h]
     with L:
@@ -40,11 +40,11 @@ def sources(x, W):
     d = x['doi'].lower(); m = re.match(r'10\.48550/arxiv\.(.+)', d)
     if m: yield 'pdf', 'https://arxiv.org/pdf/' + m[1]
     if d.startswith('10.5281/zenodo.'): yield 'zen', d.split('zenodo.')[1]
-    if d and not m and not d.startswith('10.5281'): yield 'epmc', d
     for l in W.get(d, []):
         u = l.get('pdf_url'); p = l.get('landing_page_url') or ''; a = re.search(r'arxiv\.org/(?:abs|pdf)/([\w.\-/]+)', (u or '') + ' ' + p)
         if a: yield 'pdf', 'https://arxiv.org/pdf/' + a[1].removesuffix('.pdf')
         elif u: yield 'pdf', u
+    if d and not m and not d.startswith('10.5281'): yield 'epmc', d   # last: slow, and everybody waits in line for it
 def one(x, W):
     n = x['id'].split('-', 1)[1]; why = []; seen = set()
     if os.path.exists(TXT + n + '.txt'): return dict(id=x['id'], result='ok', source='already there', words=len(open(TXT + n + '.txt', encoding='utf-8', errors='ignore').read().split()), note='')
@@ -84,5 +84,5 @@ def job(x):
     with lock:
         done[x['id']] = r
         with open(LOG, 'w', encoding='utf-8-sig', newline='') as f: w = csv.DictWriter(f, ['id', 'result', 'source', 'words', 'note']); w.writeheader(); w.writerows(done.values())
-with ThreadPoolExecutor(8) as p: list(p.map(job, R))
+with ThreadPoolExecutor(24) as p: list(p.map(job, R))
 c = collections.Counter((x['document'], done[x['id']]['result']) for x in R); print(dict(c))

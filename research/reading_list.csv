@@ -73,32 +73,16 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-208,R3,2,out: duplicate,hybrid,2018,RECORDS: improved Reporting of montE CarlO RaDiation transport Studies,10.1016/j.ijrobp.2018.04.003,article
 1-213,R3,2,open,diamond,2023,FLUKAVAL – A validation framework for the FLUKA radiation transport Monte Carlo code,10.1051/epjconf/202328416006,conference-paper
 1-245,R3,2,open,gold,2025,Methodological benchmarking of GATE and TOPAS for 6 MV LINAC beam modeling and simulation efficiency,10.3389/fphy.2025.1671778,article
-1-264,R3,2,open,diamond,2024,Validation of the Elekta Synergy Platform Linac at 6 MV Photon Beam using PRIMO Monte Carlo Software,10.4103/jmp.jmp_48_24,article
 1-271,R3,2,open,diamond,2018,Comparison of ScintSim1 and Geant4 Monte Carlo simulation codes for optical photon transport in thick segmented scintillator arrays,10.22038/ijmp.2018.12841,article
-1-303,R3,2,open,hybrid,2021,Development and evaluation of a GEANT4‐based Monte Carlo Model of a 0.35 T MR‐guided radiation therapy (MRgRT) linear accelerator,10.1002/mp.14761,article
 1-309,R3,2,open,green,2026,"Cross-Code Monte Carlo Agreement for Permanent Iodine-125 Implant Dosimetry using TOPAS, OpenGATE, and PENELOPE",10.2139/ssrn.7570234,preprint
-1-318,R3,2,open,hybrid,2022,A high‐resolution dose calculation engine for X‐ray microbeams radiation therapy,10.1002/mp.15637,article
 1-319,R3,2,open,hybrid,2023,Development of a stand‐alone precalculated Monte Carlo code to calculate the dose by alpha and beta emitters from the Ra‐224 decay chain,10.1002/mp.16446,article
 1-334,R3,2,locked,closed,2018,RapidBrachyMCTPS: a Monte Carlo-based treatment planning system for brachytherapy applications,10.1088/1361-6560/aad97a,article
-1-343,R3,2,open,hybrid,2022,Accuracy of Acuros$$^{\text {TM}}$$ BV as determined from GATE monte-carlo simulation,10.1007/s13246-022-01190-8,article
-1-389,R3,2,open,hybrid,2021,An electromagnetic physics constructor for low energy polarised X-/gamma ray transport in Geant4,10.1016/j.nimb.2021.06.009,article
-1-413,R3,2,open,hybrid,2026,Comparison of percentage depth dose measurements obtained with three detector technologies and Monaco TPS calculations in a 1 × 1 cm 2 small photon field,10.1088/2057-1976/ae995f,article
 1-449,R3,2,open,hybrid,2025,TOPAS-nBio-Reg: a regression testing system for track structure simulations in TOPAS-nBio,10.1088/1361-6560/add4b9,article
 1-498,R3,2,locked,closed,2024,GATE Monte Carlo approach to heterogeneity dose distribution in small fields used in radiation therapy,10.1088/2057-1976/ad36cd,article
 1-501,R3,2,locked,closed,2021,Dose divergence between monte carlo simulation and experimental measurements in the build-up region for a photon beam,10.1016/j.radphyschem.2021.109643,article
-1-516,R3,2,open,gold,2023,"Generation, validation, and benchmarking of a commercial independent Monte Carlo calculation beam model for multi-target SRS",10.1016/j.zemedi.2023.08.004,article
-1-521,R3,2,open,green,2021,Verification of charged particle transport in electromagnetic fields using Monte Carlo Simulations for ion beam dosimetry applications,10.34726/hss.2021.81880,dissertation
 1-90,R3,2,locked,closed,2026,Efficient raytracing‐based quasi‐analytical photon beam transport in a multi‐leaf collimator for gimbal‐mounted O‐ring radiotherapy system,10.1002/mp.70220,article
 2-S1374,R3,2,open,bronze,2021,Report of AAPM Task Group 219 on independent calculation‐based dose/MU verification for IMRT,10.1002/mp.15069,review
-2-S369,R3,2,open,diamond,2020,Monte Carlo based dose-rate assessment in 18F-Choline PET examination: a comparison between GATE and GAMOS codes,10.1478/aapp.981a5,article
-2-S383,R3,2,open,gold,2018,Validation and clinical implementation of an accurate Monte Carlo code for pencil beam scanning proton therapy,10.1002/acm2.12420,article
-2-S384,R3,2,open,green,2018,Validation and application of a fast Monte Carlo algorithm for assessing the clinical impact of approximations in analytical dose calculations for pencil beam scanning proton therapy,10.1002/mp.13231,article
-2-S386,R3,2,open,gold,2026,ESTRO-EPTN guidelines for independent dose calculation and log file-based patient-specific quality assurance in scanned particle therapy,10.1016/j.phro.2026.101109,article
-2-S394,R3,2,open,hybrid,2026,GATE 10 Monte Carlo particle transport simulation: I. Development and new features,10.1088/1361-6560/ae237b,article
-2-S396,R3,2,open,hybrid,2026,"Clinical test cases for commissioning, QA, and benchmarking of model‐based dose calculation algorithms in 1 ⁹ 2 Ir HDR gynecologic tandem and ring brachytherapy",10.1002/mp.70260,article
 2-S405,R3,2,open,hybrid,2026,Generation of 3D reference dosimetric datasets towards adoption of model‐based dose calculations for permanent implant prostate brachytherapy,10.1002/mp.70309,article
-2-S410,R3,2,open,hybrid,2019,"Comparison of penh, fluka, and Geant4/topas for absorbed dose calculations in air cavities representing ionization chambers in high‐energy photon and proton beams",10.1002/mp.13737,article
-2-S412,R3,2,open,hybrid,2020,Evaluation of GATE‐RTion (GATE/Geant4) Monte Carlo simulation settings for proton pencil beam scanning quality assurance,10.1002/mp.14481,article
 2-S424,R3,2,locked,closed,2026,A proof-of-concept implementation of a patient-specific Geant4 Monte Carlo dose evaluation framework for SFRT,10.1088/2057-1976/ae8d2c,article
 2-S445,R3,2,open,hybrid,2021,A study of Type B uncertainties associated with the photoelectric effect in low-energy Monte Carlo simulations,10.1088/1361-6560/abebfd,article
 2-S448,R3,2,open,hybrid,2023,A MC‐based anthropomorphic test case for commissioning model‐based dose calculation in interstitial breast 192‐Ir HDR brachytherapy,10.1002/mp.16455,article
@@ -122,7 +106,6 @@ id,document,closeness,status,open_access,year,title,doi,type
 2-S698,R3,2,open,hybrid,2026,"RapidBrachyMCTPS 3.0: recent updates and validation of RapidBrachyMCTPS, a Monte Carlo-based brachytherapy treatment planning system",10.1088/1361-6560/ae72e9,article
 2-S709,R3,2,open,gold,2026,A Monte Carlo based dose verification tool for an HDR Ir‐192 brachytherapy source and its evaluation on extremity malignancies,10.1002/acm2.70778,article
 2-S712,R3,2,locked,closed,2026,Monte Carlo intercomparison of TG-43 dosimetric parameters for clinical 192 Ir and 125 I brachytherapy sources,10.1088/1361-6560/aea7f6,article
-2-S725,R3,2,open,green,2026,Monte Carlo characterization and validation of a GE discovery CT750~HD CT Scanner for patient-specific dosimetry,10.82308/56691,dissertation
 2-S734,R3,2,open,hybrid,2026,Dosimetric characterization of Valencia surface applicators using HDR brachytherapy Flexisource 192 Ir: Experimental and Monte Carlo validation,10.1002/mp.70787,article
 2-S748,R3,2,locked,closed,2018,A Survey of Photon Cross Section Data for use in EPICS2017,10.61092/iaea.1371-x20k,report
 2-S755,R3,2,open,diamond,2018,Analysis of Dose Distribution According to the Initial Electron Beam of the Linear Accelerator: A Monte Carlo Study,10.14407/jrpr.2018.43.1.10,article
@@ -136,22 +119,14 @@ id,document,closeness,status,open_access,year,title,doi,type
 2-S901,R3,2,open,hybrid,2020,Experimental benchmarking of RayStation proton dose calculation algorithms inside and outside the target region in heterogeneous phantom geometries,10.1016/j.ejmp.2020.07.010,article
 2-S930,R3,2,open,gold,2024,Evaluating the effect of higher Monte Carlo statistical uncertainties on accumulated doses after daily adaptive fractionated radiotherapy in prostate cancer,10.1016/j.phro.2024.100636,article
 2-S982,R3,2,open,hybrid,2025,Simulation of digital mammographic images using GAMOS: Proof of concept,10.1016/j.ejmp.2025.104995,article
-1-1011,R4,2,open,diamond,2026,Neural Quantum States in Mixed Precision,10.48550/arxiv.2601.20782,conference-paper
-1-1024,R4,2,open,gold,2026,Reduced-precision stochastic simulation for mathematical biology,10.1371/journal.pcbi.1014286,article
 1-564,R4,2,open,hybrid,2026,WGSLsmith: Randomised Testing for the WebGPU Shading Language,10.1145/3837729.3840486,conference-paper
-1-565,R4,2,open,bronze,2025,Cocoro: Fast Simulation of Cardiac Electrophysiology with WebGPU,10.22489/cinc.2025.271,conference-paper
 1-594,R4,2,open,gold,2026,QoE-Aware Dispatch Sizing and Work Allocation for WebGPU Compute,10.1109/access.2026.3764109,article
-1-603,R4,2,open,green,2026,GPU Goldmines: Tunable WebGPU Kernels for Edge LLM Inference,10.48550/arxiv.2610.17321,preprint
-1-611,R4,2,open,green,2026,Single-Kernel Fusion for Autoregressive Transformer Decoding via WebGPU Compute Shaders,10.5281/zenodo.19344276,preprint
-1-613,R4,2,open,green,2026,GPU-Resident Speculative Decoding for In-Browser LLM Inference with WebGPU,10.48550/arxiv.2610.39761,preprint
 1-615,R4,2,open,green,2026,Mamba WebGPU: First Browser-Native Selective State Space Model Inference Engine,10.5281/zenodo.20464724,software
 1-616,R4,2,open,hybrid,2025,From WebGL to WebGPU: A Reality Check of Browser-Based GPU Acceleration,10.1145/3730567.3764504,conference-paper
-1-630,R4,2,open,green,2026,Mutation Testing and Fuzzing at Scale: Growing the WebGPU Conformance Test Suite,10.48550/arxiv.2612.14035,preprint
 1-631,R4,2,open,green,2026,"Llamas on the Web: Memory-Efficient, Performance-Portable, and Multi-Precision LLM Inference with WebGPU",10.48550/arxiv.2605.20706,preprint
 1-638,R4,2,open,green,2026,"SOLIDIFY WebGPU Results for NIST PFHub Benchmark 1a (2D Periodic Spinodal Decomposition, t = 1000)",10.5281/zenodo.24516518,dataset
 1-642,R4,2,open,green,2026,FluxCell: A Single-Dispatch MUSCL-Hancock Solver for Shallow Flow and Scalar Transport in WebGPU,10.31223/x56z5t,preprint
 1-650,R4,2,open,green,2026,Single-Kernel Fusion for Sequential Fitness Evaluation via WebGPU Compute Shaders,10.5281/zenodo.19331833,preprint
-1-656,R4,2,open,green,2026,"Dispatch Overhead, Not Kernel Quality: The Performance Bottleneck in Single-Stream WebGPU LLM Inference",10.48550/arxiv.2608.08730,preprint
 1-662,R4,2,open,green,2026,Raw checkpoint data: 3D dendrite tip selection with a single-precision WebGPU phase-field solver,10.5281/zenodo.24617044,dataset
 1-667,R4,2,open,green,2026,webgpu-q: Browser-native quantum chemistry and a browser-tab swarm that scales Hartree–Fock to C₆₀,10.5281/zenodo.20494382,software
 1-670,R4,2,open,green,2026,Output Agreement Before Speed: A Cross-Device Study of WASM and WebGPU for Browser-Based Computer Vision,10.5281/zenodo.21825202,dataset
@@ -458,8 +433,33 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-237,R3,2,read,hybrid,2026,SDE-based Monte Carlo dose calculation for proton therapy validated against Geant4,10.1088/1361-6560/ae5586,article
 1-246,R3,2,read,gold,2022,Development of a virtual source model for Monte Carlo‐based independent dose calculation for varian linac,10.1002/acm2.13556,article
 1-254,R3,2,read,hybrid,2026,Macro Monte Carlo dose calculation for very high energy electron (VHEE) radiotherapy,10.1002/mp.70539,article
+1-264,R3,2,read,diamond,2024,Validation of the Elekta Synergy Platform Linac at 6 MV Photon Beam using PRIMO Monte Carlo Software,10.4103/jmp.jmp_48_24,article
 1-279,R3,2,read,green,2024,Intercomparison exercise on Monte Carlo simulations of electron spectra and energy depositions by a single gold nanoparticle under x-ray irradiation,10.12768/zw0r-6z73,preprint
+1-303,R3,2,read,hybrid,2021,Development and evaluation of a GEANT4‐based Monte Carlo Model of a 0.35 T MR‐guided radiation therapy (MRgRT) linear accelerator,10.1002/mp.14761,article
 1-305,R3,2,read,gold,2026,Anthropomorphic phantom dosimetry and validation of 150–200 MeV very high-energy electron radiotherapy at CERN,10.1038/s42005-026-02857-4,article
+1-318,R3,2,read,hybrid,2022,A high‐resolution dose calculation engine for X‐ray microbeams radiation therapy,10.1002/mp.15637,article
+1-343,R3,2,read,hybrid,2022,Accuracy of Acuros$$^{\text {TM}}$$ BV as determined from GATE monte-carlo simulation,10.1007/s13246-022-01190-8,article
+1-389,R3,2,read,hybrid,2021,An electromagnetic physics constructor for low energy polarised X-/gamma ray transport in Geant4,10.1016/j.nimb.2021.06.009,article
+1-413,R3,2,read,hybrid,2026,Comparison of percentage depth dose measurements obtained with three detector technologies and Monaco TPS calculations in a 1 × 1 cm 2 small photon field,10.1088/2057-1976/ae995f,article
+1-516,R3,2,read,gold,2023,"Generation, validation, and benchmarking of a commercial independent Monte Carlo calculation beam model for multi-target SRS",10.1016/j.zemedi.2023.08.004,article
+1-521,R3,2,read,green,2021,Verification of charged particle transport in electromagnetic fields using Monte Carlo Simulations for ion beam dosimetry applications,10.34726/hss.2021.81880,dissertation
+2-S369,R3,2,read,diamond,2020,Monte Carlo based dose-rate assessment in 18F-Choline PET examination: a comparison between GATE and GAMOS codes,10.1478/aapp.981a5,article
+2-S383,R3,2,read,gold,2018,Validation and clinical implementation of an accurate Monte Carlo code for pencil beam scanning proton therapy,10.1002/acm2.12420,article
+2-S384,R3,2,read,green,2018,Validation and application of a fast Monte Carlo algorithm for assessing the clinical impact of approximations in analytical dose calculations for pencil beam scanning proton therapy,10.1002/mp.13231,article
+2-S386,R3,2,read,gold,2026,ESTRO-EPTN guidelines for independent dose calculation and log file-based patient-specific quality assurance in scanned particle therapy,10.1016/j.phro.2026.101109,article
+2-S394,R3,2,read,hybrid,2026,GATE 10 Monte Carlo particle transport simulation: I. Development and new features,10.1088/1361-6560/ae237b,article
+2-S396,R3,2,read,hybrid,2026,"Clinical test cases for commissioning, QA, and benchmarking of model‐based dose calculation algorithms in 1 ⁹ 2 Ir HDR gynecologic tandem and ring brachytherapy",10.1002/mp.70260,article
+2-S410,R3,2,read,hybrid,2019,"Comparison of penh, fluka, and Geant4/topas for absorbed dose calculations in air cavities representing ionization chambers in high‐energy photon and proton beams",10.1002/mp.13737,article
+2-S412,R3,2,read,hybrid,2020,Evaluation of GATE‐RTion (GATE/Geant4) Monte Carlo simulation settings for proton pencil beam scanning quality assurance,10.1002/mp.14481,article
+2-S725,R3,2,read,green,2026,Monte Carlo characterization and validation of a GE discovery CT750~HD CT Scanner for patient-specific dosimetry,10.82308/56691,dissertation
+1-1011,R4,2,read,diamond,2026,Neural Quantum States in Mixed Precision,10.48550/arxiv.2601.20782,conference-paper
+1-1024,R4,2,read,gold,2026,Reduced-precision stochastic simulation for mathematical biology,10.1371/journal.pcbi.1014286,article
+1-565,R4,2,read,bronze,2025,Cocoro: Fast Simulation of Cardiac Electrophysiology with WebGPU,10.22489/cinc.2025.271,conference-paper
+1-603,R4,2,read,green,2026,GPU Goldmines: Tunable WebGPU Kernels for Edge LLM Inference,10.48550/arxiv.2610.17321,preprint
+1-611,R4,2,read,green,2026,Single-Kernel Fusion for Autoregressive Transformer Decoding via WebGPU Compute Shaders,10.5281/zenodo.19344276,preprint
+1-613,R4,2,read,green,2026,GPU-Resident Speculative Decoding for In-Browser LLM Inference with WebGPU,10.48550/arxiv.2610.39761,preprint
+1-630,R4,2,read,green,2026,Mutation Testing and Fuzzing at Scale: Growing the WebGPU Conformance Test Suite,10.48550/arxiv.2612.14035,preprint
+1-656,R4,2,read,green,2026,"Dispatch Overhead, Not Kernel Quality: The Performance Bottleneck in Single-Stream WebGPU LLM Inference",10.48550/arxiv.2608.08730,preprint
 1-1109,R5,2,read,closed,2019,CUDA au Coq: A Framework for Machine-validating GPU Assembly Programs,10.23919/date.2019.8715160,conference-paper
 1-582,R5,2,read,diamond,2025,SafeRace: Assessing and Addressing WebGPU Memory Safety in the Presence of Data Races,10.1145/3763075,article
 1-64,R7,2,read,closed,2025,Statistical uncertainty-aware dual-path dilated convolution fusion framework for Monte Carlo dose denoising: Enhancing accuracy and efficiency in radiotherapy planning,10.1016/j.ejmp.2025.105700,article

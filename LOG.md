@@ -105,3 +105,5 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - Batches I01 to I04 and J01 to J03 read: 21 papers, 165 new findings (F443 to F607). All quotes passed. The answers in R1 to R7, B3 and B6 are **not updated yet** with these.
 - Bug in `get_open.py`, found on the first run: this `pdftotext` can't read a PDF from memory, so every PDF looked empty. Fixed, and tested on a right and a wrong paper.
 - 1-208 is the same report as 1-1874 (RECORDS), so it's out as a duplicate.
+- Batches J04, J05, J06, J08 and J09 are in too. J07 and J11 were still being read when the 5-hour limit was almost used up (23 Dec, about 19:06).
+- **To continue:** `python merge.py J07 J11` if their answer files exist and pass, otherwise read them again. Then `python batch.py J 4 75000 R7` for the next batches. Each batch goes to one Sonnet agent.
