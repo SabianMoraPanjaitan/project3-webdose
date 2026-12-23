@@ -114,7 +114,7 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 **Start here after the limit resets (written 23 Dec, evening)**
 1. Waiting to be read: 165 downloaded papers (R3 4, R4 16, B6 42, R2 23, B3 2, R5 33, R6 24, R7 21).
 2. In `research/`: `python batch.py J 4 75000 R7` makes four batches. One Sonnet agent per batch, with `prisma/fulltext/instructions.md`. Leave out R7 until the rest is read.
-3. When an agent is done: `python merge.py J12` (the batch name), then `build_docs.py`, `make_prisma.py`, `check_docs.py`, `publish.py`, `push.sh`.
+3. When an agent is done: `python merge.py J12` (the batch name), then `build_docs.py`, `make_prisma.py`, `check_docs.py`, `publish.py`, `commit.sh`. Then send Sabian the push command.
 4. After every round: new conclusions go into `research/KEY_POINTS.md`.
 5. When a question is fully read: update its answer. First R3, R4, B6 and R2.
 6. R8 (`research/R8_LIST.md`, 28 sources) isn't read yet, and Sabian hasn't said if the list is final.
@@ -123,3 +123,4 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 
 - 120 open papers failed to download. They're in `research/DOWNLOAD_FAILED.md` with the reason.
 - Cost, for planning: about 64 papers took a quarter of one 5-hour limit.
+- **Rule from Sabian: every push goes through him.** Claude copies and commits, then sends the command. Claude had pushed tonight's commits itself, because it read "rajin git push" as its own job.

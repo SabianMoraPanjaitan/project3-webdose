@@ -42,7 +42,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 
 **3. Build** our engine, following that methodology
 
-**GitHub:** Geant4 results, research documents and the log are pushed (23 Dec 2026). Push after every finished step with `publish.py`.
+**GitHub:** Geant4 results, research documents and the log are pushed (23 Dec 2026). After every finished step Claude copies and commits, and Sabian pushes.
 
 ## Goal 1: B1, our dose matches Geant4 (must have)
 
