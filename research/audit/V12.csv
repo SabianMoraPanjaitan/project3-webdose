@@ -1,0 +1,52 @@
+id,verdict,problem,better_finding,place
+F662,right,,,"Lines 526, 545-568 (Sec 3.1.2, 3.1.5, 3.1.7) and 2384-2390 (Sec 4.5)"
+F664,condition missing,The two spreads are not like for like. 1.2% is five positions at one energy (100 kVp) on the ideal phantom; 13.7% covers five positions and four tube voltages together. At one voltage the largest positional difference was 8.9% (80 kVp).,"Measured: dose/kerma ratio in the air cavity varied 1.2% over five positions with the reference source (100 kVp only), but up to 8.9% at one voltage (80 kVp) and 13.7% over all positions and four voltages with the new source, so electron transport was kept.","Lines 1962, 2028, 2103 (Sec 4.3.1) and Sec 5.1.2"
+F665,right,,,"Line 2420 (Sec 4.6.3), line 2452 (Sec 4.6.4), Table 4.18 lines 2618-2640"
+F836,right,,,Sec 3.3 lines 334-338; Conclusions lines 363-364
+F837,right,,,Sec 3.3 line 334 and the lines after it
+F838,right,,,Introduction line 100 (command); Conclusions line 363 (interpolation)
+F839,right,,,"Sec 3.1 lines 303-320, Sec 3.2 lines 322-331"
+F840,right,,,Sec 3.4 lines 342-354
+F1310,condition missing,"The count 1,022 of 1,077 is Krakow only. Emory passed 47 of 52 layers. The finding puts it after both averages as if it covered both. The measurement was also a 2D slice compared with a 3D calculated dose.","Method: gamma 2%/2 mm, local dose, 2% cutoff, 2D ionization chamber array slice against 3D FRED dose; pass if rate above 90%. Krakow averaged 97.83% (1,022 of 1,077 layers passed), Emory 95.51% (47 of 52 passed).",Sec 2.5 line 188; Sec 3.2 line 244
+F681,right,,,Sec 2.2 lines 28 and 66
+F141,right,,,Sec 4.3.1 line 430
+F158,right,,,Sec 7.1 lines 1297-1299
+F262,right,,,Sec 6 lines 1228-1229
+F263,right,,,"Sec 1.1 lines 50-52, Sec 4.3.1 line 429"
+F693,right,,,Line 122 (Sec 2.4)
+F695,right,,,"Line 120 (Sec 2.3), line 289 for the experimental matrix operations"
+F723,condition missing,"Every measured dispatch had its own command encoder and queue submit, which make up most of the cost (submit 40%, encoder create and finish about 39%). It is not the price of one more dispatch inside a shared pass. The use should say few submits, not few dispatches.","Author measured 24 to 36 µs on Vulkan and 32 to 71 µs on Metal per dispatch that is encoded and submitted separately, final synchronisation (about 450 µs) excluded. Submit and encoder creation/finish dominate. Same for float32 and float16.","Sec 3 (Background), Sec 5.1, Figures 1, 2 and 4"
+F729,wrong,"Not all measurements were native. Figure 1 also shows sequential per-dispatch cost for Chrome (RTX 5090) and Safari (Apple M2), and Sec 5.1 mentions both. Only the fusion experiment was native Dawn alone.","Weak point: per-dispatch cost was measured on Dawn, wgpu, Chrome and Safari, but no Firefox result appears, and the causal fusion experiment ran only on one native setup (RTX 5090, Dawn, Vulkan, batch size 1).","Figure 1 labels, Sec 4.1, 4.2, 5.1, Scope in Sec 6"
+F976,right,,,"Sec 5 lines 134, 148-154"
+F977,condition missing,The 2.9 microvolt is for channel and mesh runs corrected with one 64-bit residual pass on the host. The same author's plain f32 runs differed by up to 203 microvolt (paper 702). Our engine has no such correction.,"Measured after one 64-bit host refinement pass: T4 and SwiftShader waveforms differ by at most 2.9 microvolt, iteration totals by at most 0.16%, not bit-identical. Deno/wgpu on the same T4 was bit-identical to Node/Dawn.",Sec 4 lines 45 and 77
+F978,right,,,Sec 6 line 157
+F143,right,,,"Sec 5.3 line 209, Sec 6 line 240"
+F159,wrong,"The units are wrong by a million. The text file lost the micro sign: 203 V and 0.09 V are 203 µV and 0.09 µV. The LSB values (81.5-391 = 0.74-16.5 LSB, LSB 244 or 15.3 µV in paper 687) prove it.","Measured: unrefined FP32 differed between T4 and SwiftShader CPU emulation, with individual decision voltages up to 203 µV apart (LSB 15.3 to 244 µV); after refinement warm runs agreed within 0.09 µV. The author did not isolate the cause.","Sec 5.2 line 204; units from 687.txt lines 7, 42 and 114"
+F266,right,,,Sec 5.3 line 209
+F145,right,,,"Table 4 (lines 759-771), Sec 5.4 lines 776-787"
+F160,right,,,"Sec 1.1 line 74, Sec 5.4 line 776, Sec 5.5 line 789"
+F267,right,,,Sec 2.3 lines 196-197
+F888,right,,,Sec 2.4 line 52
+F889,right,,,Sec 2.4 lines 53-54
+F890,right,,,Sec 2 line 59 and Sec 3.1 line 75
+F996,right,,,Sec 4.10 line 598
+F953,right,,,Sec 4.5 line 836
+F955,right,,,Sec 4.5 line 839
+F1546,right,,,"Abstract line 5, Sec 1 lines 25 and 104"
+F1548,right,,,"Sec 6.1 lines 1026-1037, Sec 6.2 line 1040, Sec 6.3.3 line 1180"
+F1552,right,,,"Sec 6.2 lines 1039-1040, lines 1078-1110, Table 5"
+F969,right,,,"Sec 4.2 line 167, Sec 4.4 line 195"
+F068,right,,,Sec 6.2 lines 1940-1958
+F273,right,,,"Abstract line 12, Table 4 line 1807, Sec 6 lines 1816-1817"
+F274,right,,,Sec 6 line 1700
+F275,right,,,Sec 8 lines 2399 and 2404
+F278,condition missing,"The checker only works on programs where every event terminates, with no loops and no unbounded allocation, and only over inputs allowed by the hand-written preconditions. A photon transport shader is a loop, so this method does not carry over to the whole kernel.","Authors' claim: their SMT-based checker (Rosette plus Z3) tests an assertion for all inputs allowed by its preconditions, only for loop-free, terminating EPICS programs. It found errors in a radiotherapy control program that reviews, unit tests and system tests had missed.",Symbolic Interpreter section lines 46-56 and 105-110; Writing Properties; Errors Found line 184
+F279,right,,,"Errors Found lines 185-189, Figure 3 caption"
+F280,right,,,Line 49
+F281,right,,,"Coding the Trace Validator; Differential Testing lines 223-224, 239"
+F282,right,,,Errors Found line 190
+F1428,right,,,"Abstract line 6, line 34, Sec 6.1 lines 455 and 512, Sec 6.5 line 654"
+F1429,right,,,Sec 5.2 line 407
+F1430,right,,,"Line 50, Listing 1 line 53, footnote 2 line 56"
+F1431,right,,,Sec 6.5 lines 590-654
+F1433,right,,,"Sec 6.3 lines 540-553, Figure 9; abstract line 6"

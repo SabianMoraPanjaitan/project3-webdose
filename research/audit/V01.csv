@@ -1,0 +1,51 @@
+id,verdict,problem,better_finding,place
+F1901,wrong,"The paper requests 10^7 (ten million) histories per exam. The text file lost the superscript, and the finding copied it as ""107 histories"".","DosePET is a public dataset of 2,100 PET/CT dose maps from GATE 9.4 (emstandard_opt4, full radioactive decay), scored on the PET grid, with 10^7 (ten million) histories requested per exam and F-18 or Ga-68 ion sources.","Methods, Monte Carlo simulation (line 33); Supplement Sec. 3 (line 179)"
+F1902,right,,,"Supplement Sec. 5 (lines 257-275); Results, dataset contents (line 36)"
+F1903,right,,,Table 1 and footnote (lines 88-102); Results (lines 35-37)
+F1905,right,,,Supplement Sec. 3 (lines 171-179)
+F1267,condition missing,"The distances are radii from the source's central axis, not from its surface, and they include electrons and betas coming out of the source itself. ""Negligible"" has no number behind it, and Section II.C.2 says effects reach up to 9 mm for 60Co.","In water around real brachytherapy sources, electron and initial-beta effects are called negligible (no tolerance given) beyond 2 mm radius from the source axis for 169Yb and 192Ir, 3 mm for 137Cs, and 6-7 mm for 60Co (Section II.C.2 says up to 9 mm).",Section II.C.5 (lines 415-422); II.C.2 (line 163); II.C.4 and Fig. 8
+F1268,right,,,"Section II.C.2, Figs 2 and 3 (lines 163-249)"
+F1269,right,,,Section II.C.2 (line 163)
+F1270,right,,,"Section II.F (line 820); footnotes of Tables 1 and 2 (lines 651, 770)"
+F1271,right,,,Section II.C.2 end and Fig. 3 caption (lines 163-249); II.C.1
+F1272,right,,,Section II.C.1 (line 161)
+F1275,right,,,"Sections II.C.2, II.C.5; Methods II.B (line 84)"
+F1683,right,,,Section 3.3; Table 4 caption and Mistral Large rows (lines 556-712); Section 4.1.1 (line 293)
+F574,right,,,2.6.2 (lines 397-404); 3.1.3 (lines 467-470)
+F575,right,,,3.1.1 (line 439); Discussion (lines 508-510)
+F576,right,,,3.3 (lines 497-505)
+F007,right,,,Table I item 10 and notes on item 10
+F008,right,,,Table I item 9 and notes on item 9
+F009,right,,,Table I items 12 and 15 and their notes
+F010,right,,,Table I items 13 and 14; note on item 13
+F032,right,,,Table I item 5a; notes on item 5
+F041,right,,,Notes on item 7; Table I item 7
+F170,right,,,Table I items 11 and 16; note on item 16
+F225,right,,,Table I items 6 to 8; note on item 8
+F226,right,,,Table I items 18 to 20
+F227,condition missing,"The paper says TG-195 fits only ""where relevant"", and its reference 5 is titled reference data sets for imaging research. The finding leaves that out, so it looks like a ready second reference for 511 keV dose, which the paper does not say.","Authors' suggestion: AAPM TG-195, a set of reference data for imaging research, can serve as partial or complete validation where relevant. New GPU codes should be compared comprehensively with the original code over various parameter values. Whether TG-195 covers 511 keV is not stated.",Notes on items 4 and 17; Reference 5
+F554,right,,,"Section 2 (lines 109, 155); Section 3; limitations (lines 211-216)"
+F555,right,,,"Section 2.3, Eq. 1 (lines 162-164); Section 3 (line 197)"
+F707,condition missing,"The 8 ms gap is not only waiting: the paper says it covers WebLLM's whole host round trip, including token sampling and bookkeeping in JavaScript. Copying a token back costs at most 1.9 ms in the authors' own runtime.","WebLLM (Qwen2.5-0.5B, GTX 1650) took 19.1 ms per token with its synchronous loop and 11.0 ms enqueued back to back. The 8 ms gap includes JavaScript sampling and bookkeeping; the readback itself cost at most 1.9 ms in the authors' runtime.",Section 2.2 (line 38 and the sentence after it); two windows in flight: line 124
+F708,right,,,Section 5.4 (lines 319-323)
+F713,right,,,"Section 6, Deployment Cost (line 416)"
+F848,right,,,Sec. 3.2 and footnote 4 (line 239)
+F851,right,,,Sec. 4 (line 358)
+F854,condition missing,"The 41% is only for the matrix multiplication kernels, tuned on workgroup and tile sizes, and it is an average over the same four GPUs used to pick the values. It does not show how much tuning helps another kind of shader.","For matrix multiplication kernels, workgroup and tile sizes picked by sweeping thousands of configurations on four GPUs from four vendors gave a 41% average kernel speedup across those GPUs over values hand-picked mainly on Apple GPUs.","Sec. 3.2, Matrix Multiplication (lines 236-241)"
+F856,right,,,Sec. 4.9 text (line 259); hardware line 123; limitation in Sec. 5.1 (line 539)
+F857,right,,,Sec. 5 (line 534); Supplement (line 881); Sec. 5.1 (line 539)
+F858,right,,,Sec. 3.4 (line 50); Supplement (line 975)
+F859,condition missing,"The big gain comes from the short kernel: one step took only about 1.66 ms at 1024², less than the 3.5 to 4 ms round trip. The paper says this matters below about one million cells. Long dispatches would gain much less.","On an Intel Xe2 integrated GPU, one host round trip cost 3.5 to 4 ms, against 1.66 ms kernel time per 1024² step. Batching 256 steps therefore raised throughput from 106 to 611 million cell-steps/s; longer dispatches gain less.",Sec. 4.7 (line 254); Discussion (line 528)
+F865,condition missing,"The 1.92x is only for the parallel Rastrigin benchmark. In the same paper, on the sequential Acrobot task, the native wgpu version was slower than Chrome (30.5 against 135.9 gen/s), so ""native is about twice as fast"" is not a general result.","On Apple M2 Pro, the same WGSL shader ran 1.92x faster in wgpu-native than in Chrome on Rastrigin (326.5 against 170.3 gen/s). On Acrobot, native was slower (30.5 against 135.9 gen/s), so browser overhead depends on the workload.","Sec. 4.1, Table 1; Sec. 4.3, Table 3"
+F898,condition missing,"The dispatch sounds huge but was short: Table 2 gives 46.2 generations per second on the M2 Pro, so about 22 ms per generation (my calculation). Time per dispatch matters, not the number of steps in it.","The paper runs 1,500 timesteps for 10,000 individuals in one dispatch, about 22 ms on an M2 Pro (from 46.2 gen/s), and does not discuss GPU watchdog timeouts, device loss or dispatch-size limits for slower GPUs.","Sec. 1; Sec. 4.2, Table 2; Sec. 5; searched the text for watchdog, timeout, device loss"
+F878,right,,,Sec. 3 and Table 1 (lines 75-90)
+F1003,right,,,"Section 2, Background (line 28)"
+F1007,right,,,Section 5.1.1 (line 266)
+F1008,right,,,"Section 6, Power limit (lines 559-562); lines 87, 199"
+F1009,right,,,Section 2 (line 27); Section 5.5 (line 516)
+F1827,right,,,"SI, Modes (line 730)"
+F1835,right,,,"S9, Timing protocol (line 8887)"
+F359,right,,,Section 3.B.1 and Fig. 2 (lines 208-218)
+F360,condition missing,"The differences were calculated as a percentage of the local dose in each voxel. The finding does not say so. Without it, it reads as if absolute noise grows towards low dose, while the paper's Eq. 1 has absolute noise shrinking with dose.","Dose differences were calculated as a percentage of the local ground-truth dose. Their variance was smallest near maximum dose and rose towards low dose. The authors infer that Monaco's Statistical Uncertainty setting appears to represent a standard deviation, not a variance.","Section 2.D, definition of the difference (line 155 onwards); Section 3.A, Fig. 1 (lines 198-201); Eq. 1 (lines 63-72)"
+F361,condition missing,The paper gives a third cause for the timings: it was a clinical system whose speed was affected by other users. The finding blames only the history prediction and the 12% cap.,"Achieved noise averaged lower than requested, because Monaco predicts the number of histories and caps each control point at 12% uncertainty. Timings did not follow the expected scaling, for those reasons and because other users were loading the clinical system.",Section 3.A (line 202); Section 3.E (line 346)
+F363,wrong,"The direction is reversed. The low-noise run is the longer one, and it contains the histories of the high-noise run. Also, the paper only says this limits the sample to one; the correlation problem is our own inference.","Weak point: Monaco uses a fixed seed, so a low-noise (longer) run contains the same initial histories as the high-noise run. The paper notes this leaves one sample per setting. Our inference: test and reference are correlated, which can understate differences.",Section 2.A (line 141); Section 2.B

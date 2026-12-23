@@ -1,6 +1,6 @@
 # R8: the basics under our engine
 
-**Project 3, research** · [All documents](README.md) · Status: **list only, nothing read yet** · 23 Dec 2026
+**Project 3, research** · [All documents](README.md) · Status: the free sources are read, see [R8](R8.md) · 24 Dec 2026
 
 ## Question
 
@@ -10,7 +10,7 @@ The other questions say *what* people did. This one says *why* it works.
 
 ## How this list was made
 
-- **Hand-picked, not a systematic search.** Claude suggested 28 sources, partly from memory and partly from three web searches. Sabian cuts or adds before anything is read.
+- **Hand-picked, not a systematic search.** Claude suggested 28 sources, partly from memory and partly from three web searches. Sabian can cut or add.
 - Every link was opened, or looked up by its number in OpenAlex, on 23 Dec 2026. The "why" column comes from titles, abstracts and what Claude already knows, so it gets checked during reading.
 - Peer review isn't required here, that's Sabian's decision. The type of source is written down for each one, so a company article never looks like a paper.
 - It isn't counted in the PRISMA numbers.

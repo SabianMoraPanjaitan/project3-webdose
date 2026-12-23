@@ -1,0 +1,50 @@
+id,verdict,problem,better_finding,place
+F1694,right,,,Sec. 2.2 (Test generation) and 7.1 (Test-driven generation); 2.3 adds that no formal verification suite is presented
+F1708,right,,,"Table 3, Self-Debug without knowledge, SR 32.4 / VER 92.2 (lines 197-220); best-of-three rule line 186"
+F1534,right,,,Sec. 5 line 183 and Table 2
+F1535,right,,,"Sec. 5 line 183 and Table 2 (94.16 ohm, 0.2% off)"
+F1536,condition missing,"The answer was wrong by a factor of about 1.5 million, and the paper says a simple order-of-magnitude check or a manufactured solution would also have caught it. Without this, the bug looks harder to detect than it is.","Measured: a Qwen 3.8 solver (seed 2) never moved boundary values to the right-hand side, so it solved nothing, yet its results converged smoothly. The result was wrong by about a million times; an order-of-magnitude check would also catch it.",Sec. 5 lines 185-190 and Table 3
+F1537,right,,,Sec. 5 line 184 and Sec. 7 line 540
+F1539,right,,,Sec. 7 line 540
+F1644,right,,,Sec. 6.4 line 384; one run per task (line 311)
+F1649,right,,,"Sec. 5.1 line 237, 5.3 line 276, 6.2 line 313"
+F1916,right,,,Sec. 2.1-2.2.3; note the abstract says 0.5 mm resolution while Sec. 2.1 says 1 mm voxels
+F1917,condition missing,"The extreme phantom positions were mostly put in the training set, so the held-out ranges lie between training ranges. The test checks interpolation, not extrapolation.","Measured: 2911 Geant4 samples, 1450 training, 720 validation, 741 test, split by predetermined cuts in beam energy and phantom translation. Held-out ranges lie mostly inside the trained range, so this tests interpolation.","Sec. 2.1 line 73, Sec. 3.2 (extreme cases assigned to training), Sec. 3.3"
+F1918,condition missing,"Table 1 leaves out phantom translations beyond 50 mm, where the models did worst. The error is relative to each voxel's own value, so low-dose voxels count fully.","Measured: the best model had 61.0% of test voxels within 3% and 25.62% within 1% of Geant4, relative to each voxel's own energy, no spatial tolerance. Translations beyond ±50 mm, the worst cases, were excluded.","Sec. 2.2.5, Sec. 3.2, Table 1"
+F1922,right,,,"Sec. 2.1; searched whole text for uncertainty, primaries, histories, events, conservation: none"
+F1923,right,,,Sec. 2.1-2.2.1
+F1924,right,,,Sec. 2.1
+F1926,right,,,Sec. 2.3 and 3.3
+F1928,right,,,Sec. 2.1; the abstract calls the test fractions independent but never says how patients were kept apart
+F1937,right,,,"Sec. 3.1 lines 70 and 94 (six input channels), Fig. 2 caption, Eq. (5)"
+F1939,condition missing,"The 30 cases come from all 180 patients, so some may be training cases. The paper also contradicts itself: Table 5 gives 96.5% and 91.4% for the same subset and reference.","Measured: against EGSnrc on 30 cases, not stated to be unseen, gamma was 95.9% at 3%/3 mm and 90.7% at 2%/2 mm in the text, but 96.5% and 91.4% in Table 5. Against AAA on 27 test cases: 97.8% and 93.7%.","Sec. 3.1 line 70, Sec. 4.1 line 152, Tables 3 and 5"
+F1940,right,,,"Abstract, Tables 3-6; verification section and Table 2 define only gamma and DVH checks, no energy metric"
+F1941,right,,,Sec. 3.1 lines 70 and 95; no statement found on overlap with the 126 training cases
+F1952,right,,,Sec. 2.2 line 108 (rests on one cited 2005 comparison)
+F1953,right,,,Sec. 3 line 156 and line 179
+F1955,right,,,"Sec. 3 Challenge 1, lines 158 and 171"
+F1956,right,,,"Sec. II.A, II.B.1; the network also gets 100 random noise values"
+F1957,right,,,Sec. II.A.1-II.A.3; abstract also calls it interpolation
+F1958,use doesn't follow,Accuracy did not fall steadily with geometry freedom: the most complex phantom (head) was back at 96.3%. That score is flattered by dividing by the bone maximum; brain-only it was 90.4%.,"Measured: in-field test voxels within 1% of the maximum were 96.9% for a fixed bone slab, 87.2% with varying thickness and 96.3% for the head (90.4% brain-only). No steady trend with complexity.","Tables 1-3, Sec. III.C"
+F1959,right,,,Sec. III.A and IV
+F1960,right,,,Sec. III.C and Table 3
+F1961,right,,,"Sec. II.A, Sec. IV, Table 4 (paper writes GTX 1080i); Geant4 noise level per run not given"
+F1962,right,,,Sec. 2.1 and 2.2 lines 21-90 (two orders of magnitude between primary and scatter)
+F1963,right,,,Sec. 2.1 and 2.3
+F1964,right,,,"Sec. 3.1, Eq. (3); the metric is an absolute error, so its sign is unknown; summed cone-beam errors were larger (Table 1)"
+F1966,right,,,"Sec. 3.2, Figs. 8-9"
+F1873,right,,,"Sec. II-A lines 29-33, Sec. II-B line 70"
+F1874,condition missing,"""2 × 105"" lost its exponent: the paper means 2 × 10^5. The paper also says the 500 keV input takes only about 2 s on a GPU, against over 2 hours for the 6 MV reference, so equal particle count is not equal cost.","Weak point: the denoiser input had 2 × 10^5 particles (40% uncertainty at the target), the proposed input 20 million. That input takes about 2 s on a GPU, so particle counts are unequal, but no equal-time comparison is given.","Sec. II-A line 33, Sec. III-B line 121, Sec. III-C line 259"
+F1875,right,,,Table I and line 148; for the energy-shifting network CT helped on pelvis (48.63 to 50.51 dB)
+F1876,right,,,Tables III-V and line 315
+F1877,right,,,"Sec. II-A lines 29-33, Sec. III-A line 119; no patient-level split statement found"
+F1879,right,,,"Sec. 2.2-2.4 lines 45-180, Sec. 4 line 254; the EPID image itself comes from a full Monte Carlo run with 7.7% noise, smoothed by backprojection"
+F1880,right,,,Sec. 2.2 lines 45-62
+F1881,too strong,The paper does report a voxel error: the final mean absolute percentage error over patient voxels was 0.62% for training and 0.68% for test. It also says its gamma limits were chosen because of the 2.8% reference noise.,"Weak point: gamma (3%, 2 mm) counted only voxels at or above 20% of maximum, against a reference with 2.8% uncertainty. Voxel error appears only as one overall average (0.68% on test); no dose bands and no energy total.","Sec. 2.4 loss definition, Sec. 2.5, Sec. 3 first paragraph"
+F1882,condition missing,"The text gives 95% for the field where the first-order dose was worst, not as the lowest network score. Entrance dose is shown for one example patient. The 90 degree beam also crosses more bone, so direction and anatomy changed together.","Measured: on 8 fields at an unseen 90 degree angle, the field with the worst first-order dose (88%) reached 95%; the 0 degree test fields were all above 97%. One example patient showed too high entrance dose. The side beam also crosses more bone.","Sec. 3 lateral dataset paragraph, Figs. 5 and 7, Sec. 4 line 280 onward"
+F1883,right,,,"Sec. 3 and 4; after the 1 h ray tracing each field needs another 20 s for its input, and the ray tracing can be done in advance on a planning CT"
+F1884,wrong,"The particle number lost its exponent. The targets used 10^7 protons per beamlet, not 107. The rest is correct.","Method: a 3D U-Net with transformer bottleneck takes a CT crop, an analytic Gaussian beam-projection channel and beam energy, and outputs one proton beamlet dose. Targets: MCsquare, 10^7 protons per beamlet, below 0.5% uncertainty; 70,285 records from 108 patients.",Sec. 2.1 lines 23-25
+F1885,right,,,"Sec. 3.1 line 352, Table 1, Appendix A.2 line 1334; range error is the 80% distal depth"
+F1886,right,,,"Table 2a and Sec. 4; gamma was 2%, 2 mm, 10% cutoff, four plans per site; the authors leave the cause open"
+F1887,condition missing,"The combined averages do not fit the paper's own group values. 1400 thoracic beamlets at 5.71% and 2100 abdominal at 4.46% average to about 4.96%, not 5.64%; the 1% threshold values give about 10.5%, not 11.05%.","Measured: at the 10% threshold, mean absolute percentage error was 5.71% (thoracic) and 4.46% (abdominal/pelvic); lowering the threshold to 1% of maximum raised them to 12.62% and 9.16%. The paper's combined averages do not match these.","Sec. 3.1 line 352, Tables 1 and 3"
+F1888,right,,,Sec. 2.1 line 23

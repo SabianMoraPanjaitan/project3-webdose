@@ -1,0 +1,51 @@
+id,verdict,problem,better_finding,place
+F1513,wrong,"The paper prints 93%, but 215 missed of 2076 injected is 89.6% caught (93.8% only comes out over all 3480 tests). The misses came from two 5-node graphs, and the cause given is control flow not reaching the race, not low contention.","HiRace caught 1861 of 2076 injected races (89.6%; the paper prints 93%). All 215 misses were on the two 5-node, 5-edge graphs, where control flow likely never reaches the race. So the test input must first make the buggy path run.","Sect. V-D lines 668-669; Table II lines 411-540 (DAG 5n5e 164 missed, counterDAG 5n5e 51 missed)"
+F1516,right,,,"Sect. IV-B line 398, Algorithm 1 lines 355-388"
+F1611,right,,,Section 3.5 line 318
+F1612,use doesn't follow,"The finding itself is right. But 'no kernel verifier here covers them' is not something this paper shows: it speaks only for Revolta, and S1142 on our own list proves a two-thread atomicAdd ticket counter in Lean.","Revolta excludes atomics, data-dependent indexing and data-dependent loop bounds, and simulates one block per run without cross-block checks. That is a limit of Revolta only; S1142 does prove a small atomicAdd counter, without carry.","Section 3.5 lines 317-318, footnote line 99; S1142 Sect. 4.2 line 148"
+F1618,right,,,"Appendix D.1, lines 1708-1712 (Theorem D.1)"
+F1619,right,,,Appendix D.1 line 1714
+F1620,right,,,Appendix D.1 line 1715 and footnote 2
+F1627,right,,,"Atomic updates paragraph, line 333"
+F1628,right,,,Section 6 line 351; Section 2 lines 44-46
+F1629,right,,,Section 6 lines 354-355; line 20
+F1630,right,,,Section 6 line 353
+F1526,right,,,Section 4 list (megakernel item) and Section 4.2 lines 142-150 (the finding says 4.4; the paper has no 4.4)
+F1527,condition missing,"The uniqueness proof also uses SC-per-location (an increment can't read its own or a later write) and value agreement, holds only without mixed-size races, and assumes both threads completed. 'Only atomicity and a single order' is one ingredient short.","The proof uses mutually morally strong relaxed device-scope increments, coherence order, SC-per-location, RMW atomicity and value agreement, with no mixed-size races and complete executions. No ordering between threads is needed. Assume all of these per word for WGSL.",Section 4.2 line 148; Section 3.3 lines 79-80
+F1528,right,,,Section 3.4 lines 86-92; Section 4.2 'Final observation' line 150
+F1529,right,,,Sections 5.2-5.3 lines 163-167
+F1530,right,,,Section 3.2 'Modeling floats' line 61
+F1531,right,,,"Section 4.1 lines 138-141 (plus about 5,600 shared lemma lines not counted), 5.1, AI Usage Statement"
+F1637,right,,,"Whole paper searched: no float width named anywhere; Section 1 line 13 (straight-line only, sound w.r.t. IEEE754), appendix tables"
+F1541,right,,,Section 4.2 end line 537; Section 5 lines 542-543
+F1542,right,,,"Section 3 line 113, Fig. 2 and line 115; no mention of atomics anywhere in the text"
+F429,condition missing,"In the tested code all 4,194,304 adds go to one single result variable, and AO times exist only for the two NVIDIA GPUs (V100, GH200), not the Mi250X. It is the worst contention case, not the price of atomics spread over many voxels.","With all 4,194,304 FP64 values added by atomicAdd into one shared variable, 100 sums took 872 and 739 ms against about 3 to 6 ms for the fastest methods, on V100 and GH200. No AO time for Mi250X; spread-out adds were not tested.","Section III.D lines 366-392, Table 4 lines 393-416, Listing 1 line 160"
+F415,right,,,Section 3.4 lines 242-270
+F417,right,,,Section 9 'Scope of determinism' lines 763-774
+F418,right,,,Section 6 lines 444-453 (a known model family still gets its recorded default for a missing key; only unknown families fail closed)
+F419,right,,,Section 9 lines 779-784; Table 2 lines 333-342; Section 1 line 105
+F420,right,,,Section 9 'Artifact completeness' lines 786-789
+F383,right,,,"Section 1 lines 18-27 (right column cut by left column), Section 3.3 lines 416-450; bounds conditional on Section 3.5 hardware hypotheses"
+F384,right,,,Section 3.5 'Trusted computing base' lines 452-474
+F385,right,,,"Section 5.3 lines 711-728, Tables 5 and 6 lines 668-683"
+F386,right,,,"Section 2.1 lines 120, 164-181; Section 2.2 and Table 1 lines 200-228"
+F387,right,,,Section 5.1 lines 638-668
+F388,right,,,Section 3.5 'Hardware hypotheses' lines 437-450
+F389,right,,,Section 3.2 lines 341-346
+F390,right,,,Section 3.5 lines 419-426; Section 5.4 lines 775-781
+F391,right,,,Section 3.5 'Validation' lines 475-482
+F392,right,,,Section 5.1 'Guarantees' lines 649-661
+F1212,right,,,Section 5.2 and Algorithm 4 lines 150-175; Section 8 line 444; NVIDIA Tensor Cores only (Section 9 line 448)
+F402,right,,,"Supplement C, R3 'Atomics' lines 1131-1145; Table 9 lines 1174-1197"
+F403,right,,,"Supplement C, R3 lines 1211-1224"
+F404,right,,,"Supplement C, R2 lines 1130-1156; Table 7 lines 1082-1098 (only the split factor moved bits; 7 of 9 autotuned shapes still matched)"
+F406,right,,,Experimental setup lines 353-377
+F1237,use doesn't follow,The bias comes from half-integer ties in a grid of mask counts for short answers (1-10 tokens); on long answers it is only 4.6% of the error. That says nothing about whether rounding many different energy deposits to nearest adds up to a bias.,"For short answers, tie rounding in a mask-count grid gives 82.0% of MSE 0.1063 and an RMSE floor of 0.295; for long answers bias is 4.6%. Whether our dose rounding is biased must be derived or measured separately.","Section 6.1 line 302, Fig. 2B line 403, Table 8 line 1100; long answers lines 522 and 585; abstract line 6 (cause)"
+F079,right,,,Section 5.3 VF-04 line 865; labels can overlap (line 788)
+F080,right,,,Section 5.3 VF-05 line 867
+F082,right,,,Section 5.3 VF-03 line 863
+F084,condition missing,"The single-pass baselines could not run code at all, while the coder-tester pair could execute, get feedback and revise. These two models were never run as a single agent with execution, so the gain can't be credited to the separate tester or to hiding the source.","Exploratory: an execute-and-revise loop with a separate tester that sees no source reached Pass3 88.8% (84.7% with roles swapped), against 68.8% and 79.4% single-pass without any execution. The share due to the separate tester was not measured.","Section 4.2.3 lines 387-390; Section 5.2.1 lines 695-697, 786; Section 5.4 line 880; summary table lines 1807-1817"
+F085,right,,,Section 4.3 lines 400-408; Section 5.4 line 880; Table 14 lines 2461-2500
+F1770,condition missing,The failure was not invisible: the paper says nearly the entire phase diagram was marked 'Unknown/Error'. The outputs only appeared complete as a set.,"A baseline agent without documentation never enlarged the bond dimension, so dynamics ran at bond dimension 1. Nearly the whole phase diagram was marked Unknown/Error, yet outputs appeared complete and the cause was hard to see without inspecting data.","Sec. II.B line 48, Fig. 2(h) caption line 51"
+F1771,right,,,Sec. II.B line 52
+F1772,right,,,Sec. II.D lines 65 and 141; score line 240

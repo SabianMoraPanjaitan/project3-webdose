@@ -1,0 +1,41 @@
+id,verdict,problem,better_finding,place
+F1202,right,,,"Appendix B, Runs, first bullet (S38.txt line 1213)"
+F409,condition missing,"The tested instruction is ex2.approx.ftz.f32: base 2, the fast approximate one, with subnormals flushed. It is not exp(x), and log was not tested, so the 2 ulp limit does not carry over to WGSL exp or log.","One RTX 5090: the fast approximate base-2 exponential (ex2.approx.ftz.f32) differs from the correctly rounded float32 result for 121,599,925 of 1,123,811,329 inputs on [−126, 0], by at most 2 ulp. exp(x) and log were not measured.","Section 1, Exponential; Section 4 (different thresholds on MI300X for SiLU only)"
+F414,right,,,Header; Section 7 Limitations
+F1181,right,,,"Sections 4.1, 4.2 and 4.3, both tables; Section 5"
+F1183,too strong,"This held only at bfloat16, for one prompt; at float32 no batch size changed the text. In the authors' own raw matrix test the size did matter: a batch of 2 gave other differences (3941 elements, 3.05e-4) than batches of 8 or more (3852, 1.98e-4).","At bfloat16, one prompt: batches of 2, 4, 8 and 32 diverged from the solo run at the same token and matched each other. At float32 no text changed. In the raw matrix test, batch 2 differed from batches 8 to 128.","Section 4.1 table; Section 4.2 table (C2, Phase B); Section 5"
+F1184,too strong,"Section 6 cites nobody for this. That serving systems usually keep only the prompt is the authors' own statement, without a source or measurement.","Authors' argument, without source or measurement: reproducing an output needs all inputs, model build, numeric precision and batch conditions, and serving systems usually keep only the prompt.","Section 6, paragraphs 3 and 4"
+F1215,use doesn't follow,"The numbers are right. But the method computes almost only in FP64, which WGSL does not have, so we cannot copy it at any price. The authors say devices without double precision need new algorithms. Only one GPU with weak FP64 was tested.","Correctly rounded expf, logf, sincosf ran at 0.93, 0.76, 0.81 of 1-ulp throughput on Xe-HPC, and 0.24, 0.19, 0.20 on Arc B580 with weak FP64. The method needs FP64; GPUs without it need new algorithms, not given here.","Section III.C, Table III; Section II.A last paragraph; Section IV"
+F1218,right,,,"Sections III.C, III.D, Tables III and IV; Section II.A (validation described without device)"
+F1219,right,,,Abstract; Sections 1 and 2; Conclusions
+F1223,right,,,"Section 2, first paragraph"
+F165,condition missing,"The test arcs had artificially changed monitor units and isocentres, which the authors give as part of the reason for the lower score. On 12 clinical cases the same network reached 91.0% and 97.5%.","3D U-Net on VMAT photon dose (6, 10, 15 MV, 0.25 cm voxels), against low-noise dose, 10% threshold: gamma 2%/2 mm was 82.9 ± 4.7% on artificially varied test arcs and 91.0% on 12 clinical cases; 3%/3 mm 94.0% and 97.5%.","Sections 2.1, 2.2, 3.2, 3.4 and Discussion paragraph on test set versus data set 3"
+F166,right,,,"Sections 2.1, 3.3; Abstract"
+F167,right,,,"Sections 2.1, 3.3, Discussion (word search for filter, Gaussian, median: no baseline)"
+F347,right,,,"Sections 2.2, 2.5, 3.2, 3.4"
+F348,right,,,"Section 3.4 (last paragraph, Table 3) and Discussion"
+F349,right,,,"Table 2 and Discussion, second paragraph"
+F350,right,,,Sections 2.1 and 2.2
+F168,right,,,Table 2 (lines 285-306) and Section 3.2
+F169,right,,,"Section 2.6, last lines; Introduction (filters only discussed, not run)"
+F351,right,,,"Sections 2.1.1, 2.2.1, 2.3, 2.4"
+F352,too strong,"The smoothed edge was observed, but the blurred test density maps are only the authors' likely explanation; they did not test it. The 30% outliers also occur in the 2-channel model, which gets no density map.",The 3-channel model smoothed the soft tissue to bone dose edge; authors say this is likely due to blurred CT density maps in the test set versus sharp synthetic training maps. DVH outliers reached about 30% for both 2- and 3-channel models.,"Section 3.1 (Figure 5 text); Discussion, paragraph on the 3-channel model"
+F353,right,,,"Section 3.1, Figures 2, 5 and 6; Discussion"
+F1930,condition missing,"Input and target dose are each scaled to their own minimum and maximum, and the output is divided by its own maximum. The network therefore learns the shape of the dose, and no step back to absolute dose is described.","Network takes CT plus a 5 x 10^3 proton TOPAS dose and predicts the shape of the 10^6 proton dose (pencil beams, 256x32x32, 2 mm, 87-162 MeV). Each dose is scaled to its own maximum; returning to absolute dose is not described.","Sections 3.1 and 3.2; Section 3.8, Data Normalisation (Eq. 7)"
+F1931,right,,,Section 3.1
+F1932,condition missing,"The worst case belongs to the gamma-loss network; with MSE it was 7.42%. The training doses were scaled to their own maximum and no return to absolute dose is described, so gamma may not show scale errors.","Mean gamma at 2%/2 mm, 20% cutoff: 26.75% noisy, 92.10% MSE loss, 99.47% gamma loss; at 1%/1 mm 13.54%, 71.13%, 95.67%. Worst cases at 1%/1 mm: 7.42% (MSE), 34.81% (gamma loss). Doses were max-normalised for training.",Table 1 and Section 4.1; Section 3.8 (Eq. 7); Figure 2 caption
+F1933,right,,,Section 3.5; Section 4.5
+F1934,right,,,"Sections 3.3, 3.7, 4.1 and 4.5"
+F1935,condition missing,"The time is for one small block of 256x32x32 voxels (about 0.26 million), batch size 1. Making the noisy input adds 0.65 s per beam in the original study. A full dose grid would need many blocks.","Forward pass took 91.53 ± 15.35 ms for one 256x32x32 block on an RTX A4500, with 3,957,258 parameters. Removing 20% of parameters gave no speed gain. Making the noisy input adds 0.65 s per geometry.","Sections 4.2, 4.3, 4.4; Table 1"
+F1943,right,,,"Sections 2, 2.A, 2.B, 2.D; Section 4"
+F1944,right,,,Section 2.D; Section 4 (one dose map per patient because of memory)
+F1945,right,,,Section 3; Table I
+F1946,condition missing,"The median filters were worst on energy (1.61% and 2.07%), although the 5-voxel median came closest to the network in RMSE. So only the Gaussian filters keep energy better, not plain filters in general.","Total energy error: best network 0.56%, 2D to 5-slice networks 1.17-1.50%, Gaussian filters 0.13-0.41%, median filters 1.61-2.07%, noisy input 0.32%. The median closest to the network in RMSE was worst on energy.","Table I, DEnergy row"
+F1948,right,,,"Section 4, paragraph on Figure 6"
+F1949,right,,,Section 5; Section 2.A; Section 4
+F600,condition missing,"The result comes from one clinical case, and gamma was taken against another dose algorithm (Acuros), not against a low-noise run. The abstract itself says that noise alone shifts gamma up or down, depending on which dose is the reference.","Authors' claim, one clinical VMAT case, PRIMO against Acuros: the IRON noise filter improved gamma like 5 to 10 times more histories. No passing rates are given. Noise in the evaluated dose raises gamma; noise in the reference lowers it.","Abstract 13, Introduction, Methods and Results (226.txt lines 11-19)"
+F1890,right,,,"Sections 2.2, 2.3, 3.2; Figure 2"
+F1891,right,,,Table 2; Section 4; Section 3.4
+F1892,right,,,"Sections 3.4, 4, 5, 6 (word search for time, filter, energy: none reported)"
+F1893,right,,,"Sections 3.2, 3.3, 4 (Figure 5 text)"
+F1894,right,,,Section 5

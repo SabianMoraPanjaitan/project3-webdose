@@ -1,0 +1,54 @@
+id,verdict,problem,better_finding,place
+F1351,condition missing,"The simulation used the Rex phantom, not the irradiated Rando Alderson phantom. TLD uncertainty was 20% and the ratio uncertainty 21-25% (k=2), so agreement within 6% is partly luck.","PyMCGPU-IR peak skin dose was within ±6% of TLDs in three simple set-ups (77 kV), but was calculated on the Rex phantom while TLDs were on a Rando Alderson phantom; ratio uncertainty was 21-25% (k=2).","Section 2 'Patient phantom', Uncertainty evaluation, Table 3; Discussion: REX and RA PSD differ by up to 10% for single projections"
+F1356,right,,,"Table 1, Table 2 (108 to 11, 25 to 8, 25 to 7 events), Discussion"
+F1358,right,,,"Included-studies table (Liu et al. row, line 195) and section 3.3 (line 330, 3 s is for an IMRT plan)"
+F1360,right,,,"Section 3.6.2, 'Practical implementation barriers' (line 439)"
+F1361,use doesn't follow,The relation is right for transport time only. Applying it to total run time is wrong when start-up is fixed: paper 145 (F031) went from 3.3 to only 3.6 s when noise was halved.,"Review states halving statistical uncertainty needs four times the histories and time (1/√N). Use this only on transport time, with start-up subtracted, or measure both codes at the same noise.",Section 3.6 (line 430); compared with paper 145 Table 4
+F031,right,,,"Table 4 (two GPUs), Computation time results, Discussion"
+F153,condition missing,The authors do not conclude this from the shared physics alone. They say earlier measurements still hold as a consequence of the measured GPU-CPU comparison over 3361 beams.,"GPU and CPU versions share physics and algorithm, and 3361 recomputed beams differed only within statistical noise; from that measured agreement the authors conclude that earlier CPU checks against measurements also hold for the GPU version.","GPU-based Monte Carlo characteristics (line 35); Discussion ('As a consequence, previous experimental validation...')"
+F180,condition missing,"23x is the best of three cases; Table 3 gives about 15x and 9x for the other two. The CPU model and thread count are not stated, and the authors warn CPU time depends on how many users share the server.","GPU engine (two RTX6000) versus CPU engine for protons: 62.2 s against 1429 s (23x) for the slowest beam set, about 15x for the median and 9x for the fastest. CPU hardware is not stated and may be shared.","Table 3 (1429/62.2, 110/7.1, 19.5/2.2 s) and Discussion"
+F207,condition missing,"The √2 factor is only the idealised case: equal noise in both codes and the same noise in every voxel, with differences divided by the beam maximum. Our engine and Geant4 will not have equal noise.","They test whether GPU-CPU differences (normalised to maximum dose) are noise only: mean 0 and spread √2·s, if both codes have equal noise s, constant over voxels. With unequal noise use √(s1²+s2²), per bin.","Beam dose comparison, Eq. 2 to 4; Results: spread is well below ideal for voxels above 10% (Table 2)"
+F208,right,,,Table 2 and Beam dose comparison results
+F209,right,,,"Beam dose comparison (methods), Results, Discussion; no preset limit or test found"
+F001,condition missing,"The 0.3% is for the average dose, below the runs' own uncertainty (0.47% and 0.46%), in a box only about 5 cm wide. It does not show per-bin or deep agreement within 1%.","0.511 MeV point source, 5 cm water box: ARCHER-NM and GATE average dose differed by less than 0.3% where dose exceeds 10% of maximum, with 0.47% and 0.46% statistical uncertainty. No per-bin or deeper-water agreement is reported.","Section 2.2 (101 voxels of 0.5 mm), Section 3.1"
+F002,use doesn't follow,"Numbers are right, but the paper gives no cause for the bias. All 15 trunk organs are 2.3 to 4.1% high while head and neck organs agree within about 1.1%, so heterogeneity is not shown to be the reason and should not excuse a deviation.","ARCHER-NM minus GATE: -0.58% to 4.11% over 27 organs. All 15 trunk organs are 2.3-4.1% high; head and neck organs agree within 1.2%. The cause is not explained, so treat such a pattern as a possible bug.","Table 1, Section 3.2, Discussion (no cause given)"
+F003,right,,,"Table 1 (bladder row), Section 3.2"
+F040,right,,,Section 2.1
+F181,right,,,Sections 2.2 and 3.1
+F182,right,,,"Sections 2.1 and 2.2; search for random, atomic, precision and physics list found nothing"
+F1364,right,,,"Material and Methods, Random Number Generators; no stream test anywhere in the paper"
+F1369,use doesn't follow,"Batch is part of the key, so a different batch split changes the random numbers. Equal sequences also do not give equal dose if floats are summed in another order. The paper reports no test of either.","MYGO uses Philox-4x32-10 keyed by batch, spot, history, descendant and step (authors claim schedule independence, no test shown). For B6 use a global photon index without batch, plus an order-independent integer tally.",Section 2.4 (line 124)
+F1372,condition missing,Early absorption in copper is only one cause. GPU throughput also halved (about 940 to 450 thousand histories/s) because of the collimator transport.,"RTX A6000 over 56-thread TOPAS: 99.9-119.8x for proton broad beam, 17.6-19.2x for proton minibeams, because GPU throughput roughly halved with collimator transport and TOPAS became about three times faster per primary.","Table 3 (Head 1: 938.3 to 452.3 GPU, 8.8 to 23.5 TOPAS), Discussion (line 431)"
+F1375,right,,,"Electromagnetic Package (line 35), line 110, section 2.5 (line 126), Limitations (line 435)"
+F523,right,,,Section 2.2.2
+F524,right,,,"Table 1, Section 3.2"
+F525,right,,,"Section 2.5, Table 1"
+F526,right,,,"Table 1, Section 3.2"
+F527,right,,,Section 2.5
+F529,right,,,Section 2.4 and end of section 3 (line 302)
+F530,right,,,"Table 1, Sections 3.1 and 3.2; Fig. 10 shows only dose deviations"
+F013,right,,,Sections 2.4.1 and 2.4.3
+F014,right,,,Section 2.4.1
+F015,right,,,Section 2.4.3 (it also says no number of pairs is sufficient in itself)
+F016,right,,,"Sections 2.4.1, 3.1.2 (B6), 4.3"
+F017,right,,,"Section 2.2 (two required corrections, plus two smaller scorer and spectrum fixes)"
+F034,right,,,Section 3.2
+F155,right,,,Section 2.1
+F183,right,,,Section 2.2
+F234,right,,,"Section 2.4.2 (B4), Section 3.1.2, Table 2"
+F018,right,,,Section 2.1.5
+F058,right,,,"Sections 2.3.1 and 3.1 (abstract says 71.47%, results say 71.73%)"
+F059,right,,,Section 3.6 and Discussion
+F156,right,,,"Section 3.6, Table 1, Discussion"
+F184,right,,,"Section 2.1.2 and 3.6 (times compare precision, not aggregation on and off)"
+F237,right,,,"Abstract, Sections 3.2 and 3.4"
+F259,condition missing,"The sum and its error form one 64-bit value, added by one leader thread per voxel. WGSL has only 32-bit atomics, so two separate atomic adds would not be the same method. It also cost time: 55 s against 39 s.","Kahan atomic add, storing a 64-bit value (32-bit dose plus 32-bit error) with warp aggregation, differed from double by less than 0.01% in the stress test, taking 55 s against 39 s float32 and 70 s double.","Section 2.1.2 (line 87), Section 3.1 (line 368); the WGSL limit is general knowledge, not from the paper"
+F1382,use doesn't follow,"The paper never says full physics causes the modest speedup. It is against EGSnrc with an unstated thread count, on an i5 PC and a 2-Xeon, 3-K40m server, so it cannot predict our gain.","OCL_MC ports the EGSnrc photon model to OpenCL without added approximation and ran 2.5 to 4.6 times faster than EGSnrc for kV beams. EGSnrc thread count is not stated, so this says little about the cost of full physics.","Section 2, Table 1, Conclusions"
+F1383,condition missing,"The finding names only the GPUs. The PC also had an i5-6500 and the server two Xeon E5-2620, and OCL_MC can use all of them. Times are per system, not per device.","Water phantom, kV beam, 2.56x10^8 histories: 138.5 s against 418.2 s on a PC (i5-6500 plus R9 M380), and 22.0 s against 93.9 s on a server (2x Xeon E5-2620 plus 3x K40m). Times are per whole system.","Section 2 (test systems), Table 1"
+F1386,right,,,"Sections 2 and 3, Table 1 (equal histories are stated, noise and thread count are not)"
+F035,right,,,Tables 6 and 7
+F157,right,,,Section 2.2.2 (lines 143 to 147)
+F186,right,,,"Section 2.1.1 (lines 36 to 41, 80, 110)"
+F187,right,,,"Sections 2.1.1, 2.1.2 and 2.3 (lines 37, 38, 125, 162)"
+F188,right,,,"Section 3.2, Fig. 8"
+F242,condition missing,"The authors say the voxel differences come mostly from statistical error, with an average difference near zero, and that they skipped a lower-noise test. The 5% is therefore noise, not the physics agreement.","Against photon-only Geant4 with track-length scoring, 99% of voxels above 0.3 Gy differ by under 5%, mostly statistical error according to the authors (mean difference near zero); organ doses differ by -0.34 to 0.87%. No preset pass limit.","Section 3.1.3 (lines 253 to 256), Table 2"
