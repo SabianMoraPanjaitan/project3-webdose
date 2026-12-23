@@ -33,6 +33,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [ ] R8, the basics: 28 sources listed, none read, Sabian still has to say if the list is final
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers
 - [x] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
+- [ ] Neon's ten points about the key points checked and decided
 - [x] PRISMA diagram (redraw after the last reads)
 - [ ] Sabian read all documents and says OK
 

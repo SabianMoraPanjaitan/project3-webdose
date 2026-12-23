@@ -111,7 +111,7 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - **To continue:** `python batch.py J 4 75000 R7` for the next batches. Each batch goes to one Sonnet agent.
 - Sabian asked whether the findings were documented. The findings were, but the conclusions were only in the chat. Now they're in `research/KEY_POINTS.md`. From now on that page gets updated with every reading round.
 
-**Start here after the limit resets (written 23 Dec, evening)**
+**Old start list (23 Dec, evening). Steps 1 to 4 and 7 are done, step 5 except R1. Use the newest list at the bottom**
 1. Waiting to be read: 165 downloaded papers (R3 4, R4 16, B6 42, R2 23, B3 2, R5 33, R6 24, R7 21).
 2. In `research/`: `python batch.py J 4 75000 R7` makes four batches. One Sonnet agent per batch, with `prisma/fulltext/instructions.md`. Leave out R7 until the rest is read.
 3. When an agent is done: `python merge.py J12` (the batch name), then `build_docs.py`, `make_prisma.py`, `check_docs.py`, `publish.py`, `commit.sh`. Then send Sabian the push command.
@@ -170,3 +170,11 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - R1 isn't rewritten, because it has almost no new papers.
 - The checkers compared with the findings and quotes, and only in some cases with the whole paper. Unread papers can still change these answers.
 - The public version no longer links to our saved paper texts, because those stay on the laptop.
+
+**START HERE next session (written 23 December, late evening)**
+1. Go through neon's review of the key points, `KEY_POINTS_REVIEW.md` (on the laptop, not public). Ten points. Check each one against the source first, then decide with Sabian. Nothing from it is changed yet.
+2. Read R8, the basics (`research/R8_LIST.md`, 28 sources).
+3. The 181 close papers we don't have: 121 open ones that failed to download (120 in `research/DOWNLOAD_FAILED.md`, plus S31) and 60 probably locked ones (`research/DOWNLOAD_LIST.md`). They need Sabian's login. R3 and R2 first.
+4. After new papers: `merge.py`, `build_docs.py`, `make_prisma.py`, `check_docs.py`, then update the answers and the key points.
+5. Sabian reads the answers and says OK. Only then `METHODOLOGY.md`, and after his OK on that, the engine.
+6. Claude commits, Sabian pushes.
