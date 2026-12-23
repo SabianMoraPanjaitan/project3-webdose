@@ -169,3 +169,4 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - Mistake found in our counter plan: the overflow limit counted one deposit per photon. Corrected in R4, R5, the key points and two notes in the findings file (F489, F1526).
 - R1 isn't rewritten, because it has almost no new papers.
 - The checkers compared with the findings and quotes, and only in some cases with the whole paper. Unread papers can still change these answers.
+- The public version no longer links to our saved paper texts, because those stay on the laptop.
