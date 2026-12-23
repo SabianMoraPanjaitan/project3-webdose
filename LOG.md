@@ -64,3 +64,12 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 **GitHub**
 - New rule from Sabian: log everything and push often.
 - `publish.py` copies only a fixed list of files into the public repo, leaves out lines about private plans, and stops when it finds private words. Its first run stopped on "risk-intelligent" (false alarm, pattern fixed).
+- First push of the research: Geant4 results, documents, log (`18fcb2b`, `24adec9`, `f906bac`), plus the tag `b1-locked`.
+
+**Result of the reading**
+- 12 papers read in full, 85 new findings (F358 to F442). Every quote was checked against the text by script, and Claude Opus read all 85. Total: 52 papers, 442 findings, 48 of 462 close papers done.
+- **Changed answer (R6):** AI reviewers named 36 to 49 of 67 known mistakes in one study. Before, we wrote that AI review catches little, based on one other study. Now it says mixed, and that every claim needs a run.
+- B6 now rests on full reads: same bits only on the same device, and nobody measured the effect on dose.
+- New for the methodology: a count-ones test, an order test (+L, -L, tiny), hidden checks the coding AI never sees, one fixed energy unit, nothing that tunes itself during tests, and matching on measured noise.
+- Possible risk: adding through atomics was about 100 times slower than the fastest way in one test. We have to time the case where many photons hit the same voxels.
+- 12 of the 24 most important papers are left. They're at the top of `research/DOWNLOAD_LIST.md`.

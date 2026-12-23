@@ -8,14 +8,14 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
 - [x] Geant4 results written down: `B1_RESULTS.md`
-- [x] Both search rounds: 3,318 papers screened, 1,275 kept with key facts, 40 read in full
+- [x] Both search rounds: 3,318 papers screened, 1,275 kept with key facts, 52 read in full
 
 **Fixed order (Sabian, 23 Dec 2026): research final -> methodology final -> build.** No engine code before steps 1 and 2 are done and Sabian said OK to both.
 
 **1. Research final** (status per question: `research/README.md`)
 - [x] One document per question, with method, numbers, results, limits and what's missing
-- [ ] Every close paper looked up in full: read, left out with a reason, or written down as "couldn't get it" (36 of 462 done)
-  - [ ] The 24 most important ones first (20 open, 4 locked)
+- [ ] Every close paper looked up in full: read, left out with a reason, or written down as "couldn't get it" (48 of 462 done)
+  - [ ] The 24 most important ones first (12 read, 12 for Sabian to download: 8 in the browser, 4 with VPN)
   - [ ] The other 402 (339 open, 63 locked)
 - [ ] Answers updated after those reads
 - [x] PRISMA diagram (redraw after the last reads)
@@ -27,7 +27,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 
 **3. Build** our engine, following that methodology
 
-**Not in git yet:** the 10 Geant4 runs (`results/b1/geant4/`) and `B1_RESULTS.md`. Sabian pushes himself. Two commits and the `b1-locked` tag are on the laptop but not pushed yet.
+**GitHub:** Geant4 results, research documents and the log are pushed (23 Dec 2026). Push after every finished step with `publish.py`.
 
 ## Goal 1: B1, our dose matches Geant4 (must have)
 
