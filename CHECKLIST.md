@@ -49,6 +49,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [ ] Sabian says OK, then it's locked in git like the B1 test
 
 **4. Build** our engine, following that methodology
+- How we work, chosen by Sabian (23 Dec 2026): one AI writes a full prompt per step, a second AI checks it against `METHODOLOGY.md` and reads the research when unsure, a bad prompt goes back and is checked again, Sabian pastes a good one into the building agent, and the test result goes back to the first AI. Details: `LOG.md`, 23 Dec. Full draft with the graph: `ORCHESTRATOR_DRAFT.md`, only on Sabian's laptop
 
 **5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)
 - [ ] One review paper in real paper format: background, questions and goal, method, results, discussion, conclusion, references
