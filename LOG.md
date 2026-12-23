@@ -89,3 +89,4 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - 2-S31 (bit-identical machine learning): SSRN says it's under review or removed. No copy found elsewhere with one web search, OpenAlex, Zenodo and arXiv (the arXiv search may not have worked). SSRN also lists a second version, 10.2139/ssrn.7689720, still to try.
 - Crossref does have its abstract. It claims the same bits on NVIDIA and AMD with its own math functions, so B6 now mentions that as a claim, from the abstract only.
 - No access: 1-215 (noise and GPU dose calculation, 2026). We only know its title. The Monaco paper on noise and voxel size (2020) is read in full and covers part of the topic.
+- Sabian also saved 1-226 (noise and gamma analysis) and 1-1864 (real-time 3D dose with neural networks). Titles checked. 13 papers are now saved but not read.

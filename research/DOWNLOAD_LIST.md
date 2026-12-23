@@ -2,7 +2,7 @@
 
 **Project 3, research** · [All documents](README.md)
 
-63 close papers that a script can't get. "Open in browser" ones are free, so no VPN needed: just click the link. The others probably need the VPN. Made by `build_docs.py`, don't edit by hand. Most important first.
+61 close papers that a script can't get. "Open in browser" ones are free, so no VPN needed: just click the link. The others probably need the VPN. Made by `build_docs.py`, don't edit by hand. Most important first.
 
 Save each PDF in `papers/` with the ID as name, for example `2-S31.pdf`. If you can't get one, just say which ID.
 
@@ -33,7 +33,6 @@ Save each PDF in `papers/` with the ID as name, for example `2-S31.pdf`. If you 
 | 1-1862 | R3 | 2 | VPN | [Beyond TG‑43: A PRISMA-based systematic review on model-based dose-calculation algorithms in brachytherapy.](https://doi.org/10.1002/acm2.70627) | 2026 |
 | 1-1870 | R3 | 2 | VPN | [Single pencil beam benchmark of a module for Monte Carlo simulation of proton transport in the PENELOPE code.](https://doi.org/10.1002/mp.14598) | 2021 |
 | 1-192 | R3 | 2 | VPN | [Acceleration study of a BNCT dose calculation engine based on NECP-MCX](https://doi.org/10.1080/00223131.2025.2555783) | 2025 |
-| 1-226 | R3 | 2 | VPN | [Influence of statistical noise and noise reduction filter on gamma analysis for VMAT plan calculated with PRIMO](https://doi.org/10.1016/j.ejmp.2018.09.095) | 2018 |
 | 1-334 | R3 | 2 | VPN | [RapidBrachyMCTPS: a Monte Carlo-based treatment planning system for brachytherapy applications](https://doi.org/10.1088/1361-6560/aad97a) | 2018 |
 | 1-498 | R3 | 2 | VPN | [GATE Monte Carlo approach to heterogeneity dose distribution in small fields used in radiation therapy](https://doi.org/10.1088/2057-1976/ad36cd) | 2024 |
 | 1-501 | R3 | 2 | VPN | [Dose divergence between monte carlo simulation and experimental measurements in the build-up region for a photon beam](https://doi.org/10.1016/j.radphyschem.2021.109643) | 2021 |
@@ -61,7 +60,6 @@ Save each PDF in `papers/` with the ID as name, for example `2-S31.pdf`. If you 
 | 1-1787 | R7 | 2 | VPN | [Differentiable Gamma Index-Based Loss Functions: Accelerating Monte-Carlo Radiotherapy Dose Simulation](https://doi.org/10.1007/978-3-031-34048-2_37) | 2023 |
 | 1-1794 | R7 | 2 | VPN | [UNetrDose: a fast and accurate transformer-based dose prediction model for radiotherapy](https://doi.org/10.1088/1361-6560/ae94d7) | 2026 |
 | 1-1818 | R7 | 2 | VPN | [Feasibility of reconstructing in-vivo patient 3D dose distributions from 2D EPID image data using convolutional neural networks](https://doi.org/10.1088/1361-6560/ada19b) | 2025 |
-| 1-1864 | R7 | 2 | VPN | [Towards real-time EPID-based 3D in vivo dosimetry for IMRT with Deep Neural Networks: A feasibility study.](https://doi.org/10.1016/j.ejmp.2023.103148) | 2023 |
 | 1-1881 | R7 | 2 | VPN | [DoseRAD2026: A benchmark dataset for AI-accelerated photon and proton dose calculation in radiotherapy.](https://doi.org/10.1002/mp.70714) | 2026 |
 | 1-206 | R7 | 2 | VPN | [A deep learning network for rapid and accurate VMAT dose prediction with gantry motion modeling](https://doi.org/10.1002/mp.70803) | 2026 |
 | 1-445 | R7 | 2 | VPN | [Radiation dose calculation in 3D heterogeneous media using artificial neural networks](https://doi.org/10.1002/mp.14780) | 2021 |

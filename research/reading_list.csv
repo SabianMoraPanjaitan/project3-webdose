@@ -87,7 +87,7 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-213,R3,2,open,diamond,2023,FLUKAVAL – A validation framework for the FLUKA radiation transport Monte Carlo code,10.1051/epjconf/202328416006,conference-paper
 1-223,R3,2,open,green,2019,Experimental benchmarking of Monte Carlo simulations for radiotherapy dosimetry using monochromatic X-ray beams in the presence of metal-based compounds,10.1016/j.ejmp.2019.09.075,article
 1-224,R3,2,open,gold,2024,Impact of Reference Selection on Gamma Analysis in Patient-Specific Quality Assurance for Monte Carlo-Based Treatment Planning Systems,10.31557/apjcp.2024.25.9.3283,article
-1-226,R3,2,locked,closed,2018,Influence of statistical noise and noise reduction filter on gamma analysis for VMAT plan calculated with PRIMO,10.1016/j.ejmp.2018.09.095,article
+1-226,R3,2,downloaded,closed,2018,Influence of statistical noise and noise reduction filter on gamma analysis for VMAT plan calculated with PRIMO,10.1016/j.ejmp.2018.09.095,article
 1-237,R3,2,open,hybrid,2026,SDE-based Monte Carlo dose calculation for proton therapy validated against Geant4,10.1088/1361-6560/ae5586,article
 1-245,R3,2,open,gold,2025,Methodological benchmarking of GATE and TOPAS for 6 MV LINAC beam modeling and simulation efficiency,10.3389/fphy.2025.1671778,article
 1-246,R3,2,open,gold,2022,Development of a virtual source model for Monte Carlo‐based independent dose calculation for varian linac,10.1002/acm2.13556,article
@@ -326,7 +326,7 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-1818,R7,2,locked,closed,2025,Feasibility of reconstructing in-vivo patient 3D dose distributions from 2D EPID image data using convolutional neural networks,10.1088/1361-6560/ada19b,article
 1-1824,R7,2,open,hybrid,2026,Development of a practical and high‐speed deep learning‐based dose calculation model in boron neutron capture therapy for head and neck cancer,10.1002/mp.70497,article
 1-183,R7,2,open,hybrid,2020,DeepDose: Towards a fast dose calculation engine for radiation therapy using deep learning,10.1088/1361-6560/ab7630,article
-1-1864,R7,2,locked,,2023,Towards real-time EPID-based 3D in vivo dosimetry for IMRT with Deep Neural Networks: A feasibility study.,10.1016/j.ejmp.2023.103148,article
+1-1864,R7,2,downloaded,,2023,Towards real-time EPID-based 3D in vivo dosimetry for IMRT with Deep Neural Networks: A feasibility study.,10.1016/j.ejmp.2023.103148,article
 1-1881,R7,2,locked,,2026,DoseRAD2026: A benchmark dataset for AI-accelerated photon and proton dose calculation in radiotherapy.,10.1002/mp.70714,article
 1-195,R7,2,open,green,2025,Angle dependent dose transformer algorithm for fast proton therapy dose calculations,10.1016/s0167-8140(25)00817-5,article
 1-196,R7,2,open,hybrid,2022,Robust deep learning-based forward dose calculations for VMAT on the 1.5T MR-linac,10.1088/1361-6560/ac97d8,article
