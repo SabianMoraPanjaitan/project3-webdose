@@ -19,7 +19,9 @@ NAME = {'171': 'ARCHER-NM 2022', '1871': 'Gamma noise 2020', '1874': 'RECORDS 20
  '53': 'THUBrachy 2021', '702': 'WebGPU SAR-ADC 2026', 'mcgpu': 'MC-GPU 2021', '913': 'Same Answer 2026', '1046': 'TensorLean 2026', '1052': 'EPICS 2018', '1055': 'LeanBET 2026', '1145': 'LeanLJ 2025',
  '1149': 'VeriTile 2026', '1229': 'Practical Verification 2018', '1401': 'FEA with LLMs 2026', '1428': 'Silicon detector LLM 2026', '1495': 'LASSI-Verify 2026', '1501': 'Local agent 2026', '1503': 'Weather GPU port 2026',
  '1511': 'Wrong Physics 2026', '1629': 'Certificate porting 2026', '1669': 'Kaizen 2026', '1694': 'Verified Numerics 2026', '1717': 'Factory simulation 2026', '582': 'SafeRace 2025', '747': 'MC Mutants 2023',
- '1746': 'DeepSMCP 2025', '1753': 'Multichannel denoiser 2022', '64': 'Dual-path denoiser 2025', '1109': 'CUDA au Coq 2019'}
+ '1746': 'DeepSMCP 2025', '1753': 'Multichannel denoiser 2022', '64': 'Dual-path denoiser 2025', '1109': 'CUDA au Coq 2019',
+ 'S1424': 'Voxel size and noise 2020', 'S1234': 'AI review of 100 repos 2026', 'S78': 'One digest note 2026 (unreviewed)', 'S48': 'Bitwise protocol 2026 (not a paper)', 'S335': 'KCert 2026', 'S70': 'Tensor Core bits 2026',
+ 'S46': 'Cross-GPU inference 2026', 'S41': 'bfloat16 note 2026 (unreviewed)', 'S33': 'Integer inference 2026', 'S1': 'Reproducible meshes 2024', 'S3': 'Float order 2024', 'S350': 'NVIDIA vs AMD 2024'}
 F = rd('prisma/findings_full_text.csv')
 for i, x in enumerate(F, 1): x['id'] = f'F{i:03d}'; x['doc'] = HOME[x['question']]
 assert set(NAME) == {x['n'] for x in F}, set(NAME) ^ {x['n'] for x in F}
@@ -87,10 +89,10 @@ def close(d):
     return '\n'.join(o)
 
 def total(_):
-    o = ['| Document | Kept | Need a full read | Read | Open, not read | Probably locked | Findings |', '|---|---:|---:|---:|---:|---:|---:|']; T = [0] * 6
+    o = ['| Document | Kept | Need a full read | Read | Open, not read | Sabian has to download | Findings |', '|---|---:|---:|---:|---:|---:|---:|']; T = [0] * 6
     for d in DOCS:
         C = [x for x in R if x['q'] == d and x['close']]; c = collections.Counter(x['status'] for x in C)
-        v = [sum(x['q'] == d for x in R), len(C), c['read'], c['open'], c['locked'], sum(x['doc'] == d for x in F)]; T = [a + b for a, b in zip(T, v)]
+        v = [sum(x['q'] == d for x in R), len(C), c['read'], c['open'], c['locked'] + c['open in browser'], sum(x['doc'] == d for x in F)]; T = [a + b for a, b in zip(T, v)]
         o.append(f'| [{d}]({d}.md) | ' + ' | '.join(map(str, v)) + ' |')
     return '\n'.join(o + ['| **Total** | ' + ' | '.join(f'**{v:,}**' for v in T) + ' |'])
 
@@ -105,8 +107,8 @@ with open('reading_list.csv', 'w', encoding='utf-8-sig', newline='') as f:
     w = csv.writer(f); w.writerow(['id', 'document', 'closeness', 'status', 'open_access', 'year', 'title', 'doi', 'type'])
     for x in sorted((x for x in R if x['close']), key=lambda x: (x['status'] == 'read', -int(x['closeness']), DOCS.index(x['q']), x['id'])): w.writerow([x['id'], x['q'], x['closeness'], x['status'], x['oa'], x['year'], x['title'], x['doi'], x['type']])
 with open('DOWNLOAD_LIST.md', 'w', encoding='utf-8', newline='\n') as f:
-    W = sorted((x for x in R if x['close'] and x['status'] == 'locked'), key=lambda x: (-int(x['closeness']), DOCS.index(x['q']), x['id']))
-    f.write(f'# Papers to download\n\n**Project 3, research** · [All documents](README.md)\n\n{len(W)} close papers that are probably locked. Made by `build_docs.py`, don\'t edit by hand. Most important first.\n\nSave each PDF in `papers/` with the ID as name, for example `{W[0]["id"]}.pdf`. If you can\'t get one, just say which ID.\n\n| ID | For | Closeness | Paper | Year |\n|---|---|---:|---|---:|\n')
+    W = sorted((x for x in R if x['close'] and x['status'] in ('locked', 'open in browser')), key=lambda x: (-int(x['closeness']), DOCS.index(x['q']), x['id']))
+    f.write(f'# Papers to download\n\n**Project 3, research** · [All documents](README.md)\n\n{len(W)} close papers that a script can\'t get. "Open in browser" ones are free, so no VPN needed: just click the link. The others probably need the VPN. Made by `build_docs.py`, don\'t edit by hand. Most important first.\n\nSave each PDF in `papers/` with the ID as name, for example `{W[0]["id"]}.pdf`. If you can\'t get one, just say which ID.\n\n| ID | For | Closeness | How | Paper | Year |\n|---|---|---:|---|---|---:|\n')
     for x in W:
-        t = cell(x['title']).replace('[', '(').replace(']', ')'); f.write(f"| {x['id']} | {x['q']} | {x['closeness']} | " + (f"[{t}]({link(x['doi'])})" if x['doi'] else t) + f" | {x['year']} |\n")
+        t = cell(x['title']).replace('[', '(').replace(']', ')'); f.write(f"| {x['id']} | {x['q']} | {x['closeness']} | {'open in browser' if x['status'] == 'open in browser' else 'VPN'} | " + (f"[{t}]({link(x['doi'])})" if x['doi'] else t) + f" | {x['year']} |\n")
 print('\n'.join(errs) or 'all citations OK'); sys.exit(bool(errs))

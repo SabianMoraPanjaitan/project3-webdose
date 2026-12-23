@@ -8,7 +8,7 @@ U1, U2 = len(rd(P + 'records_unique.csv')), len(rd(Q + 'records_new.csv'))
 D = collections.Counter(x['final_reason'] for x in rd(P + 'final_list.csv') if x['final'] == 'drop'); D2 = sum(x['status'] == 'drop' for x in rd(Q + 'screening_result.csv'))
 both = D['both screeners dropped it'] + D2; typ = D['not an eligible record type (rule 3)']; lang = D['no English abstract (rule 2)']
 RL = rd('reading_list.csv'); K = len(rd(P + 'evidence_table.csv')) + len(rd(Q + 'evidence_round2.csv')); st = collections.Counter(x['status'] for x in RL); close = len(RL)
-F = rd(P + 'findings_full_text.csv'); ids = {x['n'] for x in F}; T = {x['n'] for x in rd(P + 'evidence_table.csv')}; other = len(ids - T); bg = len(ids) - other - st['read']
+F = rd(P + 'findings_full_text.csv'); ids = {x['n'] for x in F}; T = {x['n'] for x in rd(P + 'evidence_table.csv') + rd(Q + 'evidence_round2.csv')}; other = len(ids - T); bg = len(ids) - other - st['read']
 assert U1 + U2 - both - typ - lang == K and sum(D.values()) == both - D2 + typ + lang
 b6 = sum(int(x['retrieved']) for x in L2 if x['search'].startswith('B6')); rest = ''.join(f'\n{k}: {v}' for k, v in st.items() if k not in ('read', 'open', 'locked'))
 n = lambda v: f'{v:,}'

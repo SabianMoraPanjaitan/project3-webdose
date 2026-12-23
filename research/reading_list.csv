@@ -2,27 +2,15 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-81,R2,3,locked,closed,2026,GMMC-IR: a GPU-accelerated fast dose calculation algorithm for interventional radiology,10.1088/1361-6498/ae7b44,article
 2-S836,R2,3,locked,closed,2019,Scatter Correction Based on GPU-Accelerated Full Monte Carlo Simulation for Brain PET/MRI,10.1109/tmi.2019.2921872,article
 2-S856,R2,3,locked,closed,2019,Development of a GPU-Based Mont Carlo Simulation Tool for PET,10.1109/nss/mic42101.2019.9059689,conference-paper
-1-317,R3,3,open,green,2018,"A fast, linear Boltzmann transport equation solver for computed tomography dose calculation (Acuros CTD)",10.1002/mp.13305,article
-2-S1424,R3,3,open,gold,2020,Recommended dose voxel size and statistical uncertainty parameters for precision of Monte Carlo dose calculation in stereotactic radiotherapy,10.1002/acm2.13077,article
-2-S382,R3,3,open,bronze,2018,Tolerance limits and methodologies for IMRT measurement‐based verification QA: Recommendations of AAPM Task Group No. 218,10.1002/mp.12810,review
-2-S1052,R5,3,open,diamond,2026,Kuiper: Correct and Efficient GPU Programming with Dependent Types and Separation Logic,10.1145/3808280,article
-2-S1118,R5,3,open,green,2026,"atoms: Machine-Checked Force Fields, Numerical Error Certificates, and PTX-Audited GPU Molecular Dynamics",10.26434/chemrxiv.15013519/v1,preprint
-2-S335,R5,3,open,green,2026,KCert: A Verified Optimizing Compiler for GPU Kernels,10.48550/arxiv.2612.18795,preprint
-1-1448,R6,3,open,green,2026,Silent numerical failures in large language model–generated pharmacokinetic simulation code: a benchmark against target-controlled infusion validation criteria using the Marsh propofol model,10.64898/2026.04.27.26351582,preprint
-1-1456,R6,3,open,green,2026,Evaluating Large Language Models for Psychometric Simulation Studies in R: Integrating Best Practices in Simulation and Prompt Design,10.31234/osf.io/9tfej_v1,preprint
-2-S1234,R6,3,open,green,2026,"AI code review and static checks on 100 physics simulation repositories: what each finds, and what it takes to confirm a claim",10.5281/zenodo.24224432,preprint
+1-317,R3,3,open in browser,green,2018,"A fast, linear Boltzmann transport equation solver for computed tomography dose calculation (Acuros CTD)",10.1002/mp.13305,article
+2-S382,R3,3,open in browser,bronze,2018,Tolerance limits and methodologies for IMRT measurement‐based verification QA: Recommendations of AAPM Task Group No. 218,10.1002/mp.12810,review
+2-S1052,R5,3,open in browser,diamond,2026,Kuiper: Correct and Efficient GPU Programming with Dependent Types and Separation Logic,10.1145/3808280,article
+2-S1118,R5,3,open in browser,green,2026,"atoms: Machine-Checked Force Fields, Numerical Error Certificates, and PTX-Audited GPU Molecular Dynamics",10.26434/chemrxiv.15013519/v1,preprint
+1-1448,R6,3,open in browser,green,2026,Silent numerical failures in large language model–generated pharmacokinetic simulation code: a benchmark against target-controlled infusion validation criteria using the Marsh propofol model,10.64898/2026.04.27.26351582,preprint
+1-1456,R6,3,open in browser,green,2026,Evaluating Large Language Models for Psychometric Simulation Studies in R: Integrating Best Practices in Simulation and Prompt Design,10.31234/osf.io/9tfej_v1,preprint
 1-490,B3,3,locked,closed,2026,Evaluation of the KERMA approximation method in Monte Carlo dose calculations for BNCT involving a realistic 3D patient phantom,10.1093/rpd/ncag111,article
-2-S1,B6,3,open,gold,2024,Enabling Bitwise Reproducibility for the Unstructured Computational Motif,10.3390/app14020639,article
-2-S3,B6,3,open,green,2024,Impacts of floating-point non-associativity on reproducibility for HPC and deep learning applications,10.1109/scw63240.2024.00028,conference-paper
-2-S31,B6,3,open,green,2026,"Bit-Identical Machine Learning Across CPUs and GPUs, Including Training Gradients for Transformer Layers Reproducible-by-Construction f32 Transcendentals Through the Backward Pass on Twenty-Six GPU Models from Two Vendors",10.2139/ssrn.7688764,preprint
-2-S33,B6,3,open,green,2026,"Deterministic, Reproducible Inference in Exact Integer Arithmetic, and Verifiable Distributed Inference as Its Consequence",10.5281/zenodo.23986736,preprint
-2-S350,B6,3,open,green,2024,Testing GPU Numerics: Finding Numerical Differences Between NVIDIA and AMD GPUs,10.1109/scw63240.2024.00077,conference-paper
-2-S41,B6,3,open,green,2026,"Correctly rounded bfloat16 exponentials and activations at near-native speed on a GPU, verified exhaustively",10.5281/zenodo.25204667,article
-2-S46,B6,3,open,green,2026,Accelerating the Mitigation of LLM Inference Nondeterminism Across GPU Architectures,10.48550/arxiv.2609.25624,preprint
-2-S48,B6,3,open,green,2026,Bitwise cross-configuration verification protocol for a GPU offload of a legacy limited-area atmospheric model,10.5281/zenodo.21199176,dataset
-2-S70,B6,3,open,green,2026,"Taming Bitwise Behavior in GPU Kernels with Tensor Core: Black-Box Reconstruction, Compiler Enforcement, and Static Verification",10.48550/arxiv.2609.11356,preprint
-2-S71,B6,3,open,green,2026,Nexus: A Next-Generation GPU Molecular Dynamics Engine for Deterministic Precision and High-Performance Simulations,10.26434/chemrxiv.15005058/v1,preprint
-2-S78,B6,3,open,green,2026,"One fixed-order fp32 runtime gave one digest on different CPU classes, on an NVIDIA GPU and, through OpenCL, on Intel integrated GPUs: seven recorded results, with the not-met results beside them (lab record)",10.5281/zenodo.24761169,report
+2-S31,B6,3,open in browser,green,2026,"Bit-Identical Machine Learning Across CPUs and GPUs, Including Training Gradients for Transformer Layers Reproducible-by-Construction f32 Transcendentals Through the Backward Pass on Twenty-Six GPU Models from Two Vendors",10.2139/ssrn.7688764,preprint
+2-S71,B6,3,open in browser,green,2026,Nexus: A Next-Generation GPU Molecular Dynamics Engine for Deterministic Precision and High-Performance Simulations,10.26434/chemrxiv.15005058/v1,preprint
 1-1005,R2,2,locked,closed,2026,GPU-Based Monte Carlo Neutron Transport on Unstructured Meshes in the PRAGMA Code,10.1080/00295639.2026.2763963,article
 1-1010,R2,2,open,green,2026,GRAMS: A GPU accelerated continuous-energy Monte Carlo neutron transport code for thermal and fast reactor analysis,10.2139/ssrn.7094480,preprint
 1-108,R2,2,open,hybrid,2021,Validation of organ dose calculations with PyMCGPU-IR in realistic interventional set-ups,10.1016/j.ejmp.2021.12.004,article
@@ -433,6 +421,7 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-43,R2,3,read,gold,2026,Development of GPU Accelerated Photon Radiation Dose Calculation Program,10.7538/yzk.2026.youxian.0152,article
 1-1871,R3,3,read,,2020,A noise correction of the γ-index method for Monte Carlo dose distribution comparison.,10.1002/mp.13888,article
 1-1874,R3,3,read,,2018,RECORDS: improved Reporting of montE CarlO RaDiation transport Studies: Report of the AAPM Research Committee Task Group 268.,10.1002/mp.12702,article
+2-S1424,R3,3,read,gold,2020,Recommended dose voxel size and statistical uncertainty parameters for precision of Monte Carlo dose calculation in stereotactic radiotherapy,10.1002/acm2.13077,article
 1-1003,R4,3,read,green,2022,Monte Carlo neutron transport using low power mobile GPU devices,10.48550/arxiv.2208.06296,preprint
 1-702,R4,3,read,green,2026,"Sub-LSB Comparator Decisions on a Real Cloud GPU: Measured FP32 Error of WebGPU Transient Simulation of SAR-ADC Capacitive-DAC Settling on an NVIDIA Tesla T4, With FP64-Residual Refinement and Residual Scaling, Checked Against ngspice",10.5281/zenodo.24360042,preprint
 1-747,R4,3,read,hybrid,2023,MC Mutants: Evaluating and Improving Testing for Memory Consistency Specifications,10.1145/3575693.3575750,conference-paper
@@ -443,6 +432,7 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-1145,R5,3,read,hybrid,2025,Benchmarking energy calculations using formal proofs,10.1080/00268976.2025.2539421,article
 1-1149,R5,3,read,green,2026,VeriTile: Machine-Checked Verification of Triton Kernels with LLM Agents,10.48550/arxiv.2612.23724,preprint
 1-1229,R5,3,read,green,2018,Practical Verification of Safety-Critical Systems,,dissertation
+2-S335,R5,3,read,green,2026,KCert: A Verified Optimizing Compiler for GPU Kernels,10.48550/arxiv.2612.18795,preprint
 1-1401,R6,3,read,green,2026,Scientific Coding with Large Language Models: Evidence from Finite Element Analysis,10.48550/arxiv.2611.21176,preprint
 1-1428,R6,3,read,green,2026,Generating a simple silicon detector simulation with an open-weight large language model,10.48550/arxiv.2611.21338,preprint
 1-1495,R6,3,read,green,2026,LASSI-Verify: Adaptive Empirical Verification of LLM-Generated Parallel Scientific Code Transformations,10.48550/arxiv.2612.00686,preprint
@@ -453,10 +443,20 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-1669,R6,3,read,green,2026,Kaizen: Metamorphic Fuzzing and Differential Testing for LLM-Translated HPC Applications,10.48550/arxiv.2607.04058,preprint
 1-1694,R6,3,read,green,2026,Verified Numerics from Natural Language: Teaching a Small Language Model to Write Groundwater-Flow Solvers,10.48550/arxiv.2612.01303,preprint
 1-1717,R6,3,read,green,2026,"Agentic discrete-event simulation for manufacturing system design: an open 3D simulator, a benchmark and an industrial case",10.48550/arxiv.2611.10602,preprint
+2-S1234,R6,3,read,green,2026,"AI code review and static checks on 100 physics simulation repositories: what each finds, and what it takes to confirm a claim",10.5281/zenodo.24224432,preprint
 1-1746,R7,3,read,gold,2025,DeepSMCP – Deep-learning powered denoising of Monte Carlo dose distributions within the Swiss Monte Carlo Plan,10.1016/j.zemedi.2025.02.004,article
 1-1753,R7,3,read,hybrid,2022,A novel multichannel deep learning model for fast denoising of Monte Carlo dose calculations: preclinical applications,10.1088/1361-6560/ac8390,article
 1-506,B3,3,read,closed,2020,"Monte-Carlo-computed dose, kerma and fluence distributions in heterogeneous slab geometries irradiated by small megavoltage photon fields",10.1088/1361-6560/ab98d1,article
 1-552,B3,3,read,closed,2019,"On calculating kerma, collision kerma and radiative yields",10.1002/mp.13744,article
+2-S1,B6,3,read,gold,2024,Enabling Bitwise Reproducibility for the Unstructured Computational Motif,10.3390/app14020639,article
+2-S3,B6,3,read,green,2024,Impacts of floating-point non-associativity on reproducibility for HPC and deep learning applications,10.1109/scw63240.2024.00028,conference-paper
+2-S33,B6,3,read,green,2026,"Deterministic, Reproducible Inference in Exact Integer Arithmetic, and Verifiable Distributed Inference as Its Consequence",10.5281/zenodo.23986736,preprint
+2-S350,B6,3,read,green,2024,Testing GPU Numerics: Finding Numerical Differences Between NVIDIA and AMD GPUs,10.1109/scw63240.2024.00077,conference-paper
+2-S41,B6,3,read,green,2026,"Correctly rounded bfloat16 exponentials and activations at near-native speed on a GPU, verified exhaustively",10.5281/zenodo.25204667,article
+2-S46,B6,3,read,green,2026,Accelerating the Mitigation of LLM Inference Nondeterminism Across GPU Architectures,10.48550/arxiv.2609.25624,preprint
+2-S48,B6,3,read,green,2026,Bitwise cross-configuration verification protocol for a GPU offload of a legacy limited-area atmospheric model,10.5281/zenodo.21199176,dataset
+2-S70,B6,3,read,green,2026,"Taming Bitwise Behavior in GPU Kernels with Tensor Core: Black-Box Reconstruction, Compiler Enforcement, and Static Verification",10.48550/arxiv.2609.11356,preprint
+2-S78,B6,3,read,green,2026,"One fixed-order fp32 runtime gave one digest on different CPU classes, on an NVIDIA GPU and, through OpenCL, on Intel integrated GPUs: seven recorded results, with the not-met results beside them (lab record)",10.5281/zenodo.24761169,report
 1-212,R3,2,read,hybrid,2025,"Results of a Geant4 benchmarking study for bio‐medical applications, performed with the G4‐Med system",10.1002/mp.17678,article
 1-1109,R5,2,read,closed,2019,CUDA au Coq: A Framework for Machine-validating GPU Assembly Programs,10.23919/date.2019.8715160,conference-paper
 1-582,R5,2,read,diamond,2025,SafeRace: Assessing and Addressing WebGPU Memory Safety in the Presence of Data Races,10.1145/3763075,article

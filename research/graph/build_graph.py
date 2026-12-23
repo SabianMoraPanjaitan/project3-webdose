@@ -38,7 +38,7 @@ def topics(i, text, src):
 F = rd('prisma/findings_full_text.csv'); full = {x['n'] for x in F}; ft = {nt(x['title']): x['n'] for x in F}; seen = {}
 for r, p in (('1', 'prisma/evidence_table.csv'), ('2', 'prisma/round2/evidence_round2.csv')):
     for x in rd(p):
-        read = r == '1' and x['n'] in full; i = f"paper_{r}_{x['n'].lower()}"
+        read = x['n'] in full; i = f"paper_{r}_{x['n'].lower()}"
         if read: seen[x['n']] = i
         s = f"prisma/fulltext/text/{'cudacoq' if x['n'] == '1109' else x['n']}.txt" if read else p
         d = f"[{'READ IN FULL' if read else 'abstract only, closeness ' + x['closeness']}]"

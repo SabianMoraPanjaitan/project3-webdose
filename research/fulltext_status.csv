@@ -1,0 +1,9 @@
+id,status,reason
+2-S382,open in browser,"Wiley and the University of Michigan archive refuse scripts (403), 23 Dec 2026"
+2-S1052,open in browser,"ACM refuses scripts (403), ETH archive gave an error page (500), 23 Dec 2026"
+2-S1118,open in browser,"ChemRxiv refuses scripts (403), 23 Dec 2026"
+2-S71,open in browser,"ChemRxiv refuses scripts (403), 23 Dec 2026"
+2-S31,open in browser,"SSRN refuses scripts (403), 23 Dec 2026"
+1-317,open in browser,"Europe PMC server error (500), Marquette archive refuses scripts (403), 23 Dec 2026"
+1-1448,open in browser,"medRxiv said too many requests (429), Europe PMC server error (500), 23 Dec 2026"
+1-1456,open in browser,"OSF server error twice (502), 23 Dec 2026"
