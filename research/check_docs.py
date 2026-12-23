@@ -22,7 +22,7 @@ for d, s in S.items():
         elif a and f'id="{a}"' not in S.get(p or d, ''): bad.append(f'{d}: missing anchor {u}')
     hand = re.sub(r'<!-- AUTO.*?<!-- END -->', '', s, flags=re.S)
     for l in hand.split('\n'):
-        ids = [int(x) for x in re.findall(r'#f(\d{3})\)', l)]; ab = [E[u] for u in re.findall(r'\]\(https://doi\.org/([^)]+)\)', l) if u in E]
+        ids = [int(x) for x in re.findall(r'#f(\d{3,4})\)', l)]; ab = [E[u] for u in re.findall(r'\]\(https://doi\.org/([^)]+)\)', l) if u in E]
         if not ids and not ab: continue
         src = ' '.join(F[i - 1]['finding'] + ' ' + F[i - 1]['quote'] + ' ' + F[i - 1]['use_for_us'] + ' ' + F[i-1]['title'] for i in ids) + ' '.join(' '.join(x.values()) for x in ab)
         miss = num(re.sub(r'\[[^\]]*\]\([^)]*\)', '', l)) - num(src)

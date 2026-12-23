@@ -162,3 +162,10 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - `KEY_POINTS.md` is now the master sheet, also with points from the first 52 papers. Not every point listed in this log is in there, only the ones that matter most for the engine.
 - Corrected in `project3.md` and R7: "nobody compared with a normal filter" was wrong.
 - Next: update the answers in R1 to R7, B3 and B6. The papers that failed to download and the locked ones need Sabian's login.
+
+**Answers rewritten, 23 December, evening**
+- Eight answers (R2 to R7, B3, B6) rewritten with all 1,973 findings as input: one Sonnet agent per document wrote, a second one that hadn't written it checked every source it cites. `assemble.py` puts the text in place, the old text is kept in `old/`.
+- The checkers corrected about 10 points per document, mostly text that said more than the source. Examples: a wrong comparison partner (R3, F25), RECORDS and TG-268 are the same report, "mostly" and "often" without enough papers behind them.
+- Mistake found in our counter plan: the overflow limit counted one deposit per photon. Corrected in R4, R5, the key points and two notes in the findings file (F489, F1526).
+- R1 isn't rewritten, because it has almost no new papers.
+- The checkers compared with the findings and quotes, and only in some cases with the whole paper. Unread papers can still change these answers.

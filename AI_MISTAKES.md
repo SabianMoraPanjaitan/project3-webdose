@@ -21,3 +21,6 @@ Every real mistake AI makes in this project goes here. The code ones become our 
 | 23 Dec 2026 | Claude | The download script read every PDF as empty, because the PDF tool can't read from memory | The log said "only 0 words" for every PDF | yes: a tool fails without an error and gives back nothing |
 | 23 Dec 2026 | Claude | Gave a link from memory (Attix 1979) that led to a different paper | Looking up every link before using it | no |
 | 23 Dec 2026 | Claude | Left tonight's conclusions only in the chat, not in the documents | Sabian asked | no |
+| 23 Dec 2026 | Claude | The overflow limit for the dose counter counted one deposit per photon, but a photon deposits several times | A second AI that checked the proof plan | yes: a safety limit that is too low |
+| 23 Dec 2026 | Claude | The checking script skipped every finding number above 999, so those numbers were never compared with their source | Reading the script before using it again | yes: a check that passes because it looks at nothing |
+| 23 Dec 2026 | Claude | A comma added to a data file moved the rest of that row into the wrong columns | The quote check stopped with an error | yes: data shifted by one column |

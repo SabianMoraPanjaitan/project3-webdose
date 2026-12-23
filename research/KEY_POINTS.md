@@ -4,7 +4,7 @@
 
 The master sheet: the most important points from **all** papers read so far, for writing `METHODOLOGY.md`. Every line links to its finding, and the finding has the quote. The right column is Claude's suggestion. Nothing there is decided until Sabian says OK.
 
-**The answers in R1 to R7, B3 and B6 don't have most of these points yet.**
+The full answers per question are in R1 to R7, B3 and B6 (rewritten on 23 Dec 2026, evening).
 
 ## Physics data and Geant4
 
@@ -33,7 +33,7 @@ The master sheet: the most important points from **all** papers read so far, for
 | Gamma passed 99.9%, and adding low-dose points raised it [F915](R3.md#f915), [F916](R3.md#f916) | Gamma is only extra information for us |
 | Difference divided by its noise, per point, compared with the normal 68/95/99.7% [F1304](R3.md#f1304) | Good extra check next to our 1% limit |
 | "Equivalent" because it looked close, with no limit set beforehand [F209](R3.md#f209) | We already do this better: locked limit |
-| Energy balance alone let 94.2% of wrong runs through [F125](R6.md#f125) | Needed, but never enough by itself |
+| A balance check alone (mass in, mass out, in a groundwater code) let 94.2% of wrong runs through [F125](R6.md#f125) | Needed, but never enough by itself |
 | 32-bit rounding let photons leak through borders [F1344](R4.md#f1344) | Add a border test: an empty layer must get exactly zero dose |
 
 ## WebGPU and the GPU
@@ -65,11 +65,11 @@ The master sheet: the most important points from **all** papers read so far, for
 |---|---|
 | Two AIs passed the "it runs" check by quietly using an easier method [F513](R6.md#f513) | Plant that kind of bug in B5. Our own code has to stop with an error instead |
 | `4/3` became 1 through whole-number division, and an energy check caught it [F558](R6.md#f558) | Plant it in B5, and keep the energy check |
-| A proof that a counter is right doesn't show by itself that it can't overflow [F489](R4.md#f489) | Prove both for our dose counter |
+| A proof that a counter is right doesn't show by itself that it can't overflow [F489](R4.md#f489) | Prove both for our dose counter, and count that one photon deposits several times |
 | 92.2% of an AI's programs ran, only 32.4% were right [F1708](R6.md#f1708) | "It runs" proves nothing |
 | Two of 100 AI-written GPU programs did nothing and still passed [F1580](R6.md#f1580) | Plant an empty program in B5 |
 | An AI checked its code against a second version with the same wrong rule [F1721](R6.md#f1721) | Expected values come from outside: Geant4, formulas, published test values |
-| A wrong program passed because the expected values came from the wrong program [F1810](R6.md#f1810) | Same |
+| An AI judge passed a wrong program, because the expected values came from that same wrong program [F1810](R6.md#f1810) | Same |
 | Tests written from the description, without seeing the code [F1802](R6.md#f1802) | Write our tests before the engine |
 | A test only counts if the right code passes and known wrong code fails [F1746](R6.md#f1746) | This is the rule for B5 |
 | Too strict a limit rejected 10.8% of correct runs, too loose a limit accepted 10.3% of wrong ones [F126](R6.md#f126) | In B5, count false alarms too |

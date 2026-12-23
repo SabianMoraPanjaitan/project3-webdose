@@ -9,16 +9,16 @@ One document per question. Read these instead of old chats.
 | Question | Short answer | How sure |
 |---|---|---|
 | [R1](R1.md) Browser Monte Carlo | One browser WebGPU code (electrons, DNA scale). We found none for photon dose in voxels checked against Geant4 | Fairly sure, search again before publishing |
-| [R2](R2.md) Fast GPU engines, and B2 | Many photons at once, no electrons, 32-bit numbers. Big speed-ups usually compare with one CPU thread | Medium |
-| [R3](R3.md) Checking a dose engine, and B1 | Most set no limit in advance. An equivalence test with a locked limit is stronger | Good |
-| [R4](R4.md) WebGPU limits, and B4 | Adding dose in 32-bit decimals can be very wrong. Count whole units in 64-bit instead | Good on the problem, untested on our GPU |
-| [R5](R5.md) Proofs | Small parts can be proven. Everybody still trusts something between proof and hardware | Medium |
-| [R6](R6.md) AI mistakes, and B5 | AI code runs but often has wrong physics. Comparing every value with a reference caught the most. AI reviewers help, but need a run to confirm | Medium |
-| [R7](R7.md) Machine learning, and B7 | Three papers read, none compared with a normal filter | **Weak, too few papers read** |
+| [R2](R2.md) Fast GPU engines, and B2 | The GPU itself, simpler physics and less noisy scoring. Several of the biggest speed-ups compare with one CPU thread or with other noise | Good, but no result for our case |
+| [R3](R3.md) Checking a dose engine, and B1 | Many papers set no limit in advance. We found an equivalence test with a preset limit for light, not for dose. Gamma can hide large errors | Good |
+| [R4](R4.md) WebGPU limits, and B4 | No atomics for decimals, a small default buffer, a time limit per job and loose math functions. A 64-bit whole-number counter solves the adding, not the rest | Good on the problem, untested on our GPU |
+| [R5](R5.md) Proofs | Narrow properties have been proven, but the projects we read still trust something. We found no proof of a counter like ours | Good |
+| [R6](R6.md) AI mistakes, and B5 | AI code often runs and is still wrong. No single check is enough, so B5 measures each one | Good, but mostly not from dose code |
+| [R7](R7.md) Machine learning, and B7 | Networks can clean noise well. Two papers compared with a normal filter and the network won, once by a little. We found no test in the same total time | Medium |
 | [R8](R8_LIST.md) The basics under our engine | List only, nothing read yet | None yet |
 | [Key points](KEY_POINTS.md) | The master sheet: the most important points from all papers, for the methodology | |
-| [B3](B3.md) Photon-only dose | Depends on electron range against voxel, beam and surface | Medium |
-| [B6](B6.md) Same numbers on every GPU | Same bits on one device, only "within a limit" across devices. Nobody measured it for dose | Medium, but mostly from other fields |
+| [B3](B3.md) Photon-only dose | Depends on electron range against voxel, beam and border. No paper we read tests our exact case | Medium, few papers |
+| [B6](B6.md) Same numbers on every GPU | Same bits on one device, within a limit between devices. Equal bits across brands were measured for special AI programs, not for dose or WebGPU | Good, but mostly from other fields |
 
 ## How far the reading is
 
@@ -37,7 +37,7 @@ One document per question. Read these instead of old chats.
 | **Total** | **1,275** | **464** | **279** | **120** | **61** | **0** | **3** | **1,973** |
 <!-- END -->
 
-"Need a full read" = closeness 2 or 3. One background paper and three papers we already knew are read too, so 52 in total. The list per paper: [reading_list.csv](reading_list.csv).
+"Need a full read" = closeness 2 or 3. One background paper and three papers we already knew are read too, so 283 in total, 16 of them partly. The list per paper: [reading_list.csv](reading_list.csv).
 
 ## Final means
 
