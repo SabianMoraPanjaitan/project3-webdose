@@ -10,7 +10,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Geant4 results written down: `B1_RESULTS.md`
 - [x] Both search rounds: 3,318 papers screened, 1,275 kept with key facts, 283 read (16 of them partly, see the log)
 
-**Fixed order (Sabian, 23 Dec 2026, late evening): research final -> paper -> all conclusions one last time -> `METHODOLOGY.md` -> build.** No engine code before Sabian said OK to the research and the methodology.
+**Fixed order (Sabian, 23 Dec 2026, late evening): research final -> all conclusions one last time -> `METHODOLOGY.md` -> build. The paper version comes after the methodology.** No engine code before Sabian said OK to the research and the methodology.
 
 **1. Research final** (status per question: `research/README.md`)
 - [x] One document per question, with method, numbers, results, limits and what's missing
@@ -37,18 +37,18 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] PRISMA diagram (redraw after the last reads)
 - [ ] Sabian read all documents and says OK
 
-**2. Paper** (new folder `paper/`, for people. `research/` stays as the evidence)
-- [ ] One review paper in real paper format: background, questions and goal, method, results, discussion, conclusion, references
-- [ ] Sabian can explain every section himself
+**2. All conclusions one last time**
+- [ ] `research/KEY_POINTS.md` compared with the final R documents
 
-**3. All conclusions one last time**
-- [ ] `research/KEY_POINTS.md` compared with the final R documents and the paper
-
-**4. Methodology final** (`METHODOLOGY.md`, not written yet, 10 to 15 pages). A paper has 1 or 2 pages of method. This is the full version: exactly what to do, so an AI doesn't have to guess
+**3. Methodology final** (`METHODOLOGY.md`, not written yet, 10 to 15 pages). A paper has 1 or 2 pages of method. This is the full version: exactly what to do, so an AI doesn't have to guess
 - [ ] Every engine step in order: what we build, which paper it comes from, how we check it. If no paper covers a step, say so
 - [ ] Sabian says OK, then it's locked in git like the B1 test
 
-**5. Build** our engine, following that methodology
+**4. Build** our engine, following that methodology
+
+**5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)
+- [ ] One review paper in real paper format: background, questions and goal, method, results, discussion, conclusion, references
+- [ ] Sabian can explain every section himself
 
 **GitHub:** Geant4 results, research documents and the log are pushed (23 Dec 2026). After every finished step Claude copies and commits, and Sabian pushes.
 
