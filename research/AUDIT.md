@@ -29,13 +29,13 @@ Some PDF texts lose small raised digits and special signs. So 10^7 became "107" 
 | [KEY_POINTS](KEY_POINTS.md) | 86 | 32 |
 | [R1](R1.md) | 4 | 1 |
 | [R2](R2.md) | 92 | 33 |
-| [R3](R3.md) | 112 | 31 |
+| [R3](R3.md) | 110 | 29 |
 | [R4](R4.md) | 75 | 13 |
 | [R5](R5.md) | 109 | 20 |
 | [R6](R6.md) | 114 | 31 |
 | [R7](R7.md) | 131 | 31 |
 | [B3](B3.md) | 44 | 14 |
-| [B6](B6.md) | 110 | 46 |
+| [B6](B6.md) | 108 | 44 |
 
 ## Key points to correct
 

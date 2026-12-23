@@ -30,10 +30,13 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 | R7 | 26 of 47 | 14 | 7 | 0 |
 | R1 | 1 of 1 | 0 | 0 | 0 |
 
-- [ ] R8, the basics: 28 sources listed, none read, Sabian still has to say if the list is final
+- [ ] R8, the basics: 18 of 28 sources read on 24 Dec, plus the WGSL and WebGPU standards and Rattle. 10 sources need the uni login. A second AI still has to check it
+- [x] Audit: all 783 findings we use compared with the papers (`research/AUDIT.md`)
+- [ ] Answers updated after the audit: B6, R2, R3 done. Still to do: R4, R5 (also for Rattle), R6, R7, B3, R1. After that a second AI checks the changes
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers
 - [x] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
-- [ ] Neon's ten points about the key points checked and decided
+- [x] Neon's ten points checked against the sources (24 Dec)
+- [ ] Sabian decides on neon's ten points and the corrected key points
 - [x] PRISMA diagram (redraw after the last reads)
 - [ ] Sabian read all documents and says OK
 
@@ -150,7 +153,7 @@ Answer written:
 - [ ] R5: what has been proven
 - [ ] R6: AI mistakes and what catches them
 - [ ] R7: machine learning with Monte Carlo dose
-- [ ] R8: the basics (hardware, physics, AI labs). List made, Sabian still has to approve it
+- [ ] R8: the basics (hardware, physics, AI labs)
 
 ## Changes
 

@@ -211,3 +211,19 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - **Two sources disagree:** the paper behind F972 says WGSL doesn't allow changing the order across brackets. The WGSL standard of 28 Nov 2026 does allow it (G331). We follow the standard.
 - **R5 needs an update for Rattle's ray tracer:** five sentences in sections 5.2, 6 and 8 are too strong now. Still right: we found no proof of a two-word counter with a carry, and no checker for WGSL. A useful example for our counter is `rattle/tests/programs/counter` in their repository.
 - Mistake by Claude: all audit agents got the same temp folder, so they overwrote each other's scripts and rows landed in the wrong file. They noticed it themselves and cleaned up. Afterwards every finding had exactly one result in the right file. Rule added: every agent gets its own folder.
+
+**START HERE next session (written 24 December, about 04:50)**
+1. Finish the update after the audit: B6, R2, R3 and the draft of the key points are done. Do R4, R5 (also for Rattle), R6, R7, B3 and R1 the same way.
+2. A second AI checks every changed sentence (`webdose-verify`), and also R8, because nobody has checked that one yet.
+3. Sabian decides: neon's ten points (`KEY_POINTS_REVIEW.md`) and the corrected key points (`research/audit/KEY_POINTS_draft.md`), both on the laptop.
+4. Papers we still miss: 114 open ones that a script can't get, 60 locked ones, and 10 sources of R8. They need Sabian's login. R3 and R2 first.
+5. Then all conclusions one last time, `METHODOLOGY.md`, his OK, and the engine. The paper version comes after the methodology.
+6. Claude commits, Sabian pushes.
+
+**Update after the audit, 24 December, about 04:55**
+- B6 (32 changes), R2 (34) and R3 (32) updated by three agents, one per document. The key points draft has 36 changed rows and waits for Sabian. Every change with old and new text is in `research/audit/changes_*.csv`. Claude checked that headings and automatic parts are unchanged and read the changes of R3 and the key points. No second AI has compared them with the sources yet.
+- **No locked decision changed, but some reasons got weaker:**
+  - B1, ±1% per slice: the only paper at 511 keV (F001) shows 0.3% for the average dose in a 5 cm box, below its own noise, and nothing per slice. So the papers don't prove that ±1% per slice is reachable. The limit was set beforehand and stays.
+  - B6, ±0.5% between devices: our own choice, no source gives this number.
+  - Philox: its speed lead is tiny for large counts. The reasons are now that it needs no storage and ties numbers to the photon. Never put the batch number in the key or counter, because then the split of the work changes the dose.
+  - 64-bit counter: its own speed cost isn't known. We have to measure it.

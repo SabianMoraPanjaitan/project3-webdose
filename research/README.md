@@ -15,7 +15,8 @@ One document per question. Read these instead of old chats.
 | [R5](R5.md) Proofs | Narrow properties have been proven, but the projects we read still trust something. We found no proof of a counter like ours | Good |
 | [R6](R6.md) AI mistakes, and B5 | AI code often runs and is still wrong. No single check is enough, so B5 measures each one | Good, but mostly not from dose code |
 | [R7](R7.md) Machine learning, and B7 | Networks can clean noise well. Two papers compared with a normal filter and the network won, once by a little. We found no test in the same total time | Medium |
-| [R8](R8_LIST.md) The basics under our engine | List only, nothing read yet | None yet |
+| [R8](R8.md) The basics under our engine | 18 of 28 sources read, plus the WGSL and WebGPU standards | See R8, section 2 |
+| [Audit](AUDIT.md) Are the findings themselves right? | Done for the 783 findings we use | 563 right, 220 corrected or marked. The answers are being updated |
 | [Key points](KEY_POINTS.md) | The master sheet: the most important points from all papers, for the methodology | |
 | [B3](B3.md) Photon-only dose | Depends on electron range against voxel, beam and border. No paper we read tests our exact case | Medium, few papers |
 | [B6](B6.md) Same numbers on every GPU | Same bits on one device, within a limit between devices. Equal bits across brands were measured for special AI programs, not for dose or WebGPU | Good, but mostly from other fields |
