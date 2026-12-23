@@ -73,3 +73,8 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - New for the methodology: a count-ones test, an order test (+L, -L, tiny), hidden checks the coding AI never sees, one fixed energy unit, nothing that tunes itself during tests, and matching on measured noise.
 - Possible risk: adding through atomics was about 100 times slower than the fastest way in one test. We have to time the case where many photons hit the same voxels.
 - 12 of the 24 most important papers are left. They're at the top of `research/DOWNLOAD_LIST.md`.
+
+**Decided: AI reads everything, then the methodology**
+- AI reads all 462 close papers in full (48 done). Sabian doesn't read them himself. The paper has to say that the full reading was done by AI, with quotes checked by script.
+- After that comes the methodology, as detailed and documented as possible (`METHODOLOGY.md`). Sabian approves it before anything gets built.
+- First step: Sabian downloads the 12 most important papers that scripts couldn't get. The other 63 in `research/DOWNLOAD_LIST.md` are still needed too.

@@ -57,6 +57,7 @@ When we try to get a paper and can't, or read it and leave it out, that gets a c
 ## 6. What to be honest about
 
 - **AI did the screening, no human checked the dropped papers.** Claude Opus looked at 106 of the dropped ones and found none that should have stayed.
+- **AI did the full reading too.** Scripts check that every quote is really in the paper. No human read the papers in full to check the findings.
 - Both screeners were the same AI model, so they can share blind spots.
 - The wide "one yes is enough" rule was chosen **after** seeing the first results.
 - Round 1 found 13 of 15 papers we already knew, and missed three GPU engines. That's why round 2 exists.

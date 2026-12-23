@@ -16,7 +16,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] One document per question, with method, numbers, results, limits and what's missing
 - [ ] Every close paper looked up in full: read, left out with a reason, or written down as "couldn't get it" (48 of 462 done)
   - [ ] The 24 most important ones first (12 read, 12 for Sabian to download: 8 in the browser, 4 with VPN)
-  - [ ] The other 402 (339 open, 63 locked)
+  - [ ] The other 402, read by AI (339 open, 63 for Sabian to download)
 - [ ] Answers updated after those reads
 - [x] PRISMA diagram (redraw after the last reads)
 - [ ] Sabian read all documents and says OK
