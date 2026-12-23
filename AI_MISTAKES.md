@@ -17,3 +17,7 @@ Every real mistake AI makes in this project goes here. The code ones become our 
 | 23 Dec 2026 | Claude | Batch script stopped before the first run, because of `set -u` | It crashed at the start | no, it fails loudly |
 | 23 Dec 2026 | Claude | Counted papers without a DOI as already read, so 43 instead of 36 | Counting again by paper ID | no, but a good example: one missing value matched another |
 | 23 Dec 2026 | Claude | Some sentences in the research documents said more than the cited paper does | Reading each sentence next to its source | no |
+| 23 Dec 2026 | Claude | Counted an error page saved as a PDF as a downloaded paper | Opening the file | yes: a file exists, but what is in it is wrong |
+| 23 Dec 2026 | Claude | The download script read every PDF as empty, because the PDF tool can't read from memory | The log said "only 0 words" for every PDF | yes: a tool fails without an error and gives back nothing |
+| 23 Dec 2026 | Claude | Gave a link from memory (Attix 1979) that led to a different paper | Looking up every link before using it | no |
+| 23 Dec 2026 | Claude | Left tonight's conclusions only in the chat, not in the documents | Sabian asked | no |
