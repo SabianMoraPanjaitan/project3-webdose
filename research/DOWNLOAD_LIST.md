@@ -2,7 +2,7 @@
 
 **Project 3, research** · [All documents](README.md)
 
-66 close papers that a script can't get. "Open in browser" ones are free, so no VPN needed: just click the link. The others probably need the VPN. Made by `build_docs.py`, don't edit by hand. Most important first.
+64 close papers that a script can't get. "Open in browser" ones are free, so no VPN needed: just click the link. The others probably need the VPN. Made by `build_docs.py`, don't edit by hand. Most important first.
 
 Save each PDF in `papers/` with the ID as name, for example `2-S31.pdf`. If you can't get one, just say which ID.
 
@@ -21,11 +21,9 @@ Save each PDF in `papers/` with the ID as name, for example `2-S31.pdf`. If you 
 | 1-29 | R2 | 2 | VPN | [A GPU-accelerated Monte Carlo code, RT2 for coupled transport of photon, electron/positron, and neutron](https://doi.org/10.1088/1361-6560/ad694f) | 2024 |
 | 1-311 | R2 | 2 | VPN | [pGPUMCD: an efficient GPU-based Monte Carlo code for accurate proton dose calculations](https://doi.org/10.1088/1361-6560/ab0db5) | 2019 |
 | 1-313 | R2 | 2 | VPN | [GPU-accelerated Monte Carlo method for dose calculation of mesh-type computational phantoms](https://doi.org/10.1007/s41365-025-01838-6) | 2025 |
-| 1-320 | R2 | 2 | VPN | [Optimized GPU-accelerated Monte Carlo program for real-time dose estimation directly using mesh-type computational phantoms](https://doi.org/10.1007/s41365-026-02061-7) | 2026 |
 | 1-35 | R2 | 2 | VPN | [GPU accelerated internal dose Monte Carlo simulation in 18F-FDG PET imaging](https://doi.org/10.1093/rpd/ncaf038) | 2025 |
 | 1-36 | R2 | 2 | VPN | [Extension and validation of a GPU‐Monte Carlo dose engine gDPM for 1.5 T MR‐LINAC online independent dose verification](https://doi.org/10.1002/mp.15165) | 2021 |
 | 1-37 | R2 | 2 | VPN | [Development and clinical application of a GPU‐based Monte Carlo dose verification module and software for 1.5 T MR‐LINAC](https://doi.org/10.1002/mp.16337) | 2023 |
-| 1-40 | R2 | 2 | VPN | [Validation of irtGPUMCD, a GPU-based Monte Carlo internal dosimetry framework for radionuclide therapy](https://doi.org/10.1016/j.ejmp.2020.04.010) | 2020 |
 | 2-S308 | R2 | 2 | VPN | 25th International Conference on Computing in High Energy & Nuclear Physics | 2021 |
 | 2-S374 | R2 | 2 | VPN | [Individualized dose calculation for internal exposure on radionuclide intake: GPU acceleration approach](https://doi.org/10.1088/1361-6560/ad69fa) | 2024 |
 | 2-S381 | R2 | 2 | VPN | [A fast dosimetric optimization method of intensity modulated brachytherapy (IMBT) treatment plans for cervical cancer](https://doi.org/10.1088/1361-6560/ae63a2) | 2026 |

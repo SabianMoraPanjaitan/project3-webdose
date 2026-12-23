@@ -32,12 +32,12 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-31,R2,2,open,gold,2020,A general-purpose Monte Carlo particle transport code based on inverse transform sampling for radiotherapy dose calculation,10.1038/s41598-020-66844-7,article
 1-311,R2,2,locked,closed,2019,pGPUMCD: an efficient GPU-based Monte Carlo code for accurate proton dose calculations,10.1088/1361-6560/ab0db5,article
 1-313,R2,2,locked,closed,2025,GPU-accelerated Monte Carlo method for dose calculation of mesh-type computational phantoms,10.1007/s41365-025-01838-6,article
-1-320,R2,2,locked,closed,2026,Optimized GPU-accelerated Monte Carlo program for real-time dose estimation directly using mesh-type computational phantoms,10.1007/s41365-026-02061-7,article
+1-320,R2,2,downloaded,closed,2026,Optimized GPU-accelerated Monte Carlo program for real-time dose estimation directly using mesh-type computational phantoms,10.1007/s41365-026-02061-7,article
 1-35,R2,2,locked,closed,2025,GPU accelerated internal dose Monte Carlo simulation in 18F-FDG PET imaging,10.1093/rpd/ncaf038,article
 1-36,R2,2,locked,closed,2021,Extension and validation of a GPU‐Monte Carlo dose engine gDPM for 1.5 T MR‐LINAC online independent dose verification,10.1002/mp.15165,article
 1-37,R2,2,locked,closed,2023,Development and clinical application of a GPU‐based Monte Carlo dose verification module and software for 1.5 T MR‐LINAC,10.1002/mp.16337,article
 1-38,R2,2,open,gold,2025,ARCHER-a Monte Carlo code for multi-particle radiotherapy through GPU-accelerated simulation and DL-based denoising,10.1051/epjn/2025008,article
-1-40,R2,2,locked,closed,2020,"Validation of irtGPUMCD, a GPU-based Monte Carlo internal dosimetry framework for radionuclide therapy",10.1016/j.ejmp.2020.04.010,article
+1-40,R2,2,downloaded,closed,2020,"Validation of irtGPUMCD, a GPU-based Monte Carlo internal dosimetry framework for radionuclide therapy",10.1016/j.ejmp.2020.04.010,article
 1-44,R2,2,open,diamond,2018,Monte Carlo modelling of photon transport using Heterogeneous Computing,10.1088/1742-6596/1043/1/012062,conference-paper
 1-55,R2,2,open,diamond,2019,Development of fast Monte Carlo code for high dose rate brachytherapy,10.1088/1742-6596/1305/1/012056,conference-paper
 1-56,R2,2,open,hybrid,2026,"VIT-MBRT, a GPU accelerated Monte Carlo tool for investigations on preclinical minibeam radiation therapy",10.1016/j.ejmp.2026.105859,article

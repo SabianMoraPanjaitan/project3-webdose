@@ -85,3 +85,4 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - GMMC-IR: 1-320 is the main stand-in (GPU, event-based, checked against Geant4), 1-313 the earlier paper by the same first author. Both were graded 1 from the title only. Their abstracts are on Springer's page, so both are now 2. That makes 464 close papers instead of 462.
 - KERMA for BNCT: only a partial stand-in, 1-40 (irtGPUMCD, already on the list). We found no other paper with the same question about skin. Two kerma papers are already read in full (2019, 2020).
 - Open gap for ScienceDirect: when photon-only dose is good enough at 511 keV to 1 MeV, by voxel size and depth (B3). First to get there: 1-40, then 1-501 (only its title is known).
+- Sabian saved both stand-ins: 1-320 and 1-40 (saved as `irtGPUMCD.pdf`, renamed to `1-40.pdf`). Titles checked. 11 papers are now saved but not read.
