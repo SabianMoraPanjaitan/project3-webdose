@@ -29,7 +29,7 @@ The question documents are long because section 9 lists every finding. Don't rea
 - **B1:** our dose within ±1% of Geant4, for the total and for every 1 cm slice. Equivalence test, 10 runs against 10 runs. Git tag `b1-locked`.
 - **B3:** ±2%. **B6:** same bits on one device, ±0.5% between devices. **B5:** about 60 planted bugs.
 - **Random numbers:** Philox4x32-10. **Dose counter:** 64-bit whole numbers, made of two 32-bit atomics.
-- **Photon tables:** the ones exported from Geant4, in `tables/`.
+- **Photon tables:** the ones exported from Geant4, in `geant4-reference/tables/water.csv` (only in the repo).
 
 ## Rules
 
