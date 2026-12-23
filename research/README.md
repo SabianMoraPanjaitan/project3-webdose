@@ -57,4 +57,5 @@ One document per question. Read these instead of old chats.
 | PDFs | [papers/](papers/) |
 | Locked papers for Sabian to download | [DOWNLOAD_LIST.md](DOWNLOAD_LIST.md) |
 | First scoping search | [scoping/](scoping/) |
+| Open papers that failed to download | [DOWNLOAD_FAILED.md](DOWNLOAD_FAILED.md) |
 | Search tool and the Graphify test | [graph/README.md](graph/README.md) |

@@ -110,3 +110,15 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - J11 is in as well. Nothing is half finished.
 - **To continue:** `python batch.py J 4 75000 R7` for the next batches. Each batch goes to one Sonnet agent.
 - Sabian asked whether the findings were documented. The findings were, but the conclusions were only in the chat. Now they're in `research/KEY_POINTS.md`. From now on that page gets updated with every reading round.
+
+**Start here after the limit resets (written 23 Dec, evening)**
+1. Waiting to be read: 165 downloaded papers (R3 4, R4 16, B6 42, R2 23, B3 2, R5 33, R6 24, R7 21).
+2. In `research/`: `python batch.py J 4 75000 R7` makes four batches. One Sonnet agent per batch, with `prisma/fulltext/instructions.md`. Leave out R7 until the rest is read.
+3. When an agent is done: `python merge.py J12` (the batch name), then `build_docs.py`, `make_prisma.py`, `check_docs.py`, `publish.py`, `push.sh`.
+4. After every round: new conclusions go into `research/KEY_POINTS.md`.
+5. When a question is fully read: update its answer. First R3, R4, B6 and R2.
+6. R8 (`research/R8_LIST.md`, 28 sources) isn't read yet, and Sabian hasn't said if the list is final.
+7. After that: `METHODOLOGY.md`, approved by Sabian, and only then the engine.
+
+- 120 open papers failed to download. They're in `research/DOWNLOAD_FAILED.md` with the reason.
+- Cost, for planning: about 64 papers took a quarter of one 5-hour limit.
