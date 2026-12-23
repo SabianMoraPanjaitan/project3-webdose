@@ -53,8 +53,8 @@ One document per question. Read these instead of old chats.
 | How it was done, and the PRISMA diagram | [METHOD.md](METHOD.md) |
 | All findings with exact quotes | [prisma/findings_full_text.csv](prisma/findings_full_text.csv) |
 | Key facts of every kept paper | [round 1](prisma/evidence_table.csv), [round 2](prisma/round2/evidence_round2.csv) |
-| Text of every paper read in full | [prisma/fulltext/text/](prisma/fulltext/text/) |
-| PDFs | [papers/](papers/) |
+| Text of every paper read in full | `prisma/fulltext/text/`, only on the laptop, not public |
+| PDFs | `papers/`, only on the laptop, not public |
 | Locked papers for Sabian to download | [DOWNLOAD_LIST.md](DOWNLOAD_LIST.md) |
 | First scoping search | [scoping/](scoping/) |
 | Open papers that failed to download | [DOWNLOAD_FAILED.md](DOWNLOAD_FAILED.md) |

@@ -14,6 +14,7 @@ for f in F:
         assert not f.endswith('.pdf'), f; out[f] = open(f, 'rb').read(); continue
     t = open(f, encoding='utf-8-sig' if f.endswith('.csv') else 'utf-8').read()
     if f in ('LOG.md', 'CHECKLIST.md'): t = '\n'.join(l for l in t.split('\n') if not SKIP.search(l))
+    if f.endswith('.md'): t = re.sub(r' \(\[text\]\(prisma/fulltext/text/[^)]*\)\)', '', t)   # the saved paper texts stay on the laptop, so no dead links
     if f != 'publish.py': bad += [f'{f}:{i}: {m.group(0)}' for i, l in enumerate(t.split('\n'), 1) for m in [STOP.search(l)] if m]
     out[f] = t.replace('\r\n', '\n').encode('utf-8')
 if bad: print('STOPPED, private words found:\n' + '\n'.join(bad)); sys.exit(1)
