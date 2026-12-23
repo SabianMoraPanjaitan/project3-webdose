@@ -1,0 +1,463 @@
+id,document,closeness,status,open_access,year,title,doi,type
+1-81,R2,3,locked,closed,2026,GMMC-IR: a GPU-accelerated fast dose calculation algorithm for interventional radiology,10.1088/1361-6498/ae7b44,article
+2-S836,R2,3,locked,closed,2019,Scatter Correction Based on GPU-Accelerated Full Monte Carlo Simulation for Brain PET/MRI,10.1109/tmi.2019.2921872,article
+2-S856,R2,3,locked,closed,2019,Development of a GPU-Based Mont Carlo Simulation Tool for PET,10.1109/nss/mic42101.2019.9059689,conference-paper
+1-317,R3,3,open,green,2018,"A fast, linear Boltzmann transport equation solver for computed tomography dose calculation (Acuros CTD)",10.1002/mp.13305,article
+2-S1424,R3,3,open,gold,2020,Recommended dose voxel size and statistical uncertainty parameters for precision of Monte Carlo dose calculation in stereotactic radiotherapy,10.1002/acm2.13077,article
+2-S382,R3,3,open,bronze,2018,Tolerance limits and methodologies for IMRT measurement‐based verification QA: Recommendations of AAPM Task Group No. 218,10.1002/mp.12810,review
+2-S1052,R5,3,open,diamond,2026,Kuiper: Correct and Efficient GPU Programming with Dependent Types and Separation Logic,10.1145/3808280,article
+2-S1118,R5,3,open,green,2026,"atoms: Machine-Checked Force Fields, Numerical Error Certificates, and PTX-Audited GPU Molecular Dynamics",10.26434/chemrxiv.15013519/v1,preprint
+2-S335,R5,3,open,green,2026,KCert: A Verified Optimizing Compiler for GPU Kernels,10.48550/arxiv.2612.18795,preprint
+1-1448,R6,3,open,green,2026,Silent numerical failures in large language model–generated pharmacokinetic simulation code: a benchmark against target-controlled infusion validation criteria using the Marsh propofol model,10.64898/2026.04.27.26351582,preprint
+1-1456,R6,3,open,green,2026,Evaluating Large Language Models for Psychometric Simulation Studies in R: Integrating Best Practices in Simulation and Prompt Design,10.31234/osf.io/9tfej_v1,preprint
+2-S1234,R6,3,open,green,2026,"AI code review and static checks on 100 physics simulation repositories: what each finds, and what it takes to confirm a claim",10.5281/zenodo.24224432,preprint
+1-490,B3,3,locked,closed,2026,Evaluation of the KERMA approximation method in Monte Carlo dose calculations for BNCT involving a realistic 3D patient phantom,10.1093/rpd/ncag111,article
+2-S1,B6,3,open,gold,2024,Enabling Bitwise Reproducibility for the Unstructured Computational Motif,10.3390/app14020639,article
+2-S3,B6,3,open,green,2024,Impacts of floating-point non-associativity on reproducibility for HPC and deep learning applications,10.1109/scw63240.2024.00028,conference-paper
+2-S31,B6,3,open,green,2026,"Bit-Identical Machine Learning Across CPUs and GPUs, Including Training Gradients for Transformer Layers Reproducible-by-Construction f32 Transcendentals Through the Backward Pass on Twenty-Six GPU Models from Two Vendors",10.2139/ssrn.7688764,preprint
+2-S33,B6,3,open,green,2026,"Deterministic, Reproducible Inference in Exact Integer Arithmetic, and Verifiable Distributed Inference as Its Consequence",10.5281/zenodo.23986736,preprint
+2-S350,B6,3,open,green,2024,Testing GPU Numerics: Finding Numerical Differences Between NVIDIA and AMD GPUs,10.1109/scw63240.2024.00077,conference-paper
+2-S41,B6,3,open,green,2026,"Correctly rounded bfloat16 exponentials and activations at near-native speed on a GPU, verified exhaustively",10.5281/zenodo.25204667,article
+2-S46,B6,3,open,green,2026,Accelerating the Mitigation of LLM Inference Nondeterminism Across GPU Architectures,10.48550/arxiv.2609.25624,preprint
+2-S48,B6,3,open,green,2026,Bitwise cross-configuration verification protocol for a GPU offload of a legacy limited-area atmospheric model,10.5281/zenodo.21199176,dataset
+2-S70,B6,3,open,green,2026,"Taming Bitwise Behavior in GPU Kernels with Tensor Core: Black-Box Reconstruction, Compiler Enforcement, and Static Verification",10.48550/arxiv.2609.11356,preprint
+2-S71,B6,3,open,green,2026,Nexus: A Next-Generation GPU Molecular Dynamics Engine for Deterministic Precision and High-Performance Simulations,10.26434/chemrxiv.15005058/v1,preprint
+2-S78,B6,3,open,green,2026,"One fixed-order fp32 runtime gave one digest on different CPU classes, on an NVIDIA GPU and, through OpenCL, on Intel integrated GPUs: seven recorded results, with the not-met results beside them (lab record)",10.5281/zenodo.24761169,report
+1-1005,R2,2,locked,closed,2026,GPU-Based Monte Carlo Neutron Transport on Unstructured Meshes in the PRAGMA Code,10.1080/00295639.2026.2763963,article
+1-1010,R2,2,open,green,2026,GRAMS: A GPU accelerated continuous-energy Monte Carlo neutron transport code for thermal and fast reactor analysis,10.2139/ssrn.7094480,preprint
+1-108,R2,2,open,hybrid,2021,Validation of organ dose calculations with PyMCGPU-IR in realistic interventional set-ups,10.1016/j.ejmp.2021.12.004,article
+1-115,R2,2,open,gold,2026,Advanced dose calculation strategies for clinical linear accelerators: a systematic review,10.3389/fonc.2026.1790425,review
+1-123,R2,2,open,gold,2026,Commissioning and validation of the Elekta One GPUMCD algorithm for an Elekta VersaHD linear accelerator,10.1002/acm2.70540,article
+1-158,R2,2,locked,closed,2025,A new GPU-based Monte Carlo code for helium ion therapy,10.1007/s00066-024-02357-w,article
+1-1863,R2,2,locked,,2025,Absorbed and effective dose estimates in HR-pQCT of the distal radius and tibia: virtual dosimetry with a GPU-accelerated Monte Carlo code.,10.1088/1361-6560/adc9f6,article
+1-1865,R2,2,locked,,2022,Dosimetric evaluation of off-axis fields and angular transmission for the 1.5 T MR-linac.,10.1088/1361-6560/ac95f3,article
+1-215,R2,2,locked,closed,2026,Optimizing Statistical Uncertainty for Efficient and Accurate GPU-Based Monte Carlo Dose Calculation,10.1016/j.ijrobp.2026.06.1682,conference-abstract
+1-22,R2,2,open,hybrid,2023,GPU-accelerated Monte Carlo simulation of electron and photon interactions for radiotherapy applications,10.1088/1361-6560/aca1f2,article
+1-23,R2,2,locked,closed,2025,A GPU‐accelerated Monte Carlo dose engine for external beam radiotherapy,10.1002/mp.17899,article
+1-24,R2,2,open,gold,2020,A Novel GPU-based Fast Monte Carlo Photon Dose Calculating Method for Accurate Radiotherapy Treatment Planning,10.31661/jbpe.v0i0.716,article
+1-25,R2,2,locked,closed,2023,A GPU‐accelerated Monte Carlo dose computation engine for small animal radiotherapy,10.1002/mp.16409,article
+1-26,R2,2,locked,closed,2020,Fast Monte-Carlo Photon Transport Employing GPU-Based Parallel Computation,10.1109/trpms.2020.2972202,article
+1-27,R2,2,open,green,2026,An Open-Source GPU Monte Carlo Dose Engine for Proton and Carbon-Ion Broad-Beam and Minibeam Radiotherapy,10.48550/arxiv.2612.18776,preprint
+1-28,R2,2,locked,closed,2022,Development of a GPU-superposition Monte Carlo code for fast dose calculation in magnetic fields,10.1088/1361-6560/ac7194,article
+1-29,R2,2,locked,closed,2024,"A GPU-accelerated Monte Carlo code, RT2 for coupled transport of photon, electron/positron, and neutron",10.1088/1361-6560/ad694f,article
+1-30,R2,2,open,green,2022,MOQUI: an open-source GPU-based Monte Carlo code for proton dose calculation with efficient data structure,10.1088/1361-6560/ac8716,article
+1-31,R2,2,open,gold,2020,A general-purpose Monte Carlo particle transport code based on inverse transform sampling for radiotherapy dose calculation,10.1038/s41598-020-66844-7,article
+1-311,R2,2,locked,closed,2019,pGPUMCD: an efficient GPU-based Monte Carlo code for accurate proton dose calculations,10.1088/1361-6560/ab0db5,article
+1-35,R2,2,locked,closed,2025,GPU accelerated internal dose Monte Carlo simulation in 18F-FDG PET imaging,10.1093/rpd/ncaf038,article
+1-36,R2,2,locked,closed,2021,Extension and validation of a GPU‐Monte Carlo dose engine gDPM for 1.5 T MR‐LINAC online independent dose verification,10.1002/mp.15165,article
+1-37,R2,2,locked,closed,2023,Development and clinical application of a GPU‐based Monte Carlo dose verification module and software for 1.5 T MR‐LINAC,10.1002/mp.16337,article
+1-38,R2,2,open,gold,2025,ARCHER-a Monte Carlo code for multi-particle radiotherapy through GPU-accelerated simulation and DL-based denoising,10.1051/epjn/2025008,article
+1-40,R2,2,locked,closed,2020,"Validation of irtGPUMCD, a GPU-based Monte Carlo internal dosimetry framework for radionuclide therapy",10.1016/j.ejmp.2020.04.010,article
+1-44,R2,2,open,diamond,2018,Monte Carlo modelling of photon transport using Heterogeneous Computing,10.1088/1742-6596/1043/1/012062,conference-paper
+1-55,R2,2,open,diamond,2019,Development of fast Monte Carlo code for high dose rate brachytherapy,10.1088/1742-6596/1305/1/012056,conference-paper
+1-56,R2,2,open,hybrid,2026,"VIT-MBRT, a GPU accelerated Monte Carlo tool for investigations on preclinical minibeam radiation therapy",10.1016/j.ejmp.2026.105859,article
+1-65,R2,2,open,green,2021,Technical note: MC‐GPU breast dosimetry validations with other Monte Carlo codes and phase space file implementation,10.1002/mp.15342,article
+1-68,R2,2,open,green,2026,ct-dosemc-core: patient-specific absorbed organ dose in CT by open Monte Carlo,10.5281/zenodo.22233152,software
+1-71,R2,2,open,hybrid,2024,Virtual dosimetry study with three cone-beam breast computed tomography scanners using a fast GPU-based Monte Carlo code,10.1088/1361-6560/ad2012,article
+1-78,R2,2,open,gold,2025,Feasibility of Monte Carlo-based patient-specific quality assurance in 1.5 Tesla magnetic resonance-guided online adaptive radiotherapy: a multi-institutional study,10.1016/j.phro.2025.100800,article
+1-87,R2,2,open,green,2023,Avaliação de cálculos de distribuição de dose de radiação utilizando unidades de processamento gráfico e algoritmo Monte Carlo: rumo a um suporte ao planejamento em radioterapia,10.11606/d.59.2023.tde-29052023-075321,dissertation
+1-89,R2,2,open,green,2026,Elaboração de um software baseado no método de Monte Carlo para transporte de fótons em água utilizando a plataforma CUDA,10.11606/d.85.2026.tde-26082026-081459,dissertation
+2-S1251,R2,2,open,diamond,2024,Celeritas: Accelerating Geant4 with GPUs,10.1051/epjconf/202429511005,conference-paper
+2-S1417,R2,2,open,green,2025,EFFICIENT COMPUTATIONAL APPROACHES TO GPU-BASED MONTE CARLO RADIATION TRANSPORT,10.5281/zenodo.24445055,dissertation
+2-S288,R2,2,open,diamond,2024,"Performance Portable Monte Carlo Particle Transport on Intel, NVIDIA, and AMD GPUs",10.1051/epjconf/202430204010,conference-paper
+2-S289,R2,2,open,gold,2019,Graphics processing unit-accelerated mesh-based Monte Carlo photon transport simulations,10.1117/1.jbo.24.11.115002,article
+2-S290,R2,2,open,green,2019,Exploiting Hardware-Accelerated Ray Tracing for Monte Carlo Particle Transport with OpenMC,10.1109/pmbs49563.2019.00008,conference-paper
+2-S308,R2,2,locked,closed,2021,25th International Conference on Computing in High Energy & Nuclear Physics,,other
+2-S374,R2,2,locked,closed,2024,Individualized dose calculation for internal exposure on radionuclide intake: GPU acceleration approach,10.1088/1361-6560/ad69fa,article
+2-S377,R2,2,open,hybrid,2025,Fast personalized CT dose calculations with GPUMCD,10.1016/j.ejmp.2025.105693,article
+2-S381,R2,2,locked,closed,2026,A fast dosimetric optimization method of intensity modulated brachytherapy (IMBT) treatment plans for cervical cancer,10.1088/1361-6560/ae63a2,article
+2-S432,R2,2,open,hybrid,2025,Review of GPU-based Monte Carlo simulation platforms for transmission and emission tomography in medicine,10.1088/1361-6560/adfda7,review
+2-S459,R2,2,open,green,2021,Fast Monte Carlo codes for occupational dosimetry in interventional radiology,10.1016/j.ejmp.2021.05.012,article
+2-S460,R2,2,open,hybrid,2022,GPU accelerated Monte Carlo scoring of positron emitting isotopes produced during proton therapy for PET verification,10.1088/1361-6560/aca515,article
+2-S806,R2,2,open,gold,2026,Accelerating mesh-based Monte Carlo simulations using contemporary graphics ray-tracing hardware,10.1117/1.jbo.31.3.035002,article
+2-S807,R2,2,open,diamond,2019,Opticks : GPU Optical Photon Simulation for Particle Physics using NVIDIA® OptiXTM,10.1051/epjconf/201921402027,conference-paper
+2-S809,R2,2,open,diamond,2024,Opticks: GPU Optical Photon Simulation via NVIDIA OptiX,10.1051/epjconf/202429511014,conference-paper
+2-S845,R2,2,open,hybrid,2024,UMC-PET: a fast and flexible Monte Carlo PET simulator,10.1088/1361-6560/ad1cf9,article
+2-S854,R2,2,open,hybrid,2022,Computational scatter correction in near real-time with a fast Monte Carlo photon transport model for high-resolution flat-panel CT,10.1007/s11554-022-01247-7,article
+2-S859,R2,2,open,green,2025,Single Photon Imaging Simulation with GPU Acceleration-Validation and Evaluation,10.31219/osf.io/x6q2u_v1,preprint
+2-S860,R2,2,open,green,2026,Extending gPET for Multi-Layer PET Simulation,10.48550/arxiv.2603.07327,preprint
+2-S861,R2,2,open,gold,2026,Condensed-History GPU Positron Range Simulator in Heterogeneous Media for PET Resolution Modelling,10.3390/app16136706,article
+2-S874,R2,2,locked,closed,2025,Comparison of 3-D Scatter Correction Methods for a Long Axial Field of View PET Scanner,10.1109/trpms.2025.3553436,article
+2-S885,R2,2,open,green,2026,Benchmarking GPU-accelerated RT2 Monte Carlo code against MCNP and FLUKA for nuclear and radiological applications,10.1016/j.anucene.2026.113140,article
+2-S887,R2,2,open,bronze,2019,Continuous-energy Monte Carlo neutron transport on GPUs in the Shift code,10.1016/j.anucene.2019.01.012,article
+2-S888,R2,2,locked,closed,2022,Toward Portable GPU Acceleration of the OpenMC Monte Carlo Particle Transport Code,10.13182/physor22-37847,conference-paper
+2-S889,R2,2,open,gold,2020,Domain decomposition for GPU-Based continuous energy Monte Carlo power reactor calculation,10.1016/j.net.2020.04.024,article
+2-S896,R2,2,open,gold,2021,Commissioning of GPU–Accelerated Monte Carlo Code FRED for Clinical Applications in Proton Therapy,10.3389/fphy.2020.567300,article
+2-S917,R2,2,open,green,2022,Virtual particle Monte Carlo: A new concept to avoid simulating secondary particles in proton therapy dose calculation,10.1002/mp.15913,article
+2-S925,R2,2,open,gold,2025,A comparative study of clinically used fast Monte Carlo dose engines for proton therapy,10.1002/acm2.70266,article
+2-S959,R2,2,locked,closed,2018,Reducing the Memory Requirements of High Resolution Voxel Phantoms by Means of a Binary Tree Data Structure,10.1109/trpms.2018.2852634,article
+1-146,R3,2,locked,closed,2020,Validation of the analytical irradiator model and Monte Carlo dose engine in the small animal irradiation treatment planning system µ -RayStation 8B,10.1088/1361-6560/ab6155,article
+1-160,R3,2,open,hybrid,2024,Development and verification of an electron Monte Carlo engine for applications in intraoperative radiation therapy,10.1002/mp.17180,article
+1-1862,R3,2,locked,,2026,Beyond TG‑43: A PRISMA-based systematic review on model-based dose-calculation algorithms in brachytherapy.,10.1002/acm2.70627,article
+1-1870,R3,2,locked,,2021,Single pencil beam benchmark of a module for Monte Carlo simulation of proton transport in the PENELOPE code.,10.1002/mp.14598,article
+1-192,R3,2,locked,closed,2025,Acceleration study of a BNCT dose calculation engine based on NECP-MCX,10.1080/00223131.2025.2555783,article
+1-207,R3,2,open,green,2020,"Report on G4‐Med, a Geant4 benchmarking system for medical physics applications developed by the Geant4 Medical Simulation Benchmarking Group",10.1002/mp.14226,article
+1-208,R3,2,open,hybrid,2018,RECORDS: improved Reporting of montE CarlO RaDiation transport Studies,10.1016/j.ijrobp.2018.04.003,article
+1-209,R3,2,open,green,2026,"Report on G4–Med, a Geant4 benchmarking system for medical physics applications developed by the Geant4 Medical Physics Benchmarking Group",10.5281/zenodo.18316374,article
+1-213,R3,2,open,diamond,2023,FLUKAVAL – A validation framework for the FLUKA radiation transport Monte Carlo code,10.1051/epjconf/202328416006,conference-paper
+1-223,R3,2,open,green,2019,Experimental benchmarking of Monte Carlo simulations for radiotherapy dosimetry using monochromatic X-ray beams in the presence of metal-based compounds,10.1016/j.ejmp.2019.09.075,article
+1-224,R3,2,open,gold,2024,Impact of Reference Selection on Gamma Analysis in Patient-Specific Quality Assurance for Monte Carlo-Based Treatment Planning Systems,10.31557/apjcp.2024.25.9.3283,article
+1-226,R3,2,locked,closed,2018,Influence of statistical noise and noise reduction filter on gamma analysis for VMAT plan calculated with PRIMO,10.1016/j.ejmp.2018.09.095,article
+1-237,R3,2,open,hybrid,2026,SDE-based Monte Carlo dose calculation for proton therapy validated against Geant4,10.1088/1361-6560/ae5586,article
+1-245,R3,2,open,gold,2025,Methodological benchmarking of GATE and TOPAS for 6 MV LINAC beam modeling and simulation efficiency,10.3389/fphy.2025.1671778,article
+1-246,R3,2,open,gold,2022,Development of a virtual source model for Monte Carlo‐based independent dose calculation for varian linac,10.1002/acm2.13556,article
+1-254,R3,2,open,hybrid,2026,Macro Monte Carlo dose calculation for very high energy electron (VHEE) radiotherapy,10.1002/mp.70539,article
+1-264,R3,2,open,diamond,2024,Validation of the Elekta Synergy Platform Linac at 6 MV Photon Beam using PRIMO Monte Carlo Software,10.4103/jmp.jmp_48_24,article
+1-271,R3,2,open,diamond,2018,Comparison of ScintSim1 and Geant4 Monte Carlo simulation codes for optical photon transport in thick segmented scintillator arrays,10.22038/ijmp.2018.12841,article
+1-279,R3,2,open,green,2024,Intercomparison exercise on Monte Carlo simulations of electron spectra and energy depositions by a single gold nanoparticle under x-ray irradiation,10.12768/zw0r-6z73,preprint
+1-303,R3,2,open,hybrid,2021,Development and evaluation of a GEANT4‐based Monte Carlo Model of a 0.35 T MR‐guided radiation therapy (MRgRT) linear accelerator,10.1002/mp.14761,article
+1-305,R3,2,open,gold,2026,Anthropomorphic phantom dosimetry and validation of 150–200 MeV very high-energy electron radiotherapy at CERN,10.1038/s42005-026-02857-4,article
+1-309,R3,2,open,green,2026,"Cross-Code Monte Carlo Agreement for Permanent Iodine-125 Implant Dosimetry using TOPAS, OpenGATE, and PENELOPE",10.2139/ssrn.7570234,preprint
+1-318,R3,2,open,hybrid,2022,A high‐resolution dose calculation engine for X‐ray microbeams radiation therapy,10.1002/mp.15637,article
+1-319,R3,2,open,hybrid,2023,Development of a stand‐alone precalculated Monte Carlo code to calculate the dose by alpha and beta emitters from the Ra‐224 decay chain,10.1002/mp.16446,article
+1-334,R3,2,locked,closed,2018,RapidBrachyMCTPS: a Monte Carlo-based treatment planning system for brachytherapy applications,10.1088/1361-6560/aad97a,article
+1-343,R3,2,open,hybrid,2022,Accuracy of Acuros$$^{\text {TM}}$$ BV as determined from GATE monte-carlo simulation,10.1007/s13246-022-01190-8,article
+1-389,R3,2,open,hybrid,2021,An electromagnetic physics constructor for low energy polarised X-/gamma ray transport in Geant4,10.1016/j.nimb.2021.06.009,article
+1-413,R3,2,open,hybrid,2026,Comparison of percentage depth dose measurements obtained with three detector technologies and Monaco TPS calculations in a 1 × 1 cm 2 small photon field,10.1088/2057-1976/ae995f,article
+1-449,R3,2,open,hybrid,2025,TOPAS-nBio-Reg: a regression testing system for track structure simulations in TOPAS-nBio,10.1088/1361-6560/add4b9,article
+1-498,R3,2,locked,closed,2024,GATE Monte Carlo approach to heterogeneity dose distribution in small fields used in radiation therapy,10.1088/2057-1976/ad36cd,article
+1-501,R3,2,locked,closed,2021,Dose divergence between monte carlo simulation and experimental measurements in the build-up region for a photon beam,10.1016/j.radphyschem.2021.109643,article
+1-516,R3,2,open,gold,2023,"Generation, validation, and benchmarking of a commercial independent Monte Carlo calculation beam model for multi-target SRS",10.1016/j.zemedi.2023.08.004,article
+1-521,R3,2,open,green,2021,Verification of charged particle transport in electromagnetic fields using Monte Carlo Simulations for ion beam dosimetry applications,10.34726/hss.2021.81880,dissertation
+1-90,R3,2,locked,closed,2026,Efficient raytracing‐based quasi‐analytical photon beam transport in a multi‐leaf collimator for gimbal‐mounted O‐ring radiotherapy system,10.1002/mp.70220,article
+2-S1374,R3,2,open,bronze,2021,Report of AAPM Task Group 219 on independent calculation‐based dose/MU verification for IMRT,10.1002/mp.15069,review
+2-S369,R3,2,open,diamond,2020,Monte Carlo based dose-rate assessment in 18F-Choline PET examination: a comparison between GATE and GAMOS codes,10.1478/aapp.981a5,article
+2-S383,R3,2,open,gold,2018,Validation and clinical implementation of an accurate Monte Carlo code for pencil beam scanning proton therapy,10.1002/acm2.12420,article
+2-S384,R3,2,open,green,2018,Validation and application of a fast Monte Carlo algorithm for assessing the clinical impact of approximations in analytical dose calculations for pencil beam scanning proton therapy,10.1002/mp.13231,article
+2-S386,R3,2,open,gold,2026,ESTRO-EPTN guidelines for independent dose calculation and log file-based patient-specific quality assurance in scanned particle therapy,10.1016/j.phro.2026.101109,article
+2-S394,R3,2,open,hybrid,2026,GATE 10 Monte Carlo particle transport simulation: I. Development and new features,10.1088/1361-6560/ae237b,article
+2-S396,R3,2,open,hybrid,2026,"Clinical test cases for commissioning, QA, and benchmarking of model‐based dose calculation algorithms in 1 ⁹ 2 Ir HDR gynecologic tandem and ring brachytherapy",10.1002/mp.70260,article
+2-S405,R3,2,open,hybrid,2026,Generation of 3D reference dosimetric datasets towards adoption of model‐based dose calculations for permanent implant prostate brachytherapy,10.1002/mp.70309,article
+2-S410,R3,2,open,hybrid,2019,"Comparison of penh, fluka, and Geant4/topas for absorbed dose calculations in air cavities representing ionization chambers in high‐energy photon and proton beams",10.1002/mp.13737,article
+2-S412,R3,2,open,hybrid,2020,Evaluation of GATE‐RTion (GATE/Geant4) Monte Carlo simulation settings for proton pencil beam scanning quality assurance,10.1002/mp.14481,article
+2-S424,R3,2,locked,closed,2026,A proof-of-concept implementation of a patient-specific Geant4 Monte Carlo dose evaluation framework for SFRT,10.1088/2057-1976/ae8d2c,article
+2-S445,R3,2,open,hybrid,2021,A study of Type B uncertainties associated with the photoelectric effect in low-energy Monte Carlo simulations,10.1088/1361-6560/abebfd,article
+2-S448,R3,2,open,hybrid,2023,A MC‐based anthropomorphic test case for commissioning model‐based dose calculation in interstitial breast 192‐Ir HDR brachytherapy,10.1002/mp.16455,article
+2-S472,R3,2,open,gold,2018,DPM as a radiation transport engine for PRIMO,10.1186/s13014-018-1188-6,article
+2-S473,R3,2,open,gold,2018,PRIMO Monte Carlo software benchmarked against a reference dosimetry dataset for 6 MV photon beams from Varian linacs,10.1186/s13014-018-1076-0,article
+2-S480,R3,2,locked,closed,2021,"On the impact of absorbed dose specification, tissue heterogeneities, and applicator heterogeneities on Monte Carlo‐based dosimetry of Ir‐192, Se‐75, and Yb‐169 in conventional and intensity‐modulated brachytherapy for the treatment of cervical cancer",10.1002/mp.14802,article
+2-S483,R3,2,open,hybrid,2025,Dosimetric impact of physics libraries for electronic brachytherapy Monte Carlo studies,10.1002/mp.17633,article
+2-S493,R3,2,locked,closed,2019,Part II: Verification of the TrueBeam head shielding model in Varian VirtuaLinac via out‐of‐field doses,10.1002/mp.13263,article
+2-S500,R3,2,open,hybrid,2023,Generation and comparison of 3D dosimetric reference datasets for COMS eye plaque brachytherapy using model‐based dose calculations,10.1002/mp.16721,article
+2-S506,R3,2,open,gold,2022,Benchmark of the PenRed Monte Carlo framework for HDR brachytherapy,10.1016/j.zemedi.2022.11.002,article
+2-S545,R3,2,open,green,2020,Reference dataset for benchmarking fetal doses derived from Monte Carlo simulations of CT exams,10.1002/mp.14573,article
+2-S549,R3,2,open,gold,2022,Investigation of Monte Carlo simulations of the electron transport in external magnetic fields using Fano cavity test,10.1016/j.zemedi.2022.07.002,article
+2-S555,R3,2,locked,closed,2021,Towards the standardization of the absorbed dose report mode in high energy photon beams,10.1088/1361-6560/abd22c,article
+2-S562,R3,2,open,hybrid,2024,Implementation of a new EGSnrc particle source class for computed tomography: validation and uncertainty quantification,10.1088/1361-6560/ad3886,article
+2-S594,R3,2,open,diamond,2022,"Monte Carlo Study on Dose Distributions Around 192Ir, 169Yb, and 125I Brachytherapy Sources Using EGSnrc-based egs_brachy User-code",10.4103/jmp.jmp_16_22,article
+2-S595,R3,2,locked,closed,2024,Investigation of ionization chamber perturbation factors using proton beam and Fano cavity test for the Monte Carlo simulation code PHITS,10.1007/s12194-024-00777-y,article
+2-S607,R3,2,open,green,2021,Impact of photoelectric cross section data on systematic uncertainties for Monte Carlo breast dosimetry in mammography,10.1088/1361-6560/abf859,article
+2-S625,R3,2,open,hybrid,2023,Validation of HDR brachytherapy doses in the treatment of keloid scars using the egs_brachy Monte Carlo application,10.1088/1361-6560/acc30a,article
+2-S660,R3,2,open,green,2021,Dosimetry of brachytherapy using radioactive nanoparticles: in silico,,dissertation
+2-S680,R3,2,open,hybrid,2023,An Intercomparison Exercise Between EGSnrc and MCNPX for Validation of New egs kerma User Code,10.34256/gjir3.v1i1.14,article
+2-S698,R3,2,open,hybrid,2026,"RapidBrachyMCTPS 3.0: recent updates and validation of RapidBrachyMCTPS, a Monte Carlo-based brachytherapy treatment planning system",10.1088/1361-6560/ae72e9,article
+2-S709,R3,2,open,gold,2026,A Monte Carlo based dose verification tool for an HDR Ir‐192 brachytherapy source and its evaluation on extremity malignancies,10.1002/acm2.70778,article
+2-S712,R3,2,locked,closed,2026,Monte Carlo intercomparison of TG-43 dosimetric parameters for clinical 192 Ir and 125 I brachytherapy sources,10.1088/1361-6560/aea7f6,article
+2-S725,R3,2,open,green,2026,Monte Carlo characterization and validation of a GE discovery CT750~HD CT Scanner for patient-specific dosimetry,10.82308/56691,dissertation
+2-S734,R3,2,open,hybrid,2026,Dosimetric characterization of Valencia surface applicators using HDR brachytherapy Flexisource 192 Ir: Experimental and Monte Carlo validation,10.1002/mp.70787,article
+2-S748,R3,2,locked,closed,2018,A Survey of Photon Cross Section Data for use in EPICS2017,10.61092/iaea.1371-x20k,report
+2-S755,R3,2,open,diamond,2018,Analysis of Dose Distribution According to the Initial Electron Beam of the Linear Accelerator: A Monte Carlo Study,10.14407/jrpr.2018.43.1.10,article
+2-S764,R3,2,open,green,2020,A proposal for a Geant4 physics list for radiotherapy optimized in physics performance and CPU time,10.1016/j.nima.2020.163755,article
+2-S766,R3,2,open,bronze,2022,Implementation of the EPICS2017 database for photons in Geant4,10.1016/j.ejmp.2022.01.008,article
+2-S772,R3,2,open,diamond,2019,Geant-val: a web application for validation of detector simulations,10.1051/epjconf/201921405002,conference-paper
+2-S782,R3,2,locked,closed,2026,Monte Carlo derivation of beam quality correction factors in proton beams: a comparison of Geant4 versions,10.1088/2057-1976/ae3571,article
+2-S824,R3,2,locked,closed,2024,Experimental validation of absorbed dose-to-medium calculation algorithms in heterogeneous media,10.1088/1361-6560/ad222e,article
+2-S850,R3,2,open,hybrid,2024,On the implementation of acollinearity in PET Monte Carlo simulations,10.1088/1361-6560/ad70f1,article
+2-S895,R3,2,locked,closed,2020,A standardized commissioning framework of Monte Carlo dose calculation algorithms for proton pencil beam scanning treatment planning systems,10.1002/mp.14021,article
+2-S901,R3,2,open,hybrid,2020,Experimental benchmarking of RayStation proton dose calculation algorithms inside and outside the target region in heterogeneous phantom geometries,10.1016/j.ejmp.2020.07.010,article
+2-S930,R3,2,open,gold,2024,Evaluating the effect of higher Monte Carlo statistical uncertainties on accumulated doses after daily adaptive fractionated radiotherapy in prostate cancer,10.1016/j.phro.2024.100636,article
+2-S982,R3,2,open,hybrid,2025,Simulation of digital mammographic images using GAMOS: Proof of concept,10.1016/j.ejmp.2025.104995,article
+1-1011,R4,2,open,diamond,2026,Neural Quantum States in Mixed Precision,10.48550/arxiv.2601.20782,conference-paper
+1-1024,R4,2,open,gold,2026,Reduced-precision stochastic simulation for mathematical biology,10.1371/journal.pcbi.1014286,article
+1-564,R4,2,open,hybrid,2026,WGSLsmith: Randomised Testing for the WebGPU Shading Language,10.1145/3837729.3840486,conference-paper
+1-565,R4,2,open,bronze,2025,Cocoro: Fast Simulation of Cardiac Electrophysiology with WebGPU,10.22489/cinc.2025.271,conference-paper
+1-594,R4,2,open,gold,2026,QoE-Aware Dispatch Sizing and Work Allocation for WebGPU Compute,10.1109/access.2026.3764109,article
+1-603,R4,2,open,green,2026,GPU Goldmines: Tunable WebGPU Kernels for Edge LLM Inference,10.48550/arxiv.2610.17321,preprint
+1-611,R4,2,open,green,2026,Single-Kernel Fusion for Autoregressive Transformer Decoding via WebGPU Compute Shaders,10.5281/zenodo.19344276,preprint
+1-613,R4,2,open,green,2026,GPU-Resident Speculative Decoding for In-Browser LLM Inference with WebGPU,10.48550/arxiv.2610.39761,preprint
+1-615,R4,2,open,green,2026,Mamba WebGPU: First Browser-Native Selective State Space Model Inference Engine,10.5281/zenodo.20464724,software
+1-616,R4,2,open,hybrid,2025,From WebGL to WebGPU: A Reality Check of Browser-Based GPU Acceleration,10.1145/3730567.3764504,conference-paper
+1-630,R4,2,open,green,2026,Mutation Testing and Fuzzing at Scale: Growing the WebGPU Conformance Test Suite,10.48550/arxiv.2612.14035,preprint
+1-631,R4,2,open,green,2026,"Llamas on the Web: Memory-Efficient, Performance-Portable, and Multi-Precision LLM Inference with WebGPU",10.48550/arxiv.2605.20706,preprint
+1-638,R4,2,open,green,2026,"SOLIDIFY WebGPU Results for NIST PFHub Benchmark 1a (2D Periodic Spinodal Decomposition, t = 1000)",10.5281/zenodo.24516518,dataset
+1-642,R4,2,open,green,2026,FluxCell: A Single-Dispatch MUSCL-Hancock Solver for Shallow Flow and Scalar Transport in WebGPU,10.31223/x56z5t,preprint
+1-650,R4,2,open,green,2026,Single-Kernel Fusion for Sequential Fitness Evaluation via WebGPU Compute Shaders,10.5281/zenodo.19331833,preprint
+1-656,R4,2,open,green,2026,"Dispatch Overhead, Not Kernel Quality: The Performance Bottleneck in Single-Stream WebGPU LLM Inference",10.48550/arxiv.2608.08730,preprint
+1-662,R4,2,open,green,2026,Raw checkpoint data: 3D dendrite tip selection with a single-precision WebGPU phase-field solver,10.5281/zenodo.24617044,dataset
+1-667,R4,2,open,green,2026,webgpu-q: Browser-native quantum chemistry and a browser-tab swarm that scales Hartree–Fock to C₆₀,10.5281/zenodo.20494382,software
+1-670,R4,2,open,green,2026,Output Agreement Before Speed: A Cross-Device Study of WASM and WebGPU for Browser-Based Computer Vision,10.5281/zenodo.21825202,dataset
+1-673,R4,2,open,green,2026,"Induction heads in a browser tab: a hand-written WebGPU trainer, and what the repeat rule and weight tying do to onset",10.5281/zenodo.23899099,preprint
+1-676,R4,2,open,green,2026,How accurate is real-time interactive CFD in web browsers? A WebGPU RANS benchmark against Ansys Fluent for urban digital twins,10.2139/ssrn.7804402,preprint
+1-685,R4,2,open,green,2026,"WebGPU Compute Shaders and Single/Double Mixed-Precision Iterative Refinement: Convergence Boundaries, Equilibration, and Emulated Precision in Circuit Simulation",10.5281/zenodo.23789923,article
+1-687,R4,2,open,green,2026,"A Browser-Native WebGPU Transient Circuit Solver with FP32 Krylov Solves and FP64 Residual Refinement: Progress Report, Reproducible Comparisons with ngspice and SciPy, and Measured Convergence and Performance on an NVIDIA Tesla T4",10.5281/zenodo.24433565,preprint
+1-691,R4,2,open,green,2026,Does Running a Small LLM in the Browser Change Its Answers? A Case Study of Native ONNX and Browser WebGPU Stacks on a Dual-GPU Laptop,10.5281/zenodo.23760945,software
+1-693,R4,2,open,green,2026,"Femtosecond Floors: Measured Skew Resolution, False Skew and Numerical Jitter of FP32 WebGPU Krylov Transient Simulation on RC and RLC Clock H-Trees, With and Without FP64-Residual Refinement, Checked Against ngspice",10.5281/zenodo.24357146,preprint
+1-695,R4,2,open,green,2026,"FP64-Equivalent Transient Waveforms of Lossy RLGC SerDes Channels on FP32-Only WebGPU: Warm-Start FP64-Residual Refinement, Residual Scaling for Multi-Pass Refinement, and Measured Comparison with ngspice",10.5281/zenodo.24338022,preprint
+1-698,R4,2,open,green,2026,"Arithmetic-Limited Stopband Dynamic Range of FP32 WebGPU Transient Simulation: Measured Noise Floors of Doubly Terminated LC Ladder Filters With and Without FP64-Residual Refinement, Checked Against ngspice AC Analysis",10.5281/zenodo.24344080,preprint
+1-7,R4,2,open,hybrid,2026,A browser based three dimensional simulator for comet dust tail modeling,10.1016/j.ascom.2026.101200,article
+1-700,R4,2,open,green,2026,"No Ramp, but an Undamped Alternating Mode: Measured Long-Horizon FP32 Error of WebGPU Trapezoidal Transient Simulation of a Buck-Converter Output Filter and Power-Delivery Network, With and Without FP64-Residual Refinement, Checked Against ngspice",10.5281/zenodo.24354789,preprint
+1-722,R4,2,open,green,2026,WebComfy Mobile: Zero-Leak Ephemeral-Worker Orchestration and Self-Healing Numerical Guards for In-Browser Mobile Diffusion DAGs,10.5281/zenodo.24689120,software
+1-726,R4,2,open,green,2024,WebLLM: A High-Performance In-Browser LLM Inference Engine,10.48550/arxiv.2412.15803,preprint
+1-731,R4,2,locked,closed,2026,An Interactive Nearshore Wave Simulator for Rapid Design Prototyping and Natural Hazard Education,10.1061/jwped5.wweng-2370,article
+1-736,R4,2,open,hybrid,2026,ParaWeb: Parallel Programming Patterns for Web Development,10.1007/s10766-026-00836-4,article
+1-767,R4,2,open,green,2026,neuropulse: a real-time 1:1 visualization of a full-scale LLM forward pass in the browser,10.5281/zenodo.20505470,software
+1-782,R4,2,open,green,2026,linen,10.5281/zenodo.24126111,software
+1-805,R4,2,open,hybrid,2025,Decoupled Fallback: A Portable Single-Pass GPU Scan,10.1145/3694906.3743326,conference-paper
+1-809,R4,2,open,green,2026,Resonance-Aware Shifted PRIMA Macromodels for Browser-Native Transient Analysis of On-Chip RLC Power-Delivery Networks: Measured Accuracy Against ngspice and FP32-Safe Reduced Stepping,10.5281/zenodo.24331882,preprint
+1-820,R4,2,open,green,2026,"Tunnel-Taught: a wind tunnel as the judge of AI designers, and what the designers found in the judge",10.5281/zenodo.24893080,software
+1-828,R4,2,open,green,2026,"Orbit Hunter 0.4.0, with PeriCont: continuation of relative periodic orbits of the planar equal-mass three-body problem through close two-body approaches",10.5281/zenodo.23453311,software
+1-834,R4,2,open,green,2026,Kinmere: a GPU artificial-life evolution sim with exact integer energy and bit-for-bit replays,10.5281/zenodo.25490665,software
+1-841,R4,2,open,green,2026,Brutus: A semi-exhaustive program for indexing powder diffraction patterns by using consumer grade GPU,10.13140/rg.2.2.18182.84806,preprint
+1-854,R4,2,open,green,2020,Interactive Visualization of Terascale Data in the Browser: Fact or Fiction?,10.1109/ldav51489.2020.00010,conference-paper
+1-866,R4,2,open,green,2026,Condensate: an interactive simulator of two-dimensional quantum fluids,10.48550/arxiv.2611.04060,preprint
+1-880,R4,2,open,green,2026,WebSfM: photogrammetry in a browser tab,10.48550/arxiv.2612.31255,preprint
+1-919,R4,2,open,green,2026,webgguf: browser-native GGUF inference with VRAM-budgeted expert paging for MoE,10.5281/zenodo.22112594,preprint
+1-932,R4,2,locked,closed,2026,"ICS Research Studio: Local RTX 4060 Ti regular-simplex GPU dimensional and display benchmark (up to 23,169D)",10.5281/zenodo.23286238,dataset
+1-934,R4,2,open,green,2026,Shaderous: A Browser-based Hydrodynamics Code for Physics Research and Teaching,10.48550/arxiv.2611.31162,preprint
+1-943,R4,2,open,hybrid,2025,Productively Deploying Emerging Models on Emerging Platforms: A Top-Down Approach for Testing and Debugging,10.1145/3728957,article
+1-956,R4,2,open,green,2026,"One Sample Set, Thousands of Designs: Common-Random-Number Yield Surfaces for MRAM Write-Pulse, ECC and Spare-Word Co-Design on Data-Parallel Hardware, with Paired-Difference Intervals and Active-Constraint Certificates",10.5281/zenodo.24755566,preprint
+1-958,R4,2,open,green,2026,Verify Only What Decides: Integer-Exact Cost Models and Decision-Focused Verification for Browser-Swarm Exploration of AI Accelerator Designs,10.5281/zenodo.24762565,preprint
+1-972,R4,2,open,green,2026,"Reproducible by Construction: A Bitwise Reproducibility Contract for Parallel and Heterogeneous Circuit Simulation, with Order-Independent Assembly, Deterministic Decisions and Merkle Waveform Fingerprints",10.5281/zenodo.24535458,preprint
+1-975,R4,2,open,green,2026,TSUMODEL: data-aware tsunami modelling software (Free edition),10.5281/zenodo.24744518,software
+2-S57,R4,2,open,green,2026,"Granum: an agentic, GPU-accelerated discrete element program for soil",10.5281/zenodo.23652514,article
+1-1053,R5,2,open,green,2025,ProofWright: Towards Agentic Formal Verification of CUDA,10.48550/arxiv.2511.12294,preprint
+1-1057,R5,2,open,hybrid,2022,Formal verification of parallel prefix sum and stream compaction algorithms in CUDA,10.1016/j.tcs.2022.02.027,article
+1-1065,R5,2,open,green,2026,Continuous Formal Verification of Control Planes in Reinforcement Learning Systems,10.48550/arxiv.2612.20562,preprint
+1-1068,R5,2,open,green,2026,CuVerFlo: An Agentic Harness for Generating Formally Verified Rust CUDA Kernels,10.48550/arxiv.2612.29125,preprint
+1-1073,R5,2,open,green,2025,Towards Semantics Lifting for Scientific Computing: A Case Study on FFT,10.48550/arxiv.2501.09201,preprint
+1-1089,R5,2,open,hybrid,2027,Beyond the Fence: Sound Compilation for GPU and Heterogeneous CPU+GPU Systems,10.1145/3845814.3850083,conference-paper
+1-1090,R5,2,open,diamond,2026,Equivalence Checking of ML GPU Kernels,10.1145/3839470,article
+1-1110,R5,2,open,green,2026,"Mathematical Foundations and Formal Verification of Lux (PHOTON-R) v1.0: Algebraic Structure, Machine-Checked Refutations, and Rust-to-Lean Refinement Proofs for Frozen-Weight Retrofit Hierarchical KV Compression",10.5281/zenodo.25048136,report
+1-1115,R5,2,open,green,2026,TensorRace: Verifying Data-Race Freedom of Modern GPU Kernels,10.48550/arxiv.2612.03145,preprint
+1-1117,R5,2,open,green,2026,LARK: Lean-Assisted Reasoning for LLM-Generated GPU Kernels,10.48550/arxiv.2611.02028,preprint
+1-1121,R5,2,open,green,2026,"RESOLVE: Language-Agnostic Validation of GPU Kernels Through Testing, Reduction, and Proof",10.48550/arxiv.2610.05683,preprint
+1-1125,R5,2,open,green,2026,Proving LLM-Generated GPU Kernels Correct and Safe: Floating-Point Verification in Lean and VerCors,10.48550/arxiv.2610.24548,preprint
+1-1152,R5,2,open,diamond,2025,Correctness Meets Performance: From Agda to Futhark,10.1145/3747524,article
+1-1159,R5,2,open,green,2018,A Verified Certificate Checker for Finite-Precision Error Bounds in Coq and HOL4,10.23919/fmcad.2018.8603019,conference-paper
+1-1176,R5,2,open,green,2026,Verifying Optimised Parallel Code,10.6100/5etj-ew40,other
+1-1188,R5,2,open,hybrid,2026,Scalable Deductive Verification of Data-Level Parallel Programs,10.1007/978-3-032-32519-8_5,conference-paper
+1-1224,R5,2,open,green,2026,"Vosti: Specifying, Implementing, and Verifying Deterministic LLM Inference",10.48550/arxiv.2609.38981,preprint
+1-1246,R5,2,open,green,2026,VerifiedKV-Lean: Zero-TCB Lean 4 Formalization and Security Verification of Multi-Tenant PagedAttention and RadixAttention KV-Cache Managers,10.5281/zenodo.25473000,software
+1-1252,R5,2,locked,closed,2026,Exact minimum images in triclinic periodic cells with thirteen fixed candidates,10.26434/chemrxiv.15014214/v1,preprint
+1-1258,R5,2,open,hybrid,2026,Ensuring Safety in Automotive Machine Learning Inference: From Pre-validated Static Kernels to Machine Learning Graph Compilation,10.1007/978-3-032-32537-2_26,conference-paper
+1-1303,R5,2,open,green,2026,Kernel-checked enclosures of DESI DR2 BAO distances in Lean 4: certifying solver output with integer certificates,10.5281/zenodo.23247729,preprint
+1-1343,R5,2,open,green,2026,dimitri91209/bitlock: BitLock v0.4.0-bf16-e2e-verified,10.5281/zenodo.24671232,software
+1-560,R5,2,open,diamond,2026,Uniformity Analysis in the WebGPU Shading Language,10.1145/3808331,article
+1-714,R5,2,open,diamond,2023,Program Reconditioning: Avoiding Undefined Behaviour When Finding and Reducing Compiler Bugs,10.1145/3591294,article
+1-973,R5,2,open,green,2026,"Towards GPU program verification : instruction-level semantics, tensor core analysis, and bounds check optimization",,dissertation
+2-S1061,R5,2,open,green,2026,"Exo-GPU: Safe, Imperative, User-schedulable Programming for Tensor Cores",10.48550/arxiv.2609.16389,preprint
+2-S1063,R5,2,open,bronze,2019,A Formal Analysis of the NVIDIA PTX Memory Consistency Model,10.1145/3297858.3304043,conference-paper
+2-S1067,R5,2,open,green,2026,Fearless Concurrency on the GPU,10.48550/arxiv.2606.15991,preprint
+2-S1069,R5,2,open,diamond,2024,Sound and Partially-Complete Static Analysis of Data-Races in GPU Programs,10.1145/3689797,article
+2-S1074,R5,2,open,green,2024,HiRace: Accurate and Fast Data Race Checking for GPU Programs,10.1109/sc41406.2024.00042,conference-paper
+2-S1078,R5,2,open,green,2026,LePallas: Lean-Assisted Formal Verification of TPU Pallas Kernels,10.48550/arxiv.2612.14168,preprint
+2-S1079,R5,2,open,green,2026,Revolta: A Multi-ISA Framework for Verifying Machine Learning Kernels,10.48550/arxiv.2612.14258,preprint
+2-S1086,R5,2,open,green,2026,TorchLean: Formalizing Neural Networks in Lean,10.48550/arxiv.2602.22631,preprint
+2-S1088,R5,2,open,green,2026,LeanCert: verified numerical computation for Lean 4,10.5281/zenodo.21633980,software
+2-S1134,R5,2,open,bronze,2018,Rigorous Estimation of Floating-Point Round-Off Errors with Symbolic Taylor Expansions,10.1145/3230733,article
+2-S1140,R5,2,locked,closed,2018,Daisy - Framework for Analysis and Optimization of Numerical Programs (Tool Paper),10.1007/978-3-319-89960-2_15,conference-paper
+2-S1141,R5,2,open,green,2026,Racer: Hunting GPU Kernel Bugs with Symbolic Equivalence Checking,10.48550/arxiv.2610.28429,preprint
+2-S1142,R5,2,open,green,2026,Formalizing PTX in Lean to Prove GPU Kernel Correctness,10.48550/arxiv.2611.04447,preprint
+2-S1144,R5,2,open,green,2018,Combining Tools for Optimization and Analysis of Floating-Point Computations,10.1007/978-3-319-95582-7_21,conference-paper
+2-S1182,R5,2,open,hybrid,2025,Verifying PETSc Vector Components Using CIVL,10.1007/978-3-031-98668-0_7,conference-paper
+2-S1232,R5,2,open,green,2026,Verifying the Outputs of PDE Solvers: From Finite Elements to Neural Surrogates,10.48550/arxiv.2611.31211,preprint
+2-S1351,R5,2,open,hybrid,2021,"Checking Data-Race Freedom of GPU Kernels, Compositionally",10.1007/978-3-030-81685-8_19,conference-paper
+2-S1354,R5,2,open,diamond,2021,Specifying and testing GPU workgroup progress models,10.1145/3485508,article
+2-S1366,R5,2,open,hybrid,2024,Towards Unified Analysis of GPU Consistency,10.1145/3622781.3674174,conference-paper
+2-S1368,R5,2,open,green,2026,WarpDRF: The Unwritten Contract of GPU Warp Programming,10.48550/arxiv.2610.07541,preprint
+2-S1369,R5,2,open,green,2026,Making Sense of NCCL: An Operational Semantics for NVIDIA's Collective Communications Library,10.48550/arxiv.2612.12035,preprint
+2-S1428,R5,2,locked,closed,2023,Memory access protocols: certified data-race freedom for GPU kernels,10.1007/s10703-023-00415-0,article
+2-S300,R5,2,open,green,2026,Numerical Verification Of A GPU-Accelerated Particle-In-Cell Code For Low-Temperature Plasma Simulations,,dissertation
+2-S321,R5,2,open,diamond,2024,TESTING OF SHADERS FOR THE GRAPHICS COMPONENT OF THE OS USED ON CIVIL AIRLINERS,10.25206/978-5-8149-3873-2-2024-206-212,conference-paper
+2-S323,R5,2,locked,closed,2023,Can You Trust Your Compiler? Recent Developments in Automated Testing of Compilation and Verification Tools,10.52843/cassyni.ggkpyf,other
+2-S328,R5,2,open,green,2026,From Formal Methods to Fuzzing and Back,10.4230/lipics.fsttcs.2026.1,article
+2-S344,R5,2,open,green,2018,Static Analysis For Gpu Program Performance,,dissertation
+2-S352,R5,2,open,green,2026,RACER2: Proving AI Kernels Equivalent Across Hardware Vendors,10.48550/arxiv.2612.32508,preprint
+2-S49,R5,2,open,green,2026,The Aladin Certified Pressure Sign v1.0: a certified floating-point pressure-sign predicate with exact rational fallback for conservative staggered-field MHD,10.5281/zenodo.25336823,article
+1-1269,R6,2,open,green,2026,"PREreview of ""AI as a Compiler: Compiling Triton kernels without the Triton compiler""",10.5281/zenodo.24409213,peer-review
+1-1399,R6,2,open,gold,2025,Automating Monte Carlo simulations in nuclear engineering with domain knowledge-embedded large language model agents,10.1016/j.egyai.2025.100555,article
+1-1405,R6,2,open,green,2026,Simulation Code Generation for Fluid Systems using Large Language Models: Benchmarking Models and Prompting Strategies,10.48550/arxiv.2607.29389,preprint
+1-1409,R6,2,locked,closed,2026,Can Large Language Models Write Geodynamic Simulation Code? A Round-Trip Benchmark for ASPECT Parameter Files,10.5281/zenodo.24963782,dataset
+1-1427,R6,2,open,green,2026,Multi-Agent Large Language Model Architecture for Tensor Network Simulation of Quantum Dynamics,10.1021/acs.jctc.6c02206,article
+1-1440,R6,2,open,diamond,2026,-Bench: Evaluating Large Language Models for Physics-Aware Verification of Spin-Dynamics Simulations,10.32604/cmc.2026.092488,article
+1-1462,R6,2,open,green,2026,From Runnable to Behaviorally Reliable Models: A Multi-Agent Large Language Model Framework for Automated Modelica Modeling and Repair,10.2139/ssrn.7231715,preprint
+1-1465,R6,2,open,green,2026,Data Sheet 1 — Green lights that could not turn red: a credibility audit of a brain simulation written by a large language model,10.5281/zenodo.24706644,dataset
+1-1483,R6,2,locked,closed,2025,LLM-Driven Fortran-to-C/C++ Portability for Parallel Scientific Codes,10.1109/escience65000.2025.00083,conference-paper
+1-1485,R6,2,locked,closed,2025,Towards Automated Reasoning Chains for Verification of LLM-Generated Scientific Code,10.1109/hpec67600.2025.11196666,conference-paper
+1-1488,R6,2,open,green,2026,SciCodePile: A 128GB Corpus and Executable Benchmark for Challenging Scientific Code Generation,10.48550/arxiv.2607.19104,preprint
+1-1490,R6,2,open,green,2026,Chain of Unit-Physics: A Primitive-Centric Approach to Scientific Code Synthesis,10.2139/ssrn.6385314,preprint
+1-1497,R6,2,open,green,2026,"A Deterministic Validation Loop for LLM-Generated Scientific Code: Framework, Implementation, and Empirical Validation",10.5281/zenodo.19217023,preprint
+1-1619,R6,2,open,green,2026,PhysCodeBench: Benchmarking Physics-Aware Symbolic Simulation of 3D Scenes via Self-Corrective Multi-Agent Refinement,10.48550/arxiv.2604.23580,preprint
+1-1638,R6,2,open,green,2026,Solver to System: LLM Reasoning Across Representations and Execution in Scientific Simulation,10.48550/arxiv.2611.21964,preprint
+1-1646,R6,2,open,green,2026,"PASCIT: evidence package for ""The AI Suggests, PASCIT Verifies"" (PASC27)",10.5281/zenodo.24943020,dataset
+1-1651,R6,2,open,gold,2026,A multi-agent system for automated MCNP input review using open-weight LLMs,10.1016/j.net.2026.104524,article
+1-1693,R6,2,open,green,2026,Unit Test Generation Via LLM's for Parallel Codes [Thesis],10.2172/3547206,report
+1-1696,R6,2,open,green,2026,Modernizing a Zero- and Quasi-Dimensional HCCI Engine Simulator: LLM-Assisted Migration from Legacy MATLAB to Python with Combustion Insights from Detailed Kinetics,10.5281/zenodo.24205161,preprint
+1-1705,R6,2,open,green,2026,"Agent-assisted Segmentation and Meshing of the Saudi Voxel Phantom, Validated in Four Monte Carlo Codes",10.2139/ssrn.7696840,preprint
+1-1735,R6,2,open,green,2026,A Multi-Agent AI System for Automating Tokamak-Plasma Simulation for Nuclear Fusion Energy.,10.5281/zenodo.23472212,conference-abstract
+1-359,R6,2,open,green,2026,From Plain Text to Particle Transport: A Deterministic Natural-Language Interface for Monte Carlo Input Authoring,10.2139/ssrn.6793373,preprint
+2-S1089,R6,2,open,green,2026,"The Future of AI-assisted Physics: Discovering, Verifying and Organizing Results via Formalization",10.48550/arxiv.2610.14059,preprint
+2-S1157,R6,2,open,diamond,2025,ScienceAgentBench: Toward Rigorous Assessment of Language Agents for Data-Driven Scientific Discovery,10.48550/arxiv.2410.05080,conference-paper
+2-S1159,R6,2,open,diamond,2024,SciCode: A Research Coding Benchmark Curated by Scientists,10.52202/079017-0963,conference-paper
+2-S1162,R6,2,open,green,2026,"PDEAgent-Bench: A Multi-Metric, Multi-Library Benchmark for PDE Solver Generation",10.48550/arxiv.2605.09636,preprint
+2-S1163,R6,2,open,green,2026,FEM-Bench: a structured scientific reasoning benchmark for evaluating code-generating LLMs,10.1007/s00366-026-02397-z,article
+2-S1164,R6,2,open,green,2026,Into the Unknown: Benchmarking AI agents on open scientific research problems,10.21203/rs.3.rs-11776741/v1,preprint
+2-S1181,R6,2,open,gold,2026,Semantic Equivalence Verification of HPC Codes Using LLMs,10.1145/3784828.3785337,conference-paper
+2-S1215,R6,2,open,green,2025,UniPar: A Unified LLM-Based Framework for Parallel and Accelerated Code Translation in HPC,10.1109/hpec67600.2025.11196677,conference-paper
+2-S1216,R6,2,open,gold,2026,Evaluating Claude Code’s Coding and Test Automation for GPU Acceleration ofa Legacy Fortran Application: A GeoFEM Case Study,10.1145/3784828.3785335,conference-paper
+2-S1219,R6,2,open,hybrid,2026,Veta and Pola: Two GPU-resident high-performance DNS solvers developed mainly by AI agents,10.1016/j.compfluid.2026.107375,article
+2-S1229,R6,2,open,green,2026,MOOSEnger: A Simulation-Aware AI Agent Framework for the MOOSE Ecosystem,10.48550/arxiv.2603.04756,preprint
+2-S123,R6,2,open,green,2026,Accelerating open-source biomolecular models with Claude,10.64898/2026.11.29.770035,preprint
+2-S1235,R6,2,open,green,2026,"What Moves the Ceiling on Automated Audit: from General Code to Scientific Code, Results and Data",10.48550/arxiv.2611.23250,preprint
+2-S1236,R6,2,open,green,2026,MDOBench: A Coding Benchmark for Multidisciplinary Design Optimization,10.48550/arxiv.2612.27619,preprint
+2-S1266,R6,2,open,hybrid,2025,Enhancing ChatPORT with CUDA-to-SYCL Kernel Translation Capability,10.1145/3731599.3767398,conference-paper
+2-S1309,R6,2,open,green,2026,Can large language models implement agent-based models? An ODD-based replication study,10.1016/j.ecolmodel.2026.111624,article
+2-S1315,R6,2,open,green,2026,Beyond Executable Models: The Pufibara Agent Harness and the Modelica Agent Workflow Benchmark for Physical System Modeling,10.48550/arxiv.2608.23653,preprint
+2-S25,R6,2,open,green,2026,"fesom_kokkos at the revisions measured in ""FESOM2.8 in single precision: climate fidelity over six decades and performance on CPUs and GPUs""",10.5281/zenodo.23141734,software
+2-S60,R6,2,open,green,2026,Evaluating LLMs for Translating Legacy Fortran Atmospheric Physics to GPU-Accelerated JAX,10.48550/arxiv.2610.12662,preprint
+1-114,R7,2,open,hybrid,2026,Multi-model study of fast VMAT segment dose calculation with deep learning,10.1088/1361-6560/ae6413,article
+1-119,R7,2,open,hybrid,2022,"Small beams, fast predictions: a comparison of machine learning dose prediction models for proton minibeam therapy",10.1002/mp.16066,article
+1-170,R7,2,open,hybrid,2021,DeepDose: a robust deep learning-based dose engine for abdominal tumours in a 1.5 T MRI radiotherapy system,10.1088/1361-6560/abe3d1,article
+1-1752,R7,2,open,green,2021,Denoising proton therapy Monte Carlo dose distributions in multiple tumor sites: A comparative neural networks architecture study,10.1016/j.ejmp.2021.07.022,article
+1-1754,R7,2,open,bronze,2021,DeepMC: a deep learning method for efficient Monte Carlo beamlet dose calculation by predictive denoising in magnetic resonance-guided radiotherapy,10.1088/1361-6560/abca01,article
+1-1760,R7,2,open,bronze,2022,A plan verification platform for online adaptive proton therapy using deep learning-based Monte–Carlo denoising,10.1016/j.ejmp.2022.09.018,article
+1-1769,R7,2,open,green,2026,Optimization of Deep Learning Model for Denoising Dose Profiles in Proton Therapy,10.48550/arxiv.2610.08843,preprint
+1-1770,R7,2,open,gold,2026,Physics-informed neural network with adaptive loss balancing for real-time radiotherapy dose prediction and verification,10.1038/s41598-026-54537-6,article
+1-1781,R7,2,locked,closed,2026,From Predicted Dose to Computationally Verified Plan: An End-to-End Deep Learning and Monte Carlo Pipeline for Automated VMAT Glioblastoma Radiotherapy,10.1007/s10278-026-02448-3,article
+1-1783,R7,2,open,green,2019,Mitigating inherent noise in Monte Carlo dose distributions using dilated U‐Net,10.1002/mp.13856,article
+1-1784,R7,2,open,gold,2021,Artificial Intelligence for Monte Carlo Simulation in Medical Physics,10.3389/fphy.2021.738112,article
+1-1787,R7,2,locked,closed,2023,Differentiable Gamma Index-Based Loss Functions: Accelerating Monte-Carlo Radiotherapy Dose Simulation,10.1007/978-3-031-34048-2_37,conference-paper
+1-1794,R7,2,locked,closed,2026,UNetrDose: a fast and accurate transformer-based dose prediction model for radiotherapy,10.1088/1361-6560/ae94d7,article
+1-1805,R7,2,open,hybrid,2022,Fast and accurate dose predictions for novel radiotherapy treatments in heterogeneous phantoms using conditional 3D‐UNet generative adversarial networks,10.1002/mp.15555,article
+1-1808,R7,2,open,green,2024,Deep Learning-Based Beamlet Model for Generic X-Ray Beam Dose Calculation,10.48550/arxiv.2405.02477,preprint
+1-1809,R7,2,open,hybrid,2025,Comparison of Deep Learning Models for fast and accurate dose map prediction in Microbeam Radiation Therapy,10.1016/j.ejmp.2025.105012,article
+1-1811,R7,2,open,green,2026,A Fast and Generic Energy-Shifting Transformer for Hybrid Monte Carlo Radiotherapy Calculation,10.48550/arxiv.2604.09157,preprint
+1-1815,R7,2,open,gold,2026,Feasibility study on deep learning-based human organ dose estimation in monoenergetic point-source exposures,10.1016/j.net.2026.104579,article
+1-1818,R7,2,locked,closed,2025,Feasibility of reconstructing in-vivo patient 3D dose distributions from 2D EPID image data using convolutional neural networks,10.1088/1361-6560/ada19b,article
+1-1824,R7,2,open,hybrid,2026,Development of a practical and high‐speed deep learning‐based dose calculation model in boron neutron capture therapy for head and neck cancer,10.1002/mp.70497,article
+1-183,R7,2,open,hybrid,2020,DeepDose: Towards a fast dose calculation engine for radiation therapy using deep learning,10.1088/1361-6560/ab7630,article
+1-1864,R7,2,locked,,2023,Towards real-time EPID-based 3D in vivo dosimetry for IMRT with Deep Neural Networks: A feasibility study.,10.1016/j.ejmp.2023.103148,article
+1-1881,R7,2,locked,,2026,DoseRAD2026: A benchmark dataset for AI-accelerated photon and proton dose calculation in radiotherapy.,10.1002/mp.70714,article
+1-195,R7,2,open,green,2025,Angle dependent dose transformer algorithm for fast proton therapy dose calculations,10.1016/s0167-8140(25)00817-5,article
+1-196,R7,2,open,hybrid,2022,Robust deep learning-based forward dose calculations for VMAT on the 1.5T MR-linac,10.1088/1361-6560/ac97d8,article
+1-206,R7,2,locked,closed,2026,A deep learning network for rapid and accurate VMAT dose prediction with gantry motion modeling,10.1002/mp.70803,article
+1-236,R7,2,open,green,2019,Deep learning for accelerating Monte Carlo radiation transport simulation in intensity-modulated radiation therapy,10.48550/arxiv.1910.07735,preprint
+1-39,R7,2,open,hybrid,2022,Millisecond speed deep learning based proton dose calculation with Monte Carlo accuracy,10.1088/1361-6560/ac692e,article
+1-424,R7,2,open,green,2026,DoseRAD2026 Grand Challenge dataset,10.5281/zenodo.19347847,dataset
+1-434,R7,2,open,green,2026,DosePET: An Open-Source Dataset with 2100 Radiation Dose Maps for PET/CT,10.48550/arxiv.2611.34008,preprint
+1-445,R7,2,locked,closed,2021,Radiation dose calculation in 3D heterogeneous media using artificial neural networks,10.1002/mp.14780,article
+1-46,R7,2,open,diamond,2026,Monte Carlo–consistent dose prediction for clinical CyberKnife radiotherapy using a physics- and spatially-informed diffusion model,10.1016/j.intonc.2026.100067,article
+1-47,R7,2,open,gold,2021,Deep dose plugin: towards real-time Monte Carlo dose calculation through a deep learning-based denoising algorithm,10.1088/2632-2153/abdbfe,article
+1-72,R7,2,open,green,2026,DoseRAD2026: Real-time dose calculation in radiotherapy,10.5281/zenodo.19714005,other
+1-74,R7,2,open,gold,2019,MCDNet – A Denoising Convolutional Neural Network to Accelerate Monte Carlo Radiation Transport Simulations: A Proof of Principle With Patient Dose From X-Ray CT Imaging,10.1109/access.2019.2921013,article
+1-75,R7,2,open,gold,2023,Accurate and Fast Deep Learning Dose Prediction for a Preclinical Microbeam Radiation Therapy Study Using Low-Statistics Monte Carlo Simulations,10.3390/cancers15072137,article
+1-91,R7,2,open,green,2020,Accelerating Radiation Dose Calculation with High Performance Computing and Machine Learning for Large-scale Radiotherapy Treatment Planning,,dissertation
+1-93,R7,2,open,green,2026,PyDoseRT Photon: Physics-Guided Pencil-Beam Dose Calculation with Neural Priors and Residual Correction for CT and MRI,10.48550/arxiv.2609.01085,preprint
+2-S1380,R7,2,open,hybrid,2023,Sub‐second photon dose prediction via transformer neural networks,10.1002/mp.16231,article
+2-S1416,R7,2,open,green,2023,Deep Learning-based Methods for Radiotherapy Dose Optimization,10.70675/954176cezdad6z43b2za65dz6de2f7ce3230,dissertation
+2-S716,R7,2,open,hybrid,2026,Query-based prediction of 3D x-ray scatter fields in an interventional suite using a transformer model,10.1088/1361-6498/ae9ecf,article
+2-S792,R7,2,open,hybrid,2025,Point cloud dosimetry framework for preclinical microbeam radiation therapy,10.1016/j.ejmp.2025.105198,article
+2-S924,R7,2,open,hybrid,2023,A deep learning-based approach for statistical robustness evaluation in proton therapy treatment planning: a feasibility study,10.1088/1361-6560/accc08,article
+2-S946,R7,2,open,green,2025,Predicting radiation distribution via neural operator trained on basis function-generated data,10.1016/j.cpc.2025.109710,article
+1-288,B3,2,open,hybrid,2024,Characterizing the voxel‐based approaches in radioembolization dosimetry with reDoseMC,10.1002/mp.17054,article
+1-508,B3,2,open,green,2023,Update of the CLRP Monte Carlo TG‐43 parameter database for high‐energy brachytherapy sources,10.1002/mp.16176,article
+1-518,B3,2,open,gold,2018,Dosimetric assessment of an air‐filled balloon applicator in HDR vaginal cuff brachytherapy using the Monte Carlo method,10.1002/acm2.12298,article
+2-S602,B3,2,open,gold,2018,Dosimetric study of GZP6 60Co high dose rate brachytherapy source,10.1002/acm2.12362,article
+2-S100,B6,2,locked,closed,2023,Infinite-Precision Inner Product and Sparse Matrix-Vector Multiplication Using Ozaki Scheme with Dot2 on Manycore Processors,10.1007/978-3-031-30442-2_4,conference-paper
+2-S102,B6,2,open,diamond,2026,Accurate Models of NVIDIA Tensor Cores,10.1145/3830409,article
+2-S1046,B6,2,open,bronze,2023,NNSmith: Generating Diverse and Valid Test Cases for Deep Learning Compilers,10.1145/3575693.3575707,conference-paper
+2-S105,B6,2,open,green,2026,Accurate Models of AMD Matrix Cores,10.48550/arxiv.2609.14845,preprint
+2-S109,B6,2,open,green,2026,Not All Dot Products Are Equal: The Hidden MMA Arithmetic Design Space Drives Cross-Architecture LLM Inference Gaps,10.48550/arxiv.2612.26952,preprint
+2-S11,B6,2,open,gold,2021,Conjugate Gradient Solvers with High Accuracy and Bit-wise Reproducibility between CPU and GPU using Ozaki scheme,10.1145/3432261.3432270,conference-paper
+2-S110,B6,2,open,green,2026,OPEN-1B: A Fully Auditable Training Run,10.48550/arxiv.2609.17380,preprint
+2-S114,B6,2,locked,closed,2023,Expression Isolation of Compiler-Induced Numerical Inconsistencies in Heterogeneous Code,10.1007/978-3-031-32041-5_20,conference-paper
+2-S116,B6,2,open,diamond,2026,Deterministic Inference across Tensor Parallel Sizes That Eliminates Training-Inference Mismatch,10.48550/arxiv.2511.17826,conference-paper
+2-S12,B6,2,open,green,2020,"DGEMM Using Tensor Cores, and Its Accurate and Reproducible Versions",10.1007/978-3-030-50743-5_12,conference-paper
+2-S121,B6,2,open,green,2026,NeuroPack: Advanced Learnable Packaging Toolkit Towards Ultra-High Compression Ratio for Volumetric Neuroimaging,10.64898/2026.10.29.762731,preprint
+2-S1218,B6,2,open,hybrid,2020,GPU acceleration of MPAS microphysics WSM6 using OpenACC directives: Performance and verification,10.1016/j.cageo.2020.104627,article
+2-S125,B6,2,open,green,2026,Self-Verifying Measurement Records: Hash-Linked Evidence Graphs for Hardware Benchmarking,10.48550/arxiv.2606.27934,preprint
+2-S1269,B6,2,locked,closed,2025,LLM-Guided Differential Fuzzing for Detecting Platform-Specific Bugs in Scientific Applications,10.1109/aixse64906.2025.00015,conference-paper
+2-S127,B6,2,open,green,2026,BitExact LLM: Cross-Hardware Bit-Identical BF16 Inference with Cryptographic Execution Receipts,10.48550/arxiv.2612.14014,preprint
+2-S1346,B6,2,open,hybrid,2021,Test-case reduction and deduplication almost for free with transformation-based compiler testing,10.1145/3453483.3454092,conference-paper
+2-S1353,B6,2,open,hybrid,2023,GPUHarbor: Testing GPU Memory Consistency at Large (Experience Paper),10.1145/3597926.3598095,conference-paper
+2-S148,B6,2,open,green,2026,ScaleRLT: Exact Log-Probabilities and Fast Deferred Rollouts for Reinforcement Learning on Looped Transformers,10.48550/arxiv.2610.34427,preprint
+2-S15,B6,2,open,green,2018,"Reproducibility, accuracy and performance of the Feltor code and library on parallel computer architectures",10.1016/j.cpc.2018.12.006,article
+2-S16,B6,2,open,green,2026,"Same Seed, Different Top Prediction: Cross-Platform Reproducibility of AlphaFold 3 Inference on TPUs, GPUs, and CPUs",10.48550/arxiv.2611.34462,preprint
+2-S164,B6,2,open,green,2026,Batch-Dependent Non-Determinism in Text-to-Image Models: Images and Viewer,10.5281/zenodo.24444739,dataset
+2-S17,B6,2,open,green,2026,"Bit-Reproducible Batched Eigenvalues of Small Nonsymmetric Matrices on Gpus, With A Certified Ehrlich–Aberth Solver for Diagonal-Plus-Rank-One Matrices",10.2139/ssrn.7790279,preprint
+2-S170,B6,2,open,green,2026,Detent: Batch-Invariant LLM Serving and RL Rollouts at Near-Stock Speed,10.48550/arxiv.2611.10611,preprint
+2-S18,B6,2,open,green,2019,Hierarchical approach for deriving a reproducible unblocked LU factorization,10.1177/1094342019832968,article
+2-S2,B6,2,open,green,2026,batched-dgeev-cuda: GPU-Accelerated Batched Eigenvalue Solver for Small Nonsymmetric Matrices with Bitwise Reproducibility,10.5281/zenodo.24731234,software
+2-S20,B6,2,open,green,2026,Bit-identical Machine Learning across CPUs and GPUs: Reproducible-by-Construction f32 Transcendentals through the Backward Pass on Twenty-Six GPU Models from Two Vendors,10.2139/ssrn.7689720,preprint
+2-S208,B6,2,open,green,2026,The Integer Alibi: Localizing Cross-Kernel Divergence in INT8-Quantized LLM Inference,10.48550/arxiv.2608.13756,preprint
+2-S21,B6,2,locked,closed,2020,Reproducible BLAS Routines with Tunable Accuracy Using Ozaki Scheme for Many-Core Architectures,10.1007/978-3-030-43229-4_44,conference-paper
+2-S219,B6,2,open,green,2026,CPPWRF: a C++20/CUDA port of the WRF-ARW v4.8.0 weather model,10.5281/zenodo.24442751,software
+2-S22,B6,2,open,green,2026,Reproducible Power Method for Computing Dominant Eigenvalue and Eigenvector,10.23919/pdpcps00030.2026.00023,conference-paper
+2-S24,B6,2,open,gold,2026,GPU-accelerated atmospheric chemical kinetics using single precision in the ECHAM/MESSy (EMAC) model v2.55 with MEDINA v2.0,10.5194/gmd-19-10989-2026,article
+2-S242,B6,2,open,green,2026,GAMAX: Compiling GAML Models to JAX for Faster Simulations,,conference-paper
+2-S27,B6,2,open,green,2024,Revealing Floating-Point Accumulation Orders in Software/Hardware Implementations,10.48550/arxiv.2411.00442,preprint
+2-S293,B6,2,open,hybrid,2021,Efficient GPU implementation of the Particle-in-Cell/Monte-Carlo collisions method for 1D simulation of low-pressure capacitively coupled plasmas,10.1016/j.cpc.2021.107913,article
+2-S30,B6,2,open,green,2020,Varity: Quantifying Floating-Point Variations in HPC Systems Through Randomized Testing,10.1109/ipdps47924.2020.00070,conference-paper
+2-S311,B6,2,open,green,2023,Metamorphic Shader Fusion for Testing Graphics Shader Compilers,10.1109/icse48619.2023.00201,conference-paper
+2-S312,B6,2,open,diamond,2025,Divergence-Aware Testing of Graphics Shader Compiler Back-Ends,10.1145/3729305,article
+2-S318,B6,2,open,green,2020,Putting Randomized Compiler Testing into Production (Experience Report),10.4230/lipics.ecoop.2020.22,article
+2-S327,B6,2,open,green,2026,Optimization-Targeted Fuzzing of Closed-Source CUDA Compilers with Parameterized Templates,10.48550/arxiv.2612.23848,preprint
+2-S351,B6,2,open,green,2026,"Porting Aurora to Intel accelerated hardware, an experimental and experiential comparison",10.5281/zenodo.21157630,article
+2-S355,B6,2,open,green,2026,"WRF-JAX v1.1.28: a differentiable regional weather model with fully coupled physics, numerically consistent with WRF and matching 128-process CPU performance on a single GPU",10.48550/arxiv.2610.35095,preprint
+2-S356,B6,2,open,green,2026,CertiSum: Bitwise-Identical MXFP4 Training Across Platforms and Parallelism Layouts,10.48550/arxiv.2611.21584,preprint
+2-S357,B6,2,locked,closed,2026,Towards Efficient and Reliable Training Assurance of Untrusted Federated Learning Participants Under Hardware Non-Determinism,10.1109/tdsc.2026.3677485,article
+2-S359,B6,2,open,green,2026,AlignDiag: Stage-Aware Multi-Source Diagnosis for Cross-Hardware Training Migration,10.48550/arxiv.2612.25179,preprint
+2-S38,B6,2,open,green,2026,"Same Model, Different People: Numerical Execution Contracts and the Reproducibility of Fairness Audits",10.48550/arxiv.2611.23657,preprint
+2-S39,B6,2,open,green,2026,Demystifying Numerical Instability in LLM Inference: Achieving Reproducible Inference for Mission-Critical Tasks with HEAL,10.48550/arxiv.2606.21023,preprint
+2-S4,B6,2,open,green,2026,Hawkeye: Reproducing GPU-Level Non-Determinism,10.48550/arxiv.2603.20421,preprint
+2-S44,B6,2,open,green,2026,"Deterministic Function, Non-Reproducible Deployment: A Minimal Reproduction of Batch-Dependent Output Variation in a Language Model, and What It Implies for Auditability",10.5281/zenodo.22072387,report
+2-S45,B6,2,open,green,2026,Correctly Rounded Functions For Vector Applications: A Performance Study,10.48550/arxiv.2605.15547,preprint
+2-S5,B6,2,open,green,2026,Floating-point–consistent cross-verification methodology for reproducible and interoperable DDA solvers with fair benchmarking,10.17632/vzfy32vfn7,dataset
+2-S56,B6,2,open,hybrid,2026,Latest Developments in Probtest: Probabilistic Testing for Robust CPU/GPU Validation of Scientific Models,10.5194/egusphere-egu26-17569,conference-abstract
+2-S6,B6,2,open,hybrid,2026,Reproducibility of GPU-based Large Eddy Simulations for mixing in stirred tank reactors,10.1016/j.compchemeng.2026.109615,article
+2-S69,B6,2,open,green,2026,"Claude-SpinDynamics: a cross-platform, dual-precision CPU/GPU micromagnetic simulator with native mumax3 script compatibility",10.48550/arxiv.2608.15253,preprint
+2-S74,B6,2,open,green,2026,Rounding Bias and Finite-Budget Scoring in Masked Diffusion Models,10.5281/zenodo.25526382,preprint
+2-S75,B6,2,open,green,2026,APEX-KF: Physics-Aware Adaptive Precision Kalman Filtering for GPU-Accelerated Particle Track Reconstruction,10.5281/zenodo.20747482,preprint
+2-S8,B6,2,locked,closed,2027,"Towards Trustworthy Exascale Computing: Deterministic Algorithms for Reproducible, GPU-Accelerated Digital Twins",10.1007/978-3-032-42261-3_3,conference-paper
+2-S89,B6,2,open,green,2026,WarpFlow v1.0: A Single-Source CPU/GPU Shallow-Water Solver for Operational City-Scale Urban Flood Modeling,10.5194/egusphere-2026-5446,preprint
+2-S9,B6,2,open,hybrid,2025,FloatGuard: Efficient Whole-Program Detection of Floating-Point Exceptions in AMD GPUs,10.1145/3731545.3731586,conference-paper
+2-S90,B6,2,open,green,2026,"Bridging the Tech Gap: One Exact Check from Pencil and Paper to CPUs, GPUs and a Prototype Exact Processor",10.5281/zenodo.24934381,preprint
+2-S91,B6,2,open,green,2026,"CLM-JAX v3.2.46: a differentiable, GPU-accelerated land surface model numerically indistinguishable from the Community Land Model 5.0",10.48550/arxiv.2611.34574,preprint
+2-S95,B6,2,open,green,2026,"ALADIN UCT-EMF v02.1: Upwind Constrained-Transport Field Update with Axis Closure, Bit-Identical GPU/CPU, and the Chained-Kernel Z-Pinch Test (Kernels 08 and 11, Campaign EMF-02)",10.5281/zenodo.24295851,article
+2-S98,B6,2,open,diamond,2025,Understanding and Mitigating Numerical Sources of Nondeterminism in LLM Inference,10.52202/085713-5653,conference-paper
+1-1,R1,3,read,green,2026,WebGPU Geant4-DNA,10.5281/zenodo.20506339,software
+1-145,R2,3,read,closed,2021,Clinical validation of a GPU-based Monte Carlo dose engine of a commercial treatment planning system for pencil beam scanning proton therapy,10.1016/j.ejmp.2021.07.012,article
+1-171,R2,3,read,green,2022,"Development of a GPU-accelerated Monte Carlo dose calculation module for nuclear medicine, ARCHER-NM: demonstration for a PET/CT imaging procedure",10.1088/1361-6560/ac58dd,article
+1-347,R2,3,read,hybrid,2026,Hardware ray-traced optical-photon Monte Carlo for radiation detector simulation: a TOPAS extension on apple silicon,10.1088/1361-6560/aeb84f,article
+1-41,R2,3,read,closed,2020,New capabilities of the Monte Carlo dose engine ARCHER‐RT: Clinical validation of the Varian TrueBeam machine for VMAT external beam radiotherapy,10.1002/mp.14143,article
+1-43,R2,3,read,gold,2026,Development of GPU Accelerated Photon Radiation Dose Calculation Program,10.7538/yzk.2026.youxian.0152,article
+1-1871,R3,3,read,,2020,A noise correction of the γ-index method for Monte Carlo dose distribution comparison.,10.1002/mp.13888,article
+1-1874,R3,3,read,,2018,RECORDS: improved Reporting of montE CarlO RaDiation transport Studies: Report of the AAPM Research Committee Task Group 268.,10.1002/mp.12702,article
+1-1003,R4,3,read,green,2022,Monte Carlo neutron transport using low power mobile GPU devices,10.48550/arxiv.2208.06296,preprint
+1-702,R4,3,read,green,2026,"Sub-LSB Comparator Decisions on a Real Cloud GPU: Measured FP32 Error of WebGPU Transient Simulation of SAR-ADC Capacitive-DAC Settling on an NVIDIA Tesla T4, With FP64-Residual Refinement and Residual Scaling, Checked Against ngspice",10.5281/zenodo.24360042,preprint
+1-747,R4,3,read,hybrid,2023,MC Mutants: Evaluating and Improving Testing for Memory Consistency Specifications,10.1145/3575693.3575750,conference-paper
+1-913,R4,3,read,green,2026,"Same Answer on Every Launch: A Reproducibility Contract for In-Browser and GPU Ensemble Solvers of Magnetic Tunnel Junction Dynamics, with Counter-Keyed Noise, a Single-Precision Error Budget and Order-Independent Reductions",10.5281/zenodo.24755660,preprint
+1-1046,R5,3,read,green,2026,TensorLean: Formal Verification of Production GPU Kernels,10.48550/arxiv.2612.05654,preprint
+1-1052,R5,3,read,hybrid,2018,Automatic Formal Verification for EPICS,10.18429/jacow-icalepcs2017-tudpl02,conference-paper
+1-1055,R5,3,read,green,2026,LeanBET: Formally-verified surface area calculations in Lean,10.13016/m2xfs5-iafx,preprint
+1-1145,R5,3,read,hybrid,2025,Benchmarking energy calculations using formal proofs,10.1080/00268976.2025.2539421,article
+1-1149,R5,3,read,green,2026,VeriTile: Machine-Checked Verification of Triton Kernels with LLM Agents,10.48550/arxiv.2612.23724,preprint
+1-1229,R5,3,read,green,2018,Practical Verification of Safety-Critical Systems,,dissertation
+1-1401,R6,3,read,green,2026,Scientific Coding with Large Language Models: Evidence from Finite Element Analysis,10.48550/arxiv.2611.21176,preprint
+1-1428,R6,3,read,green,2026,Generating a simple silicon detector simulation with an open-weight large language model,10.48550/arxiv.2611.21338,preprint
+1-1495,R6,3,read,green,2026,LASSI-Verify: Adaptive Empirical Verification of LLM-Generated Parallel Scientific Code Transformations,10.48550/arxiv.2612.00686,preprint
+1-1501,R6,3,read,green,2026,How Far Is a Local Self-Adaptive Agent from Frontier Models on Scientific Code?,10.48550/arxiv.2612.06859,preprint
+1-1503,R6,3,read,green,2026,"Validation-Centric AI-Assisted GPU Porting of a 250,000+ Line Legacy Weather Simulation Code",10.48550/arxiv.2608.13122,preprint
+1-1511,R6,3,read,green,2026,Your Simulation Runs but Solves the Wrong Physics: Verifying What LLM-Generated Simulation Code Encodes,10.48550/arxiv.2605.09360,preprint
+1-1629,R6,3,read,green,2026,Towards Certificate-Driven Software Porting: A Self-Improving Agentic Harness for Scientific Program Optimization,10.48550/arxiv.2609.34069,preprint
+1-1669,R6,3,read,green,2026,Kaizen: Metamorphic Fuzzing and Differential Testing for LLM-Translated HPC Applications,10.48550/arxiv.2607.04058,preprint
+1-1694,R6,3,read,green,2026,Verified Numerics from Natural Language: Teaching a Small Language Model to Write Groundwater-Flow Solvers,10.48550/arxiv.2612.01303,preprint
+1-1717,R6,3,read,green,2026,"Agentic discrete-event simulation for manufacturing system design: an open 3D simulator, a benchmark and an industrial case",10.48550/arxiv.2611.10602,preprint
+1-1746,R7,3,read,gold,2025,DeepSMCP – Deep-learning powered denoising of Monte Carlo dose distributions within the Swiss Monte Carlo Plan,10.1016/j.zemedi.2025.02.004,article
+1-1753,R7,3,read,hybrid,2022,A novel multichannel deep learning model for fast denoising of Monte Carlo dose calculations: preclinical applications,10.1088/1361-6560/ac8390,article
+1-506,B3,3,read,closed,2020,"Monte-Carlo-computed dose, kerma and fluence distributions in heterogeneous slab geometries irradiated by small megavoltage photon fields",10.1088/1361-6560/ab98d1,article
+1-552,B3,3,read,closed,2019,"On calculating kerma, collision kerma and radiative yields",10.1002/mp.13744,article
+1-212,R3,2,read,hybrid,2025,"Results of a Geant4 benchmarking study for bio‐medical applications, performed with the G4‐Med system",10.1002/mp.17678,article
+1-1109,R5,2,read,closed,2019,CUDA au Coq: A Framework for Machine-validating GPU Assembly Programs,10.23919/date.2019.8715160,conference-paper
+1-582,R5,2,read,diamond,2025,SafeRace: Assessing and Addressing WebGPU Memory Safety in the Presence of Data Races,10.1145/3763075,article
+1-64,R7,2,read,closed,2025,Statistical uncertainty-aware dual-path dilated convolution fusion framework for Monte Carlo dose denoising: Enhancing accuracy and efficiency in radiotherapy planning,10.1016/j.ejmp.2025.105700,article
