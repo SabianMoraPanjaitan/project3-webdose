@@ -8,7 +8,7 @@ What we learned from the 64 papers read on the evening of 23 December, in one pl
 
 | Found | What we do with it |
 |---|---|
-| Geant4's Livermore photon data is within 0.49% of the XCOM tables on average, for selected elements, water and bone [F836](R3.md#f836) | Compare our exported table with XCOM too. We use Geant4's table, so B1 can't show an error that is in both |
+| Geant4's Livermore photon data is within 0.49% of the XCOM tables on average, for selected elements, water and bone [F836](R3.md#f836) | We already compared our exported tables with XCOM (see the checklist), and that stays necessary: we use Geant4's table, so B1 can't show an error that is in both |
 | Geant4 11 uses a different photon database (EPICS2017) and a different way to read between table points than before [F838](R3.md#f838) | Write down version and database with every result |
 | Swapping the photoelectric data changed water dose by less than 0.5% above 100 keV, but 1 to 3% between 15 and 75 keV [F787](R3.md#f787) | Fine at 511 keV. Look again if we ever go to low energies |
 | A mistake in reading between table points gave a 24% error in air, while the summary still looked good [F793](R6.md#f793), [F794](R3.md#f794) | Test our table reading against exact values, separately from the dose |
