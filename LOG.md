@@ -1,0 +1,66 @@
+# Project 3 log
+
+What happened and what we decided, newest at the bottom. **Rule (Sabian's order, 23 Dec 2026): document everything, more than seems needed. Every step, test, result, decision and mistake goes into a file when it happens, also things that failed. Then a small commit and a push. If it's only in the chat, it isn't done.**
+
+| Where | What's in it |
+|---|---|
+| `project3.md` | Goal, versions, research questions |
+| `CHECKLIST.md` | What's done and what's next |
+| `research/README.md` | Status of the research, one document per question |
+| `B1_TEST.md`, `B1_RESULTS.md` | The locked B1 test and its results |
+| `AI_MISTAKES.md` | Mistakes AI made, for B5 |
+| `LOG.md` | This file: decisions and dates |
+
+## 22 Dec 2026
+
+- Geant4 11.4.3 installed in WSL Ubuntu. Each project gets its own folder.
+- Project 3 = the AI project: use AI to build something hard and prove that it works.
+- Only subscriptions, no API keys.
+
+## 23 Dec 2026
+
+**Research**
+- Scoping search done (`research/scoping/`). Research questions rewritten after an outside AI review and fixed.
+- Limits confirmed by Sabian: ±1% (B1), ±2% (B3), ±0.5% (B6), about 60 planted bugs (B5).
+- Round 1: 1,889 papers screened, 817 stay. Sabian chose wide rules ("we need every information").
+- Round 2 for B6, plus references of our top papers: 1,429 screened, 458 stay.
+- 40 papers read in full, 357 findings saved with the exact place in the paper.
+- Sabian doesn't check the 106 dropped papers himself. Claude Opus did, and none should have stayed. The paper has to say that no human checked them.
+
+**Plan**
+- Order after B1: B4, B2, B6, B3, B5, B7.
+- Sabian pushes to GitHub himself. (Changed later the same day: Claude commits and pushes regularly.)
+
+**Geant4 (B1)**
+- Two outside AI reviews of the B1 plan, each claim checked at the source.
+- Table rule changed before locking: a limit per table failed for photoelectric because of Geant4's own jumps, so the main limit is on both together. Reason is in `B1_TEST.md`.
+- B1 test locked (tag `b1-locked`, commit `a39a464`).
+- First start of the batch script crashed before any run (`set -u`). Fixed in `ee87c49`.
+- 10 final Geant4 runs done, all checks passed. Results in `B1_RESULTS.md`.
+
+**Decided at the end of the day**
+- No building until the research is final and written down, one document per question.
+- **Fixed order: research final -> methodology final -> build.** The methodology (`METHODOLOGY.md`) holds every engine step with the paper it comes from and how we check it. Sabian approves it and it gets locked before any engine code. His words: "building it is easy when we have all of our research and a fixed methodology".
+
+**Research written down**
+- Nine documents (R1 to R7, B3, B6), plus `research/README.md`, `METHOD.md`, the PRISMA diagram and `DOWNLOAD_LIST.md`.
+- Scripts: `build_docs.py` (tables and citations), `make_prisma.py` (diagram), `check_docs.py` (links, quotes, numbers). Check result: all 357 quotes found in the papers, no broken links inside the project. Web links were not opened.
+- Corrected count: 462 close papers, 36 read, 426 not. The 43 and 419 from earlier in the day were wrong.
+- Every cited sentence was read next to its saved finding. About 20 were changed, because they said more than the source or were unclear.
+- Weakest documents: R7 (three papers read) and B6 (new papers known from abstracts only).
+- Still open, Sabian decides: read the remaining 426 papers, starting with the 24 most important.
+
+**Searching tool: Graphify or Spanner code graph**
+- Sabian's idea: set one up before reading more papers. Spanner's tool is made for code and needs paid Google Cloud or Docker, so it can't help with papers. Graphify 0.9.132 installed (`uv tool install "graphifyy[pdf]"`), without its automatic hooks.
+- Built a graph from our own findings without AI calls: 1,690 nodes, 3,836 links.
+- Tested on seven questions with 37 known right findings: Graphify 14 or 24, grep 30, our own small `find.py` 23 with the least text. **Graphify didn't save tokens here**, so `find.py` is for searching and Graphify stays as a map. Numbers and limits: `research/graph/README.md`.
+
+**Reading the most important papers**
+- 20 open papers tried by script. 12 arrived, 1 of those is only a protocol file (S48) and 1 a self-published note (S78).
+- 8 didn't: 2-S382, 2-S1118, 2-S31 and 2-S71 are blocked for scripts (error 403), also at university archives where we tried one. 2-S1052 is blocked at ACM and ETH's archive gave an error page. 1-317, 1-1448 and 1-1456 had server errors or limits. We didn't try to get around any block.
+- Mistake: Claude first counted 13, because ETH's error page was saved as a PDF. Found by the text converter. The file was deleted.
+- Four Claude Sonnet readers started on the 12 (batches H01 to H04).
+
+**GitHub**
+- New rule from Sabian: log everything and push often.
+- `publish.py` copies only a fixed list of files into the public repo, leaves out lines about private plans, and stops when it finds private words. Its first run stopped on "risk-intelligent" (false alarm, pattern fixed).

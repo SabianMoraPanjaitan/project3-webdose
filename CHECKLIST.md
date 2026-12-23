@@ -1,0 +1,124 @@
+# Project 3 checklist
+
+The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
+
+
+## Where we are (23 Dec 2026)
+
+**Done**
+- [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
+- [x] Geant4 results written down: `B1_RESULTS.md`
+- [x] Both search rounds: 3,318 papers screened, 1,275 kept with key facts, 40 read in full
+
+**Fixed order (Sabian, 23 Dec 2026): research final -> methodology final -> build.** No engine code before steps 1 and 2 are done and Sabian said OK to both.
+
+**1. Research final** (status per question: `research/README.md`)
+- [x] One document per question, with method, numbers, results, limits and what's missing
+- [ ] Every close paper looked up in full: read, left out with a reason, or written down as "couldn't get it" (36 of 462 done)
+  - [ ] The 24 most important ones first (20 open, 4 locked)
+  - [ ] The other 402 (339 open, 63 locked)
+- [ ] Answers updated after those reads
+- [x] PRISMA diagram (redraw after the last reads)
+- [ ] Sabian read all documents and says OK
+
+**2. Methodology final** (`METHODOLOGY.md`, not written yet)
+- [ ] Every engine step in order: what we build, which paper it comes from, how we check it. If no paper covers a step, say so
+- [ ] Sabian says OK, then it's locked in git like the B1 test
+
+**3. Build** our engine, following that methodology
+
+**Not in git yet:** the 10 Geant4 runs (`results/b1/geant4/`) and `B1_RESULTS.md`. Sabian pushes himself. Two commits and the `b1-locked` tag are on the laptop but not pushed yet.
+
+## Goal 1: B1, our dose matches Geant4 (must have)
+
+*Within ±1% for 511 keV photons in water, for the total and every depth bin?*
+
+**Geant4 reference**
+- [x] Water box, 511 keV beam and depth slices written down in `B1_TEST.md`
+- [x] Cross-section library version written down (G4EMLOW 8.8)
+- [x] Simplified physics on: electrons stop on the spot
+- [x] Check: 0 electron steps
+- [x] Check: energy absorbed + energy that left = energy shot in
+- [x] Check: the cutoff stops photons, with their energy counted (tested at 100 keV, no photon got down to 10)
+- [x] Tables compared with NIST XCOM, Compton and photoelectric separately
+- [x] Cross-section tables exported for our engine
+- [x] Pilot run: 1.4 x 10^8 photons give 0.07% noise per slice, about 15 minutes for all 10 runs
+- [x] B1 test and Geant4 code reviewed by another AI (neon) and fixed
+- [x] B1 test locked in git (commit a39a464, tag `b1-locked`)
+- [x] 10 final runs saved, with the noise per depth bin (0.018 to 0.066%, all checks passed), written down in `B1_RESULTS.md`
+
+**Our engine**
+- [x] AI mistake log started: `AI_MISTAKES.md` (needed later for B5)
+- [ ] Self-test page: buffer limit and a known-answer shader
+- [ ] Philox gives the published test answers
+- [ ] 64-bit dose counter gives the known answers
+- [ ] Lean proof: voxel index stays in bounds
+- [ ] Lean proof: counter carries correctly and never overflows
+- [ ] Photons with no collision follow exp(-mu z)
+- [ ] Energy adds up
+- [ ] Number of Compton and photoelectric hits matches Geant4
+- [ ] No stuck photons, and no two photons take the same path
+- [ ] 10 final runs saved
+
+**Result**
+- [ ] B1 test run once, result written down, pass or fail
+- [ ] Second check: differences average 0 and spread as much as the noise predicts
+- [ ] Simple web page: run button, depth curve, dose slice
+- [ ] I can explain every part without help
+- [ ] README and results on GitHub
+
+## Spare time, in this order
+
+**Goal 2: B4, the dose counter**
+- [ ] Normal case: plain 32-bit vs our counter vs 64-bit on the CPU
+- [ ] Concentrated case: lots of dose in a few voxels
+- [ ] Table of the differences
+
+**Goal 3: B2, speed**
+- [ ] Same physics and same noise on both sides, Geant4 on 12 threads
+- [ ] Start to finish time and compute-only time
+
+**Goal 4: B6, other devices**
+- [ ] Same laptop, work split differently: exactly the same dose (our whole-number counter makes the order of adding irrelevant)
+- [ ] Test whether `log`, `sqrt` and division give the same bits on each device, because those are the usual cause of differences
+- [ ] At least 2 other devices or browsers pass the self-test
+- [ ] Dose within ±0.5% between devices
+
+**Goal 5: B3, where photon-only works** (this is v0.2)
+- [ ] Woodcock tracking, with its Lean proof
+- [ ] Water, lung and bone slabs pass against simplified Geant4 first
+- [ ] Full Geant4 runs up to 1 MeV, with different beam sizes and voxel sizes
+- [ ] Map of where it stays within ±2%
+
+**Goal 6: B5, planted bugs** (needs Goal 5)
+- [ ] Tests written by an agent that never saw the engine code
+- [ ] All checks locked in git
+- [ ] About 60 bugs and 10 harmless changes made
+- [ ] Each bug confirmed to change the dose, or reported separately
+- [ ] Table: which check catches which bug, plus false alarms
+
+**Goal 7: B7, machine learning** (last)
+- [ ] More photons vs normal filter vs small network, same total time
+
+## Reading questions (PRISMA), next to the building
+
+- [x] 1,889 papers screened, key facts from 817, 40 read in full (3 of them found outside the search)
+- [x] GAPMC, gPET, MCGPU-PET, MC-GPU, THUBrachy, RECORDS, kerma-calc, uncertainty-denoise and gpu-vs-cpu read
+- Could not get the full text: GARDEN 2025, GARDEN 2023, GMMC-IR 2026. We only use their abstracts and say so
+- [x] 106 random dropped papers checked by Claude instead of Sabian, none should have stayed
+- [x] Follow the references of our top papers
+- [x] Extra search for B6: same code on different GPUs (with the references: 1,429 new papers screened, 458 stay)
+- [ ] PRISMA diagram
+
+Answer written:
+- [ ] R1: Monte Carlo in the browser
+- [ ] R2: how GPU engines get fast, and the cost
+- [ ] R3: tests and limits people use
+- [ ] R4: WebGPU limits and number formats
+- [ ] R5: what has been proven
+- [ ] R6: AI mistakes and what catches them
+- [ ] R7: machine learning with Monte Carlo dose
+
+## Changes
+
+- 23 Dec 2026: questions fixed. Limits confirmed by Sabian: ±1% (B1), ±2% (B3), ±0.5% (B6), about 60 bugs (B5).

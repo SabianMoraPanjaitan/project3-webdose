@@ -1,0 +1,19 @@
+# AI mistake log
+
+Every real mistake AI makes in this project goes here. The code ones become our best planted bugs for B5.
+
+| Date | Who | Mistake | Found by | Could go into B5? |
+|---|---|---|---|---|
+| 23 Dec 2026 | Claude | Turning 24 random bits into a decimal could give exactly 1.0, because 16777215 + 0.5 rounds up in 32-bit | Testing the largest value before the review | yes |
+| 23 Dec 2026 | Claude | Compared the runs in pairs, although our runs and Geant4's have nothing to do with each other | Outside AI review | no, statistics |
+| 23 Dec 2026 | Neon and Claude | Wrote 510.99895 keV as Geant4's electron mass. This version uses 510.99891 | Printing it from Geant4 | no, far too small to matter |
+| 23 Dec 2026 | Neon | Said Geant4's `G4UserSpecialCuts` ignores photons. It works on them and keeps their energy | Reading the Geant4 11.4.3 source | no |
+| 23 Dec 2026 | Neon | Said Geant4's Compton table is the free electron formula. It's a fit to data, 31% lower at 10 keV | Computing the source formula, NIST XCOM | yes: use the formula instead of the table |
+| 23 Dec 2026 | Neon | Its check for a wrong slice mass can't work: the wrong mass cancels out | Thinking it through | yes: wrong slice mass |
+| 23 Dec 2026 | Neon | Told us to call `ComputeMacroscopicXSection`, which isn't in Geant4's `G4EmCalculator` | Reading the header file | no |
+| 23 Dec 2026 | Neon | Warned that all 10 Geant4 runs could be the same, because the seed is set too late. They differ, and the same seed gives the same run | Running 4 different seeds, one of them twice | yes: same seed for every run |
+| 23 Dec 2026 | Neon | Doubted that the exported tables are the ones used while tracking. They are, also above 200 keV | Reading the Geant4 11.4.3 source | no |
+| 23 Dec 2026 | Neon | Suggested an average over slices that treats them as independent, but one photon can hit several slices | Thinking it through | no, statistics |
+| 23 Dec 2026 | Claude | Batch script stopped before the first run, because of `set -u` | It crashed at the start | no, it fails loudly |
+| 23 Dec 2026 | Claude | Counted papers without a DOI as already read, so 43 instead of 36 | Counting again by paper ID | no, but a good example: one missing value matched another |
+| 23 Dec 2026 | Claude | Some sentences in the research documents said more than the cited paper does | Reading each sentence next to its source | no |

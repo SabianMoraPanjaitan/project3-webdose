@@ -4,6 +4,22 @@ A Monte Carlo dose engine that runs in the browser with WebGPU, to be checked ag
 
 Research only, not for treatment planning.
 
-**Status:** planning, no code yet. First target: 511 keV photons in a water box.
+**Status (23 Dec 2026):** the Geant4 reference is done and its test is locked. The literature research is running. Our own engine isn't started yet.
 
-The full plan is in [BRIEF.md](BRIEF.md).
+Order: research final, then a fixed methodology, then building.
+
+| Where | What |
+|---|---|
+| [LOG.md](LOG.md) | Every step, decision and mistake, by date |
+| [CHECKLIST.md](CHECKLIST.md) | What's done and what's next |
+| [research/](research/README.md) | One document per research question, plus how we searched |
+| [B1_TEST.md](B1_TEST.md) | The locked test: our dose against Geant4 |
+| [B1_RESULTS.md](B1_RESULTS.md) | Geant4 results |
+| [geant4-reference/](geant4-reference) | The Geant4 program |
+| [results/](results) | Raw output of the 10 Geant4 runs |
+| [AI_MISTAKES.md](AI_MISTAKES.md) | Mistakes the AI made, and how they were found |
+| [BRIEF.md](BRIEF.md) | The first plan. The questions have changed since |
+
+Most code and text here is written with AI (Claude) and directed by Sabian Mora. An AI also screened the papers, see [research/METHOD.md](research/METHOD.md).
+
+Full paper texts and PDFs aren't in this repo because of copyright, so `[text]` links in the research tables don't open here. Each finding also has a DOI link and the place in the paper.
