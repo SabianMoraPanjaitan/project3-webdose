@@ -50,6 +50,7 @@ When we try to get a paper and can't, or read it and leave it out, that gets a c
 | `open in browser` | Free, but the site refuses scripts or was down, so Sabian clicks and saves it |
 | `downloaded` | The PDF is saved, but not read yet |
 | `no access` | We tried and couldn't get the full text |
+| `out: duplicate` | Same work as a paper we already read |
 | `out: topic` | Doesn't answer the question after all |
 | `out: no method` | Doesn't explain how it was done, so we can't use it |
 | `out: not credible` | Claims can't be checked, or no sign of real work |

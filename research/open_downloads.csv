@@ -1,10 +1,27 @@
 id,result,source,words,note
+1-224,ok,already there,4906,
+1-160,ok,pdf publikationen.bibliothek.kit.edu,10288,
+1-246,ok,already there,6724,
 1-213,failed,,,www.epj-conferences.org 403
-1-160,failed,,,only 0 words
-1-208,failed,,,www.redjournal.org 403; only 0 words
-1-237,failed,,,only 0 words
-1-223,failed,,,only 0 words
-1-209,failed,,,only 0 words
+1-209,ok,pdf zen,27176,
+1-208,ok,pdf upcommons.upc.edu,926,
+1-237,ok,pdf arxiv.org,13192,
+1-223,ok,pdf wrap.warwick.ac.uk,6848,
 1-245,failed,,,no file listed
 1-207,failed,,,www.ebi.ac.uk 500; not a PDF: pmc.ncbi.nlm.nih.gov; iris.uniroma1.it <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate 
-1-224,ok,xml epmc,4906,
+1-271,failed,,,no file listed
+1-279,ok,pdf arxiv.org,22536,
+1-309,failed,,,no file listed
+1-305,ok,pdf www.nature.com,10571,
+1-254,ok,xml epmc,5861,
+1-264,ok,xml epmc,6646,
+1-319,failed,,,onlinelibrary.wiley.com 403
+1-303,ok,xml epmc,7475,
+1-389,ok,pdf arxiv.org,6014,
+1-413,ok,pdf repository.up.ac.za,7754,
+1-318,ok,xml epmc,9975,
+2-S1374,failed,,,onlinelibrary.wiley.com 403
+1-521,ok,pdf repositum.tuwien.at,28852,
+1-343,ok,xml epmc,5914,
+2-S369,ok,pdf riviste.unime.it,6189,
+2-S384,ok,pdf research.dial.uclouvain.be,8421,

@@ -1,6 +1,6 @@
 """python get_open.py R3 R4 B6 R2 : downloads the open papers of these questions, checks the title, saves the text. Can be stopped and started again.
 One request at a time per website. A website that refuses scripts (401, 403, 429) three times is left alone. Results: open_downloads.csv"""
-import csv, json, os, re, subprocess, sys, threading, time, html, unicodedata, urllib.parse, urllib.request, urllib.error, collections
+import csv, json, os, re, shutil, subprocess, sys, tempfile, threading, time, html, unicodedata, urllib.parse, urllib.request, urllib.error, collections
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__))); sys.stdout.reconfigure(encoding='utf-8')
 TXT = 'prisma/fulltext/text/'; LOG = 'open_downloads.csv'; UA = {'User-Agent': 'research-reader/1.0'}
@@ -29,7 +29,10 @@ def title_ok(title, text):
     return sum(w in s or w in j for w in a) / max(1, len(a)) >= .8
 def totext(b, kind):
     if kind == 'pdf':
-        r = subprocess.run(['pdftotext', '-enc', 'UTF-8', '-', '-'], input=b, capture_output=True, timeout=90); return r.stdout.decode('utf-8', 'replace')
+        d = tempfile.mkdtemp(); p = os.path.join(d, 'a.pdf')   # this pdftotext can't read from memory
+        try:
+            open(p, 'wb').write(b); r = subprocess.run(['pdftotext', '-enc', 'UTF-8', p, '-'], capture_output=True, timeout=90); return r.stdout.decode('utf-8', 'replace')
+        finally: shutil.rmtree(d, ignore_errors=True)
     if kind == 'xml':
         t = b.decode('utf-8', 'replace'); t = re.sub(r'<ref-list.*?</ref-list>', ' ', t, flags=re.S); t = re.sub(r'</(p|title|sec|tr|caption|article-title)>', '\n', t); return html.unescape(re.sub(r'<[^>]+>', ' ', t))
     return b.decode('utf-8', 'replace')

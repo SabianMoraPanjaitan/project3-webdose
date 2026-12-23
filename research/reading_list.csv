@@ -23,12 +23,10 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-31,R2,2,open,gold,2020,A general-purpose Monte Carlo particle transport code based on inverse transform sampling for radiotherapy dose calculation,10.1038/s41598-020-66844-7,article
 1-311,R2,2,locked,closed,2019,pGPUMCD: an efficient GPU-based Monte Carlo code for accurate proton dose calculations,10.1088/1361-6560/ab0db5,article
 1-313,R2,2,locked,closed,2025,GPU-accelerated Monte Carlo method for dose calculation of mesh-type computational phantoms,10.1007/s41365-025-01838-6,article
-1-320,R2,2,downloaded,closed,2026,Optimized GPU-accelerated Monte Carlo program for real-time dose estimation directly using mesh-type computational phantoms,10.1007/s41365-026-02061-7,article
 1-35,R2,2,locked,closed,2025,GPU accelerated internal dose Monte Carlo simulation in 18F-FDG PET imaging,10.1093/rpd/ncaf038,article
 1-36,R2,2,locked,closed,2021,Extension and validation of a GPU‐Monte Carlo dose engine gDPM for 1.5 T MR‐LINAC online independent dose verification,10.1002/mp.15165,article
 1-37,R2,2,locked,closed,2023,Development and clinical application of a GPU‐based Monte Carlo dose verification module and software for 1.5 T MR‐LINAC,10.1002/mp.16337,article
 1-38,R2,2,open,gold,2025,ARCHER-a Monte Carlo code for multi-particle radiotherapy through GPU-accelerated simulation and DL-based denoising,10.1051/epjn/2025008,article
-1-40,R2,2,downloaded,closed,2020,"Validation of irtGPUMCD, a GPU-based Monte Carlo internal dosimetry framework for radionuclide therapy",10.1016/j.ejmp.2020.04.010,article
 1-44,R2,2,open,diamond,2018,Monte Carlo modelling of photon transport using Heterogeneous Computing,10.1088/1742-6596/1043/1/012062,conference-paper
 1-55,R2,2,open,diamond,2019,Development of fast Monte Carlo code for high dose rate brachytherapy,10.1088/1742-6596/1305/1/012056,conference-paper
 1-56,R2,2,open,hybrid,2026,"VIT-MBRT, a GPU accelerated Monte Carlo tool for investigations on preclinical minibeam radiation therapy",10.1016/j.ejmp.2026.105859,article
@@ -68,26 +66,16 @@ id,document,closeness,status,open_access,year,title,doi,type
 2-S925,R2,2,open,gold,2025,A comparative study of clinically used fast Monte Carlo dose engines for proton therapy,10.1002/acm2.70266,article
 2-S959,R2,2,locked,closed,2018,Reducing the Memory Requirements of High Resolution Voxel Phantoms by Means of a Binary Tree Data Structure,10.1109/trpms.2018.2852634,article
 1-146,R3,2,locked,closed,2020,Validation of the analytical irradiator model and Monte Carlo dose engine in the small animal irradiation treatment planning system µ -RayStation 8B,10.1088/1361-6560/ab6155,article
-1-160,R3,2,open,hybrid,2024,Development and verification of an electron Monte Carlo engine for applications in intraoperative radiation therapy,10.1002/mp.17180,article
 1-1862,R3,2,locked,,2026,Beyond TG‑43: A PRISMA-based systematic review on model-based dose-calculation algorithms in brachytherapy.,10.1002/acm2.70627,article
 1-1870,R3,2,locked,,2021,Single pencil beam benchmark of a module for Monte Carlo simulation of proton transport in the PENELOPE code.,10.1002/mp.14598,article
 1-192,R3,2,locked,closed,2025,Acceleration study of a BNCT dose calculation engine based on NECP-MCX,10.1080/00223131.2025.2555783,article
 1-207,R3,2,open,green,2020,"Report on G4‐Med, a Geant4 benchmarking system for medical physics applications developed by the Geant4 Medical Simulation Benchmarking Group",10.1002/mp.14226,article
-1-208,R3,2,open,hybrid,2018,RECORDS: improved Reporting of montE CarlO RaDiation transport Studies,10.1016/j.ijrobp.2018.04.003,article
-1-209,R3,2,open,green,2026,"Report on G4–Med, a Geant4 benchmarking system for medical physics applications developed by the Geant4 Medical Physics Benchmarking Group",10.5281/zenodo.18316374,article
+1-208,R3,2,out: duplicate,hybrid,2018,RECORDS: improved Reporting of montE CarlO RaDiation transport Studies,10.1016/j.ijrobp.2018.04.003,article
 1-213,R3,2,open,diamond,2023,FLUKAVAL – A validation framework for the FLUKA radiation transport Monte Carlo code,10.1051/epjconf/202328416006,conference-paper
-1-223,R3,2,open,green,2019,Experimental benchmarking of Monte Carlo simulations for radiotherapy dosimetry using monochromatic X-ray beams in the presence of metal-based compounds,10.1016/j.ejmp.2019.09.075,article
-1-224,R3,2,open,gold,2024,Impact of Reference Selection on Gamma Analysis in Patient-Specific Quality Assurance for Monte Carlo-Based Treatment Planning Systems,10.31557/apjcp.2024.25.9.3283,article
-1-226,R3,2,downloaded,closed,2018,Influence of statistical noise and noise reduction filter on gamma analysis for VMAT plan calculated with PRIMO,10.1016/j.ejmp.2018.09.095,article
-1-237,R3,2,open,hybrid,2026,SDE-based Monte Carlo dose calculation for proton therapy validated against Geant4,10.1088/1361-6560/ae5586,article
 1-245,R3,2,open,gold,2025,Methodological benchmarking of GATE and TOPAS for 6 MV LINAC beam modeling and simulation efficiency,10.3389/fphy.2025.1671778,article
-1-246,R3,2,open,gold,2022,Development of a virtual source model for Monte Carlo‐based independent dose calculation for varian linac,10.1002/acm2.13556,article
-1-254,R3,2,open,hybrid,2026,Macro Monte Carlo dose calculation for very high energy electron (VHEE) radiotherapy,10.1002/mp.70539,article
 1-264,R3,2,open,diamond,2024,Validation of the Elekta Synergy Platform Linac at 6 MV Photon Beam using PRIMO Monte Carlo Software,10.4103/jmp.jmp_48_24,article
 1-271,R3,2,open,diamond,2018,Comparison of ScintSim1 and Geant4 Monte Carlo simulation codes for optical photon transport in thick segmented scintillator arrays,10.22038/ijmp.2018.12841,article
-1-279,R3,2,open,green,2024,Intercomparison exercise on Monte Carlo simulations of electron spectra and energy depositions by a single gold nanoparticle under x-ray irradiation,10.12768/zw0r-6z73,preprint
 1-303,R3,2,open,hybrid,2021,Development and evaluation of a GEANT4‐based Monte Carlo Model of a 0.35 T MR‐guided radiation therapy (MRgRT) linear accelerator,10.1002/mp.14761,article
-1-305,R3,2,open,gold,2026,Anthropomorphic phantom dosimetry and validation of 150–200 MeV very high-energy electron radiotherapy at CERN,10.1038/s42005-026-02857-4,article
 1-309,R3,2,open,green,2026,"Cross-Code Monte Carlo Agreement for Permanent Iodine-125 Implant Dosimetry using TOPAS, OpenGATE, and PENELOPE",10.2139/ssrn.7570234,preprint
 1-318,R3,2,open,hybrid,2022,A high‐resolution dose calculation engine for X‐ray microbeams radiation therapy,10.1002/mp.15637,article
 1-319,R3,2,open,hybrid,2023,Development of a stand‐alone precalculated Monte Carlo code to calculate the dose by alpha and beta emitters from the Ra‐224 decay chain,10.1002/mp.16446,article
@@ -459,7 +447,19 @@ id,document,closeness,status,open_access,year,title,doi,type
 2-S70,B6,3,read,green,2026,"Taming Bitwise Behavior in GPU Kernels with Tensor Core: Black-Box Reconstruction, Compiler Enforcement, and Static Verification",10.48550/arxiv.2609.11356,preprint
 2-S71,B6,3,read,green,2026,Nexus: A Next-Generation GPU Molecular Dynamics Engine for Deterministic Precision and High-Performance Simulations,10.26434/chemrxiv.15005058/v1,preprint
 2-S78,B6,3,read,green,2026,"One fixed-order fp32 runtime gave one digest on different CPU classes, on an NVIDIA GPU and, through OpenCL, on Intel integrated GPUs: seven recorded results, with the not-met results beside them (lab record)",10.5281/zenodo.24761169,report
+1-320,R2,2,read,closed,2026,Optimized GPU-accelerated Monte Carlo program for real-time dose estimation directly using mesh-type computational phantoms,10.1007/s41365-026-02061-7,article
+1-40,R2,2,read,closed,2020,"Validation of irtGPUMCD, a GPU-based Monte Carlo internal dosimetry framework for radionuclide therapy",10.1016/j.ejmp.2020.04.010,article
+1-160,R3,2,read,hybrid,2024,Development and verification of an electron Monte Carlo engine for applications in intraoperative radiation therapy,10.1002/mp.17180,article
+1-209,R3,2,read,green,2026,"Report on G4–Med, a Geant4 benchmarking system for medical physics applications developed by the Geant4 Medical Physics Benchmarking Group",10.5281/zenodo.18316374,article
 1-212,R3,2,read,hybrid,2025,"Results of a Geant4 benchmarking study for bio‐medical applications, performed with the G4‐Med system",10.1002/mp.17678,article
+1-223,R3,2,read,green,2019,Experimental benchmarking of Monte Carlo simulations for radiotherapy dosimetry using monochromatic X-ray beams in the presence of metal-based compounds,10.1016/j.ejmp.2019.09.075,article
+1-224,R3,2,read,gold,2024,Impact of Reference Selection on Gamma Analysis in Patient-Specific Quality Assurance for Monte Carlo-Based Treatment Planning Systems,10.31557/apjcp.2024.25.9.3283,article
+1-226,R3,2,read,closed,2018,Influence of statistical noise and noise reduction filter on gamma analysis for VMAT plan calculated with PRIMO,10.1016/j.ejmp.2018.09.095,article
+1-237,R3,2,read,hybrid,2026,SDE-based Monte Carlo dose calculation for proton therapy validated against Geant4,10.1088/1361-6560/ae5586,article
+1-246,R3,2,read,gold,2022,Development of a virtual source model for Monte Carlo‐based independent dose calculation for varian linac,10.1002/acm2.13556,article
+1-254,R3,2,read,hybrid,2026,Macro Monte Carlo dose calculation for very high energy electron (VHEE) radiotherapy,10.1002/mp.70539,article
+1-279,R3,2,read,green,2024,Intercomparison exercise on Monte Carlo simulations of electron spectra and energy depositions by a single gold nanoparticle under x-ray irradiation,10.12768/zw0r-6z73,preprint
+1-305,R3,2,read,gold,2026,Anthropomorphic phantom dosimetry and validation of 150–200 MeV very high-energy electron radiotherapy at CERN,10.1038/s42005-026-02857-4,article
 1-1109,R5,2,read,closed,2019,CUDA au Coq: A Framework for Machine-validating GPU Assembly Programs,10.23919/date.2019.8715160,conference-paper
 1-582,R5,2,read,diamond,2025,SafeRace: Assessing and Addressing WebGPU Memory Safety in the Presence of Data Races,10.1145/3763075,article
 1-64,R7,2,read,closed,2025,Statistical uncertainty-aware dual-path dilated convolution fusion framework for Monte Carlo dose denoising: Enhancing accuracy and efficiency in radiotherapy planning,10.1016/j.ejmp.2025.105700,article

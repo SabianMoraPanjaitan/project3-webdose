@@ -102,3 +102,6 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - Order, decided by Sabian: closeness 3 first, then R3, R4, B6 and R2, because the first version of the engine depends on them. R7 last.
 - Reading is done by Claude Sonnet agents with the same instructions as before (`prisma/fulltext/instructions.md`). Every quote and number is checked by script.
 - `get_open.py` downloads the open papers. It checks the title of every file, because `2-S31.pdf` turned out to be a different paper. What it couldn't get is in `open_downloads.csv`.
+- Batches I01 to I04 and J01 to J03 read: 21 papers, 165 new findings (F443 to F607). All quotes passed. The answers in R1 to R7, B3 and B6 are **not updated yet** with these.
+- Bug in `get_open.py`, found on the first run: this `pdftotext` can't read a PDF from memory, so every PDF looked empty. Fixed, and tested on a right and a wrong paper.
+- 1-208 is the same report as 1-1874 (RECORDS), so it's out as a duplicate.

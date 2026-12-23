@@ -5,7 +5,7 @@ How to cite in a document:
   {{171|less than 0.3%}}  the finding of paper 171 that contains that text (must match exactly one)
   {{abs:2-S78}}           a paper from round 2 we only know from its abstract
 """
-import csv, re, sys, os, collections
+import csv, html, re, sys, os, collections
 H = os.path.dirname(os.path.abspath(__file__)); os.chdir(H); sys.stdout.reconfigure(encoding='utf-8')
 rd = lambda p: list(csv.DictReader(open(p, encoding='utf-8-sig')))
 nt = lambda t: re.sub(r'[^a-z0-9]', '', t.lower())
