@@ -29,4 +29,4 @@ Full paper texts and PDFs aren't in this repo because of copyright, so `[text]` 
 1. **Only Sabian pushes. This is a must.** An AI may prepare files and commit, but never runs `git push`. It sends Sabian the command, and he runs it.
 2. Everything gets logged in `LOG.md` when it happens, also mistakes and failed tries.
 3. No paper PDFs, full paper texts, private plans or patient data in this repo.
-4. Order: research final, then methodology final, then build.
+4. Order: research final, paper, all conclusions one last time, METHODOLOGY.md, then build.

@@ -176,5 +176,7 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 2. Read R8, the basics (`research/R8_LIST.md`, 28 sources).
 3. The 181 close papers we don't have: 121 open ones that failed to download (120 in `research/DOWNLOAD_FAILED.md`, plus S31) and 60 probably locked ones (`research/DOWNLOAD_LIST.md`). They need Sabian's login. R3 and R2 first.
 4. After new papers: `merge.py`, `build_docs.py`, `make_prisma.py`, `check_docs.py`, then update the answers and the key points.
-5. Sabian reads the answers and says OK. Only then `METHODOLOGY.md`, and after his OK on that, the engine.
+5. Sabian reads the answers and says OK. Then the paper, then all conclusions one last time, then `METHODOLOGY.md`, and after his OK on that, the engine.
 6. Claude commits, Sabian pushes.
+
+- **Decision by Sabian, late evening:** new order: research final, paper, all conclusions one last time, `METHODOLOGY.md` (10 to 15 pages, a complete instruction so the AI doesn't make things up while building), build. The paper goes in its own folder `paper/` and is written for people.
