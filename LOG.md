@@ -185,3 +185,5 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - **Decision by Sabian, replaces the order from earlier tonight:** the methodology for the agents comes first, the paper version after it.
 - Sabian probably has no time to read this week, and will read everything after the project. Proposal, not decided: until then he gets short decision lists instead of full documents.
 - **What matters most, by Sabian:** the methodology is verified, has proof, nothing is made up, and we know what to do. Claude turned that into four conditions in `CHECKLIST.md`, step 3.
+- Two own skills made: `webdose-papers` (one reading round) and `webdose-verify` (a second AI checks a text against its sources). They're made from how we worked tonight, and not tested in a real round yet. A third one, `webdose-build`, comes after the methodology is locked.
+- Ponytail (a skill that makes AI write as little code as possible) looked at and not used: it asks for few comments and one small test, and we need every step documented and checked. Karpathy guidelines cover the useful part.
