@@ -90,3 +90,9 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - Crossref does have its abstract. It claims the same bits on NVIDIA and AMD with its own math functions, so B6 now mentions that as a claim, from the abstract only.
 - No access: 1-215 (noise and GPU dose calculation, 2026). We only know its title. The Monaco paper on noise and voxel size (2020) is read in full and covers part of the topic.
 - Sabian also saved 1-226 (noise and gamma analysis) and 1-1864 (real-time 3D dose with neural networks). Titles checked. 13 papers are now saved but not read.
+
+**New question: R8, the basics under our engine**
+- Sabian's idea: read the core sources too, on hardware and electronics, and from Anthropic, OpenAI, Google DeepMind and NVIDIA.
+- Decided by Sabian: sources for this project don't have to be peer reviewed. We write down the type of each source instead.
+- List of 28 hand-picked sources in `research/R8_LIST.md` (9 hardware, 8 physics, 11 AI). Not read yet, waiting for Sabian to cut or add.
+- Mistake caught: one link Claude gave from memory (Attix 1979 on kerma) pointed to a different paper. It was left out.

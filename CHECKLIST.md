@@ -118,6 +118,7 @@ Answer written:
 - [ ] R5: what has been proven
 - [ ] R6: AI mistakes and what catches them
 - [ ] R7: machine learning with Monte Carlo dose
+- [ ] R8: the basics (hardware, physics, AI labs). List made, Sabian still has to approve it
 
 ## Changes
 
