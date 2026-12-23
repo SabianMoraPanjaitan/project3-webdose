@@ -120,3 +120,20 @@ id,result,source,words,note
 2-S22,ok,pdf hal.science,6029,
 1-698,ok,pdf zen,4649,
 2-S170,ok,pdf arxiv.org,13000,
+2-S1218,failed,,,"www.sciencedirect.com refuses scripts, skipped"
+1-828,failed,,,zenodo: no readable file
+2-S30,ok,pdf www.osti.gov,10652,
+2-S311,ok,pdf pure-oai.bham.ac.uk,11985,
+2-S1346,failed,,,"dl.acm.org refuses scripts, skipped"
+2-S208,ok,pdf arxiv.org,9474,
+2-S318,ok,pdf drops.dagstuhl.de,16356,
+1-834,failed,,,zenodo: no readable file
+2-S1353,failed,,,no file listed
+2-S27,ok,pdf arxiv.org,11998,
+2-S17,failed,,,doi.org 403
+2-S20,failed,,,no file listed
+2-S327,ok,pdf arxiv.org,11699,
+2-S12,ok,xml epmc,5519,
+1-700,ok,pdf zen,4317,
+2-S355,ok,pdf arxiv.org,14130,
+2-S293,failed,,,"www.sciencedirect.com refuses scripts, skipped; real.mtak.hu <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate "
