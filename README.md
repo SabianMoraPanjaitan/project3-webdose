@@ -23,3 +23,10 @@ Order: research final, then a fixed methodology, then building.
 Most code and text here is written with AI (Claude) and directed by Sabian Mora. An AI also screened the papers, see [research/METHOD.md](research/METHOD.md).
 
 Full paper texts and PDFs aren't in this repo because of copyright, so `[text]` links in the research tables don't open here. Each finding also has a DOI link and the place in the paper.
+
+## Rules for working on this repo
+
+1. **Only Sabian pushes. This is a must.** An AI may prepare files and commit, but never runs `git push`. It sends Sabian the command, and he runs it.
+2. Everything gets logged in `LOG.md` when it happens, also mistakes and failed tries.
+3. No paper PDFs, full paper texts, private plans or patient data in this repo.
+4. Order: research final, then methodology final, then build.

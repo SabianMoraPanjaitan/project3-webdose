@@ -124,3 +124,4 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - 120 open papers failed to download. They're in `research/DOWNLOAD_FAILED.md` with the reason.
 - Cost, for planning: about 64 papers took a quarter of one 5-hour limit.
 - **Rule from Sabian: every push goes through him.** Claude copies and commits, then sends the command. Claude had pushed tonight's commits itself, because it read "rajin git push" as its own job.
+- The push rule is now a must in `README.md` and `project3.md`.
