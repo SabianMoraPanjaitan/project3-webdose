@@ -96,3 +96,9 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - Decided by Sabian: sources for this project don't have to be peer reviewed. We write down the type of each source instead.
 - List of 28 hand-picked sources in `research/R8_LIST.md` (9 hardware, 8 physics, 11 AI). Not read yet, waiting for Sabian to cut or add.
 - Mistake caught: one link Claude gave from memory (Attix 1979 on kerma) pointed to a different paper. It was left out.
+
+**Big reading round, 23 to 25 December**
+- Reason: Sabian's Claude limit can be reset once, before 25 December 15:00, so tokens used before then cost nothing extra. As much research as possible gets read before that.
+- Order, decided by Sabian: closeness 3 first, then R3, R4, B6 and R2, because the first version of the engine depends on them. R7 last.
+- Reading is done by Claude Sonnet agents with the same instructions as before (`prisma/fulltext/instructions.md`). Every quote and number is checked by script.
+- `get_open.py` downloads the open papers. It checks the title of every file, because `2-S31.pdf` turned out to be a different paper. What it couldn't get is in `open_downloads.csv`.

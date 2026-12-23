@@ -21,10 +21,15 @@ NAME = {'171': 'ARCHER-NM 2022', '1871': 'Gamma noise 2020', '1874': 'RECORDS 20
  '1511': 'Wrong Physics 2026', '1629': 'Certificate porting 2026', '1669': 'Kaizen 2026', '1694': 'Verified Numerics 2026', '1717': 'Factory simulation 2026', '582': 'SafeRace 2025', '747': 'MC Mutants 2023',
  '1746': 'DeepSMCP 2025', '1753': 'Multichannel denoiser 2022', '64': 'Dual-path denoiser 2025', '1109': 'CUDA au Coq 2019',
  'S1424': 'Voxel size and noise 2020', 'S1234': 'AI review of 100 repos 2026', 'S78': 'One digest note 2026 (unreviewed)', 'S48': 'Bitwise protocol 2026 (not a paper)', 'S335': 'KCert 2026', 'S70': 'Tensor Core bits 2026',
- 'S46': 'Cross-GPU inference 2026', 'S41': 'bfloat16 note 2026 (unreviewed)', 'S33': 'Integer inference 2026', 'S1': 'Reproducible meshes 2024', 'S3': 'Float order 2024', 'S350': 'NVIDIA vs AMD 2024'}
+ 'S46': 'Cross-GPU inference 2026', 'S41': 'bfloat16 note 2026 (unreviewed)', 'S33': 'Integer inference 2026', 'S1': 'Reproducible meshes 2024', 'S3': 'Float order 2024', 'S350': 'NVIDIA vs AMD 2024',
+ '317': 'Acuros CTD 2018', 'S382': 'TG-218 2018', 'S836': 'Brain PET/MRI scatter 2019', 'S856': 'gPET abstract 2019', 'S71': 'Nexus 2026', 'S1052': 'Kuiper 2026', 'S1118': 'atoms 2026', '1448': 'Drug model code 2026', '1456': 'Psychometric simulations 2026'}
 F = rd('prisma/findings_full_text.csv')
 for i, x in enumerate(F, 1): x['id'] = f'F{i:03d}'; x['doc'] = HOME[x['question']]
-assert set(NAME) == {x['n'] for x in F}, set(NAME) ^ {x['n'] for x in F}
+assert set(NAME) <= {x['n'] for x in F}, set(NAME) - {x['n'] for x in F}
+for x in F:   # papers without a hand-made short name get the start of their title
+    if x['n'] not in NAME:
+        w = html.unescape(re.sub(r'<[^>]+>', '', x['title'])).replace('[', '(').replace(']', ')').split(); k = 5; NAME[x['n']] = ' '.join(w[:k]).rstrip(',:;.-') + ' ' + x['year']
+        while list(NAME.values()).count(NAME[x['n']]) > 1 and k < len(w): k += 1; NAME[x['n']] = ' '.join(w[:k]).rstrip(',:;.-') + ' ' + x['year']
 readt = {nt(x['title']) for x in F}; readn = {x['n'] for x in F}
 oa2 = {x['n']: x['oa'] for x in rd('prisma/round2/records_new.csv')}
 R = [dict(x, r='1') for x in rd('prisma/evidence_table.csv')] + [dict(x, r='2') for x in rd('prisma/round2/evidence_round2.csv')]

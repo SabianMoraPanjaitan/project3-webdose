@@ -1,0 +1,10 @@
+id,result,source,words,note
+1-213,failed,,,www.epj-conferences.org 403
+1-160,failed,,,only 0 words
+1-208,failed,,,www.redjournal.org 403; only 0 words
+1-237,failed,,,only 0 words
+1-223,failed,,,only 0 words
+1-209,failed,,,only 0 words
+1-245,failed,,,no file listed
+1-207,failed,,,www.ebi.ac.uk 500; not a PDF: pmc.ncbi.nlm.nih.gov; iris.uniroma1.it <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate 
+1-224,ok,xml epmc,4906,

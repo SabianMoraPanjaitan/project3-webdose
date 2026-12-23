@@ -25,15 +25,15 @@ One document per question. Read these instead of old chats.
 | Document | Kept | Need a full read | Read | Open, not read | Sabian has to download | Saved, not read | No access | Findings |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | [R1](R1.md) | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 1 |
-| [R2](R2.md) | 147 | 73 | 5 | 42 | 20 | 4 | 2 | 34 |
-| [R3](R3.md) | 285 | 87 | 4 | 62 | 18 | 3 | 0 | 93 |
-| [R4](R4.md) | 211 | 57 | 4 | 51 | 2 | 0 | 0 | 36 |
-| [R5](R5.md) | 161 | 65 | 9 | 50 | 4 | 2 | 0 | 44 |
-| [R6](R6.md) | 168 | 54 | 11 | 38 | 3 | 2 | 0 | 137 |
+| [R2](R2.md) | 147 | 73 | 7 | 42 | 20 | 2 | 2 | 42 |
+| [R3](R3.md) | 285 | 87 | 6 | 62 | 18 | 1 | 0 | 118 |
+| [R4](R4.md) | 211 | 57 | 4 | 51 | 2 | 0 | 0 | 41 |
+| [R5](R5.md) | 161 | 65 | 11 | 50 | 4 | 0 | 0 | 58 |
+| [R6](R6.md) | 168 | 54 | 13 | 38 | 3 | 0 | 0 | 158 |
 | [R7](R7.md) | 167 | 47 | 3 | 36 | 7 | 1 | 0 | 21 |
-| [B3](B3.md) | 19 | 7 | 2 | 4 | 0 | 0 | 1 | 16 |
-| [B6](B6.md) | 113 | 73 | 9 | 56 | 7 | 1 | 0 | 60 |
-| **Total** | **1,275** | **464** | **48** | **339** | **61** | **13** | **3** | **442** |
+| [B3](B3.md) | 19 | 7 | 2 | 4 | 0 | 0 | 1 | 17 |
+| [B6](B6.md) | 113 | 73 | 10 | 56 | 7 | 0 | 0 | 66 |
+| **Total** | **1,275** | **464** | **57** | **339** | **61** | **4** | **3** | **522** |
 <!-- END -->
 
 "Need a full read" = closeness 2 or 3. One background paper and three papers we already knew are read too, so 52 in total. The list per paper: [reading_list.csv](reading_list.csv).
