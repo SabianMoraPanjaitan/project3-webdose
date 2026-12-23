@@ -2,7 +2,7 @@
 
 **Project 3, research** · [All documents](README.md)
 
-64 close papers that a script can't get. "Open in browser" ones are free, so no VPN needed: just click the link. The others probably need the VPN. Made by `build_docs.py`, don't edit by hand. Most important first.
+63 close papers that a script can't get. "Open in browser" ones are free, so no VPN needed: just click the link. The others probably need the VPN. Made by `build_docs.py`, don't edit by hand. Most important first.
 
 Save each PDF in `papers/` with the ID as name, for example `2-S31.pdf`. If you can't get one, just say which ID.
 
@@ -13,7 +13,6 @@ Save each PDF in `papers/` with the ID as name, for example `2-S31.pdf`. If you 
 | 1-158 | R2 | 2 | VPN | [A new GPU-based Monte Carlo code for helium ion therapy](https://doi.org/10.1007/s00066-024-02357-w) | 2025 |
 | 1-1863 | R2 | 2 | VPN | [Absorbed and effective dose estimates in HR-pQCT of the distal radius and tibia: virtual dosimetry with a GPU-accelerated Monte Carlo code.](https://doi.org/10.1088/1361-6560/adc9f6) | 2025 |
 | 1-1865 | R2 | 2 | VPN | [Dosimetric evaluation of off-axis fields and angular transmission for the 1.5 T MR-linac.](https://doi.org/10.1088/1361-6560/ac95f3) | 2022 |
-| 1-215 | R2 | 2 | VPN | [Optimizing Statistical Uncertainty for Efficient and Accurate GPU-Based Monte Carlo Dose Calculation](https://doi.org/10.1016/j.ijrobp.2026.06.1682) | 2026 |
 | 1-23 | R2 | 2 | VPN | [A GPU‐accelerated Monte Carlo dose engine for external beam radiotherapy](https://doi.org/10.1002/mp.17899) | 2025 |
 | 1-25 | R2 | 2 | VPN | [A GPU‐accelerated Monte Carlo dose computation engine for small animal radiotherapy](https://doi.org/10.1002/mp.16409) | 2023 |
 | 1-26 | R2 | 2 | VPN | [Fast Monte-Carlo Photon Transport Employing GPU-Based Parallel Computation](https://doi.org/10.1109/trpms.2020.2972202) | 2020 |

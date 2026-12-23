@@ -19,7 +19,7 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-158,R2,2,locked,closed,2025,A new GPU-based Monte Carlo code for helium ion therapy,10.1007/s00066-024-02357-w,article
 1-1863,R2,2,locked,,2025,Absorbed and effective dose estimates in HR-pQCT of the distal radius and tibia: virtual dosimetry with a GPU-accelerated Monte Carlo code.,10.1088/1361-6560/adc9f6,article
 1-1865,R2,2,locked,,2022,Dosimetric evaluation of off-axis fields and angular transmission for the 1.5 T MR-linac.,10.1088/1361-6560/ac95f3,article
-1-215,R2,2,locked,closed,2026,Optimizing Statistical Uncertainty for Efficient and Accurate GPU-Based Monte Carlo Dose Calculation,10.1016/j.ijrobp.2026.06.1682,conference-abstract
+1-215,R2,2,no access,closed,2026,Optimizing Statistical Uncertainty for Efficient and Accurate GPU-Based Monte Carlo Dose Calculation,10.1016/j.ijrobp.2026.06.1682,conference-abstract
 1-22,R2,2,open,hybrid,2023,GPU-accelerated Monte Carlo simulation of electron and photon interactions for radiotherapy applications,10.1088/1361-6560/aca1f2,article
 1-23,R2,2,locked,closed,2025,A GPU‐accelerated Monte Carlo dose engine for external beam radiotherapy,10.1002/mp.17899,article
 1-24,R2,2,open,gold,2020,A Novel GPU-based Fast Monte Carlo Photon Dose Calculating Method for Accurate Radiotherapy Treatment Planning,10.31661/jbpe.v0i0.716,article
