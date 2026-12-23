@@ -8,31 +8,31 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
 - [x] Geant4 results written down: `B1_RESULTS.md`
-- [x] Both search rounds: 3,318 papers screened, 1,275 kept with key facts, 116 read in full
+- [x] Both search rounds: 3,318 papers screened, 1,275 kept with key facts, 283 read (16 of them partly, see the log)
 
 **Fixed order (Sabian, 23 Dec 2026): research final -> methodology final -> build.** No engine code before steps 1 and 2 are done and Sabian said OK to both.
 
 **1. Research final** (status per question: `research/README.md`)
 - [x] One document per question, with method, numbers, results, limits and what's missing
-- [ ] Every close paper looked up in full: read, left out with a reason, or written down as "couldn't get it" (112 of 464 done)
+- [ ] Every close paper looked up in full: read, left out with a reason, or written down as "couldn't get it" (279 of 464 done)
   - [ ] The 24 most important ones first (21 read, 1 gone from SSRN (2-S31), 2 no access with stand-ins)
   - [ ] The others, read by AI. In this order (23 Dec 2026, evening):
 
-| Question | Read | Waiting to be read | Not downloaded | Finished |
-|---|---:|---:|---:|---|
-| R3 | 43 of 87 | 4 | 39 | no |
-| R4 | 20 of 57 | 16 | 21 | no |
-| B6 | 10 of 73 | 42 | 21 | no |
-| R2 | 9 of 73 | 23 | 39 | no |
-| B3 | 2 of 7 | 2 | 2 | no |
-| R5 | 11 of 65 | 33 | 21 | no |
-| R6 | 13 of 54 | 24 | 17 | no |
-| R7 | 3 of 47 | 23 | 21 | no |
-| R1 | 1 of 1 | 0 | 0 | yes |
+| Question | Read | Open, but download failed | Locked | Can't get or duplicate |
+|---|---:|---:|---:|---:|
+| R3 | 47 of 87 | 21 | 18 | 1 |
+| R4 | 36 of 57 | 19 | 2 | 0 |
+| B6 | 52 of 73 | 15 | 6 | 0 |
+| R2 | 32 of 73 | 19 | 20 | 2 |
+| B3 | 4 of 7 | 2 | 0 | 1 |
+| R5 | 44 of 65 | 17 | 4 | 0 |
+| R6 | 37 of 54 | 14 | 3 | 0 |
+| R7 | 26 of 47 | 14 | 7 | 0 |
+| R1 | 1 of 1 | 0 | 0 | 0 |
 
 - [ ] R8, the basics: 28 sources listed, none read, Sabian still has to say if the list is final
 - [ ] Answers updated after those reads
-- [ ] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
+- [x] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
 - [x] PRISMA diagram (redraw after the last reads)
 - [ ] Sabian read all documents and says OK
 
