@@ -118,7 +118,8 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 4. After every round: new conclusions go into `research/KEY_POINTS.md`.
 5. When a question is fully read: update its answer. First R3, R4, B6 and R2.
 6. R8 (`research/R8_LIST.md`, 28 sources) isn't read yet, and Sabian hasn't said if the list is final.
-7. After that: `METHODOLOGY.md`, approved by Sabian, and only then the engine.
+7. When the sweep ends: add the top 10 or so key points from the first 52 papers to `research/KEY_POINTS.md`, each linked to its finding (Sabian's idea). At least: the 128 MiB buffer limit, the 71.7% float32 tally bug, the Philox known answers, and the 94.2% mass-balance miss. That page then becomes the one master sheet for the methodology.
+8. After that: `METHODOLOGY.md`, approved by Sabian, and only then the engine.
 
 - 120 open papers failed to download. They're in `research/DOWNLOAD_FAILED.md` with the reason.
 - Cost, for planning: about 64 papers took a quarter of one 5-hour limit.
