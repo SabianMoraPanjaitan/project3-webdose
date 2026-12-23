@@ -42,6 +42,10 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 
 **3. Methodology final** (`METHODOLOGY.md`, not written yet, 10 to 15 pages). A paper has 1 or 2 pages of method. This is the full version: exactly what to do, so an AI doesn't have to guess
 - [ ] Every engine step in order: what we build, which paper it comes from, how we check it. If no paper covers a step, say so
+- [ ] **Proof:** every step has a finding with a quote, a formula, or a test of our own behind it. Our own choices are marked as our own choices
+- [ ] **Verified:** a second AI that didn't write it compares every step with its source, and neon reviews it too
+- [ ] **Not made up:** every number and constant has a source. Anything without one is marked "open", never filled in
+- [ ] **Clear:** an agent that knows nothing about the project can say from the text alone what to build and when a step has passed. We test that with a fresh agent before building
 - [ ] Sabian says OK, then it's locked in git like the B1 test
 
 **4. Build** our engine, following that methodology

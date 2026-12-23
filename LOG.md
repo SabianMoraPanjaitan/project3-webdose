@@ -184,3 +184,4 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - Proposal, not decided: every step in the methodology gets the same form: what to build, exact values, why (finding), how we check it, what's not allowed, and "if something isn't covered, stop and ask".
 - **Decision by Sabian, replaces the order from earlier tonight:** the methodology for the agents comes first, the paper version after it.
 - Sabian probably has no time to read this week, and will read everything after the project. Proposal, not decided: until then he gets short decision lists instead of full documents.
+- **What matters most, by Sabian:** the methodology is verified, has proof, nothing is made up, and we know what to do. Claude turned that into four conditions in `CHECKLIST.md`, step 3.
