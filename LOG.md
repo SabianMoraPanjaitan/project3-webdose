@@ -180,3 +180,5 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 6. Claude commits, Sabian pushes.
 
 - **Decision by Sabian, late evening:** new order: research final, paper, all conclusions one last time, `METHODOLOGY.md` (10 to 15 pages, a complete instruction so the AI doesn't make things up while building), build. The paper goes in its own folder `paper/` and is written for people.
+- **Priority by Sabian, late evening:** documents for AI agents first, so progress stays clear, and above all the best possible `METHODOLOGY.md`. New start page for every agent: `AGENTS.md`.
+- Proposal, not decided: every step in the methodology gets the same form: what to build, exact values, why (finding), how we check it, what's not allowed, and "if something isn't covered, stop and ask".

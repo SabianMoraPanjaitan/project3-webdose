@@ -3,7 +3,7 @@ Only files on the list below go. Lines about private plans are left out. Stops i
 import glob, os, re, shutil, sys
 H = os.path.dirname(os.path.abspath(__file__)); os.chdir(H); sys.stdout.reconfigure(encoding='utf-8')
 REPO = sys.argv[1]; assert os.path.isdir(os.path.join(REPO, '.git')), REPO
-LIST = ['LOG.md', 'CHECKLIST.md', 'AI_MISTAKES.md', 'B1_TEST.md', 'B1_RESULTS.md', 'publish.py', 'research/*.md', 'research/*.py', 'research/*.csv', 'research/figures/*', 'research/graph/*.py', 'research/graph/*.md', 'research/scoping/*.md',
+LIST = ['AGENTS.md', 'LOG.md', 'CHECKLIST.md', 'AI_MISTAKES.md', 'B1_TEST.md', 'B1_RESULTS.md', 'publish.py', 'research/*.md', 'research/*.py', 'research/*.csv', 'research/figures/*', 'research/graph/*.py', 'research/graph/*.md', 'research/scoping/*.md',
         'research/prisma/screening_rules.md', 'research/prisma/search_words.md', 'research/prisma/*.py', 'research/prisma/search_log.csv', 'research/prisma/evidence_table.csv', 'research/prisma/findings_full_text.csv',
         'research/prisma/fulltext/instructions.md', 'research/prisma/fulltext/check.py', 'research/prisma/round2/*.py', 'research/prisma/round2/search_log.csv', 'research/prisma/round2/evidence_round2.csv']
 SKIP = re.compile(r'CERN deadline|openlab|21 Jan|Project 1 (still )?comes first', re.I)                                      # these lines are left out of LOG and CHECKLIST
