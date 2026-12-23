@@ -16,6 +16,7 @@ One document per question. Read these instead of old chats.
 | [R6](R6.md) AI mistakes, and B5 | AI code runs but often has wrong physics. Comparing every value with a reference caught the most. AI reviewers help, but need a run to confirm | Medium |
 | [R7](R7.md) Machine learning, and B7 | Three papers read, none compared with a normal filter | **Weak, too few papers read** |
 | [R8](R8_LIST.md) The basics under our engine | List only, nothing read yet | None yet |
+| [Key points](KEY_POINTS.md) | What the newest reads mean for the engine, not yet in the answers above | |
 | [B3](B3.md) Photon-only dose | Depends on electron range against voxel, beam and surface | Medium |
 | [B6](B6.md) Same numbers on every GPU | Same bits on one device, only "within a limit" across devices. Nobody measured it for dose | Medium, but mostly from other fields |
 

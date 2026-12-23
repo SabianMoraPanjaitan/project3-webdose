@@ -109,3 +109,4 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - J07 is in as well.
 - J11 is in as well. Nothing is half finished.
 - **To continue:** `python batch.py J 4 75000 R7` for the next batches. Each batch goes to one Sonnet agent.
+- Sabian asked whether the findings were documented. The findings were, but the conclusions were only in the chat. Now they're in `research/KEY_POINTS.md`. From now on that page gets updated with every reading round.

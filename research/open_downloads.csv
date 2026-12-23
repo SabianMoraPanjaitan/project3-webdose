@@ -150,3 +150,190 @@ id,result,source,words,note
 2-S39,ok,pdf arxiv.org,16265,
 1-115,ok,pdf www.frontiersin.org,8590,
 2-S4,ok,pdf arxiv.org,8215,
+2-S45,ok,pdf arxiv.org,3790,
+2-S6,ok,pdf arxiv.org,2926,
+1-22,failed,,,no file listed
+2-S69,ok,pdf arxiv.org,8661,
+1-31,ok,pdf www.nature.com,12804,
+1-44,ok,pdf iopscience.iop.org,927,
+2-S91,ok,pdf arxiv.org,11566,
+1-55,ok,pdf iopscience.iop.org,2011,
+1-27,ok,pdf arxiv.org,7884,
+1-108,ok,pdf lirias.kuleuven.be,7144,
+1-65,ok,pdf arxiv.org,6773,
+1-123,failed,,,not a PDF: pmc.ncbi.nlm.nih.gov; www.ebi.ac.uk The read operation timed out
+1-975,failed,,,zenodo.org The read operation timed out
+1-809,ok,pdf zen,3254,
+1-38,failed,,,www.epj-n.org 403
+2-S164,failed,,,zenodo: no readable file
+2-S288,ok,pdf arxiv.org,5136,
+2-S2,failed,,,zenodo: no readable file
+2-S219,failed,,,zenodo: no readable file
+1-56,failed,,,"www.physicamedica.com refuses scripts, skipped"
+2-S1251,ok,pdf www.osti.gov,3693,
+1-71,failed,,,no file listed
+2-S460,ok,pdf iopscience.iop.org,8392,
+1-24,ok,xml epmc,3741,
+1-919,ok,pdf zen,14137,
+1-30,failed,,,not a PDF: pmc.ncbi.nlm.nih.gov; www.ebi.ac.uk The read operation timed out
+2-S290,failed,,,no file listed
+2-S845,ok,pdf docta.ucm.es,12709,
+2-S854,ok,pdf link.springer.com,12489,
+2-S860,ok,pdf arxiv.org,7817,
+2-S861,ok,pdf www.mdpi.com,10557,
+2-S377,failed,,,"www.physicamedica.com refuses scripts, skipped"
+1-89,failed,,,teses.usp.br <urlopen error timed out>
+2-S887,ok,pdf www.osti.gov,10662,
+1-956,ok,pdf zen,2779,
+2-S896,ok,pdf www.frontiersin.org,12165,
+1-87,failed,,,www.teses.usp.br <urlopen error timed out>
+1-958,ok,pdf zen,2190,
+1-972,ok,pdf zen,3478,
+2-S459,failed,,,no file listed
+1-68,failed,,,zenodo: no readable file
+1-78,ok,xml epmc,4308,
+2-S807,failed,,,"www.epj-conferences.org refuses scripts, skipped"
+2-S809,failed,,,"www.epj-conferences.org refuses scripts, skipped"
+2-S57,ok,pdf zen,8046,
+2-S859,failed,,,www.techrxiv.org 403
+2-S289,ok,xml epmc,4661,
+2-S351,ok,pdf zen,12515,
+2-S885,failed,,,no file listed
+2-S44,ok,pdf zen,2700,
+2-S74,ok,pdf zen,14890,
+2-S75,ok,pdf zen,3131,
+2-S432,ok,xml epmc,11277,
+2-S90,ok,pdf zen,16528,
+2-S95,ok,pdf zen,3299,
+2-S889,failed,,,"www.sciencedirect.com refuses scripts, skipped"
+2-S1417,ok,pdf zen,30773,
+2-S806,ok,xml epmc,8507,
+2-S917,failed,,,not a PDF: pmc.ncbi.nlm.nih.gov; www.ebi.ac.uk The read operation timed out
+2-S925,ok,xml epmc,5519,
+1-508,ok,pdf arxiv.org,9788,
+1-288,failed,,,no file listed
+1-1188,ok,pdf link.springer.com,10221,
+1-1089,failed,,,no file listed
+1-973,failed,,,no file listed
+1-1053,ok,pdf arxiv.org,13436,
+1-1176,failed,,,no file listed
+1-1057,failed,,,www.sciencedirect.com 403
+1-1258,ok,pdf link.springer.com,6095,
+1-1065,ok,pdf arxiv.org,10867,
+1-1068,ok,pdf arxiv.org,7561,
+1-1152,failed,,,dl.acm.org 403
+1-560,failed,,,dl.acm.org 403
+1-1073,ok,pdf arxiv.org,3151,
+1-714,failed,,,"dl.acm.org refuses scripts, skipped"
+2-S1063,failed,,,"dl.acm.org refuses scripts, skipped"
+1-1115,ok,pdf arxiv.org,17467,
+2-S1069,failed,,,no file listed
+1-1117,ok,pdf arxiv.org,20452,
+2-S1182,ok,pdf link.springer.com,4838,
+2-S602,ok,xml epmc,3397,
+1-1121,ok,pdf arxiv.org,11474,
+1-1125,ok,pdf arxiv.org,10862,
+2-S1351,ok,pdf link.springer.com,10161,
+1-1159,ok,pdf arxiv.org,8870,
+2-S300,failed,,,no file listed
+1-1224,ok,pdf arxiv.org,10576,
+1-518,failed,,,onlinelibrary.wiley.com 403; www.ebi.ac.uk The read operation timed out
+2-S344,failed,,,no file listed
+1-1090,ok,pdf arxiv.org,17471,
+2-S1134,failed,,,"dl.acm.org refuses scripts, skipped"
+2-S1061,ok,pdf arxiv.org,15330,
+2-S1366,failed,,,"dl.acm.org refuses scripts, skipped"
+2-S321,failed,,,no file listed
+2-S1067,ok,pdf arxiv.org,12319,
+1-1399,failed,,,www.sciencedirect.com 403
+1-1440,ok,pdf www.techscience.com,6576,
+2-S1074,ok,pdf arxiv.org,8490,
+1-1462,failed,,,no file listed
+1-1343,failed,,,zenodo: no readable file
+2-S1078,ok,pdf arxiv.org,10569,
+2-S1079,ok,pdf arxiv.org,19579,
+2-S1088,failed,,,zenodo: no readable file
+2-S1086,ok,pdf arxiv.org,32224,
+1-1246,failed,,,title does not match: zenodo
+1-1651,failed,,,no file listed
+2-S1141,ok,pdf arxiv.org,11719,
+1-1705,failed,,,no file listed
+2-S1142,ok,pdf arxiv.org,6409,
+1-1693,ok,pdf www.osti.gov,15267,
+1-359,failed,,,no file listed
+2-S1144,ok,pdf arxiv.org,5126,
+2-S1232,ok,pdf arxiv.org,10729,
+2-S1159,ok,pdf proceedings.neurips.cc,14959,
+2-S1354,ok,pdf arxiv.org,20722,
+2-S1368,ok,pdf arxiv.org,12081,
+2-S1181,failed,,,no file listed
+2-S1369,ok,pdf arxiv.org,15573,
+2-S1216,failed,,,no file listed
+1-1269,failed,,,zenodo: no readable file
+2-S328,ok,pdf arxiv.org,12498,
+2-S1219,failed,,,doi.org 403
+2-S352,ok,pdf arxiv.org,11768,
+2-S123,ok,pdf www.biorxiv.org,78907,
+1-1405,ok,pdf arxiv.org,9794,
+2-S1266,failed,,,"dl.acm.org refuses scripts, skipped"
+1-1465,failed,,,zenodo: no readable file
+1-1427,ok,pdf arxiv.org,9979,
+1-1488,ok,pdf arxiv.org,12361,
+1-114,failed,,,no file listed
+1-1490,ok,pdf arxiv.org,7573,
+1-170,ok,pdf iopscience.iop.org,4943,
+1-1752,failed,,,no file listed
+1-119,ok,pdf eldorado.tu-dortmund.de,7446,
+1-1619,ok,pdf arxiv.org,9678,
+1-1110,ok,pdf zenodo.org,16397,
+1-1760,failed,,,www.physicamedica.com 403
+1-1646,failed,,,zenodo: no readable file
+1-1638,ok,pdf arxiv.org,9700,
+1-1770,ok,pdf www.nature.com,11548,
+1-1784,ok,pdf www.frontiersin.org,12604,
+1-1783,ok,pdf research.dial.uclouvain.be,6423,
+2-S1089,ok,pdf arxiv.org,16811,
+2-S49,ok,pdf zen,2270,
+2-S1157,ok,pdf arxiv.org,26015,
+2-S1162,ok,pdf arxiv.org,21188,
+1-1303,ok,pdf zenodo.org,2043,
+2-S1163,ok,pdf arxiv.org,23429,
+1-196,ok,pdf iopscience.iop.org,5349,
+2-S25,failed,,,zenodo: no readable file
+2-S1164,ok,pdf arxiv.org,71995,
+1-1754,failed,,,not a PDF: iopscience.iop.org; www.ebi.ac.uk The read operation timed out
+1-39,ok,pdf iopscience.iop.org,11577,
+1-1497,ok,pdf zen,6322,
+1-1809,failed,,,www.physicamedica.com 403
+2-S1215,ok,pdf arxiv.org,7568,
+1-1696,ok,pdf zen,9525,
+1-91,failed,,,no file listed
+1-75,ok,pdf www.mdpi.com,9151,
+1-47,ok,pdf iopscience.iop.org,9644,
+1-1815,failed,,,www.sciencedirect.com 403
+2-S1229,ok,pdf arxiv.org,18525,
+1-1824,failed,,,onlinelibrary.wiley.com 403
+2-S716,ok,pdf iopscience.iop.org,11533,
+1-183,failed,,,no file listed
+2-S1235,ok,pdf arxiv.org,22610,
+1-46,failed,,,no file listed
+2-S1236,ok,pdf arxiv.org,13624,
+2-S792,failed,,,www.physicamedica.com 403
+1-1735,failed,,,only 754 words
+2-S1309,ok,pdf arxiv.org,14683,
+2-S1416,ok,pdf theses.hal.science,40677,
+2-S1315,ok,pdf arxiv.org,9311,
+2-S924,failed,,,no file listed
+2-S60,ok,pdf arxiv.org,10423,
+2-S946,failed,,,no file listed
+1-1769,ok,pdf arxiv.org,7612,
+1-424,failed,,,title does not match: zenodo
+1-1805,ok,pdf arxiv.org,10491,
+1-72,ok,pdf zen,23917,
+1-1808,ok,pdf arxiv.org,6237,
+1-1811,ok,pdf arxiv.org,9375,
+1-195,ok,pdf arxiv.org,22668,
+1-236,ok,pdf arxiv.org,4515,
+1-434,ok,pdf arxiv.org,3822,
+1-93,ok,pdf arxiv.org,2723,
+2-S1380,ok,pdf arxiv.org,6852,
