@@ -2,24 +2,13 @@
 
 **Project 3, research** · [All documents](README.md)
 
-75 close papers that a script can't get. "Open in browser" ones are free, so no VPN needed: just click the link. The others probably need the VPN. Made by `build_docs.py`, don't edit by hand. Most important first.
+66 close papers that a script can't get. "Open in browser" ones are free, so no VPN needed: just click the link. The others probably need the VPN. Made by `build_docs.py`, don't edit by hand. Most important first.
 
-Save each PDF in `papers/` with the ID as name, for example `1-81.pdf`. If you can't get one, just say which ID.
+Save each PDF in `papers/` with the ID as name, for example `2-S31.pdf`. If you can't get one, just say which ID.
 
 | ID | For | Closeness | How | Paper | Year |
 |---|---|---:|---|---|---:|
-| 1-81 | R2 | 3 | VPN | [GMMC-IR: a GPU-accelerated fast dose calculation algorithm for interventional radiology](https://doi.org/10.1088/1361-6498/ae7b44) | 2026 |
-| 2-S836 | R2 | 3 | VPN | [Scatter Correction Based on GPU-Accelerated Full Monte Carlo Simulation for Brain PET/MRI](https://doi.org/10.1109/tmi.2019.2921872) | 2019 |
-| 2-S856 | R2 | 3 | VPN | [Development of a GPU-Based Mont Carlo Simulation Tool for PET](https://doi.org/10.1109/nss/mic42101.2019.9059689) | 2019 |
-| 1-317 | R3 | 3 | open in browser | [A fast, linear Boltzmann transport equation solver for computed tomography dose calculation (Acuros CTD)](https://doi.org/10.1002/mp.13305) | 2018 |
-| 2-S382 | R3 | 3 | open in browser | [Tolerance limits and methodologies for IMRT measurement‐based verification QA: Recommendations of AAPM Task Group No. 218](https://doi.org/10.1002/mp.12810) | 2018 |
-| 2-S1052 | R5 | 3 | open in browser | [Kuiper: Correct and Efficient GPU Programming with Dependent Types and Separation Logic](https://doi.org/10.1145/3808280) | 2026 |
-| 2-S1118 | R5 | 3 | open in browser | [atoms: Machine-Checked Force Fields, Numerical Error Certificates, and PTX-Audited GPU Molecular Dynamics](https://doi.org/10.26434/chemrxiv.15013519/v1) | 2026 |
-| 1-1448 | R6 | 3 | open in browser | [Silent numerical failures in large language model–generated pharmacokinetic simulation code: a benchmark against target-controlled infusion validation criteria using the Marsh propofol model](https://doi.org/10.64898/2026.04.27.26351582) | 2026 |
-| 1-1456 | R6 | 3 | open in browser | [Evaluating Large Language Models for Psychometric Simulation Studies in R: Integrating Best Practices in Simulation and Prompt Design](https://doi.org/10.31234/osf.io/9tfej_v1) | 2026 |
-| 1-490 | B3 | 3 | VPN | [Evaluation of the KERMA approximation method in Monte Carlo dose calculations for BNCT involving a realistic 3D patient phantom](https://doi.org/10.1093/rpd/ncag111) | 2026 |
 | 2-S31 | B6 | 3 | open in browser | [Bit-Identical Machine Learning Across CPUs and GPUs, Including Training Gradients for Transformer Layers Reproducible-by-Construction f32 Transcendentals Through the Backward Pass on Twenty-Six GPU Models from Two Vendors](https://doi.org/10.2139/ssrn.7688764) | 2026 |
-| 2-S71 | B6 | 3 | open in browser | [Nexus: A Next-Generation GPU Molecular Dynamics Engine for Deterministic Precision and High-Performance Simulations](https://doi.org/10.26434/chemrxiv.15005058/v1) | 2026 |
 | 1-1005 | R2 | 2 | VPN | [GPU-Based Monte Carlo Neutron Transport on Unstructured Meshes in the PRAGMA Code](https://doi.org/10.1080/00295639.2026.2763963) | 2026 |
 | 1-158 | R2 | 2 | VPN | [A new GPU-based Monte Carlo code for helium ion therapy](https://doi.org/10.1007/s00066-024-02357-w) | 2025 |
 | 1-1863 | R2 | 2 | VPN | [Absorbed and effective dose estimates in HR-pQCT of the distal radius and tibia: virtual dosimetry with a GPU-accelerated Monte Carlo code.](https://doi.org/10.1088/1361-6560/adc9f6) | 2025 |
@@ -31,6 +20,8 @@ Save each PDF in `papers/` with the ID as name, for example `1-81.pdf`. If you c
 | 1-28 | R2 | 2 | VPN | [Development of a GPU-superposition Monte Carlo code for fast dose calculation in magnetic fields](https://doi.org/10.1088/1361-6560/ac7194) | 2022 |
 | 1-29 | R2 | 2 | VPN | [A GPU-accelerated Monte Carlo code, RT2 for coupled transport of photon, electron/positron, and neutron](https://doi.org/10.1088/1361-6560/ad694f) | 2024 |
 | 1-311 | R2 | 2 | VPN | [pGPUMCD: an efficient GPU-based Monte Carlo code for accurate proton dose calculations](https://doi.org/10.1088/1361-6560/ab0db5) | 2019 |
+| 1-313 | R2 | 2 | VPN | [GPU-accelerated Monte Carlo method for dose calculation of mesh-type computational phantoms](https://doi.org/10.1007/s41365-025-01838-6) | 2025 |
+| 1-320 | R2 | 2 | VPN | [Optimized GPU-accelerated Monte Carlo program for real-time dose estimation directly using mesh-type computational phantoms](https://doi.org/10.1007/s41365-026-02061-7) | 2026 |
 | 1-35 | R2 | 2 | VPN | [GPU accelerated internal dose Monte Carlo simulation in 18F-FDG PET imaging](https://doi.org/10.1093/rpd/ncaf038) | 2025 |
 | 1-36 | R2 | 2 | VPN | [Extension and validation of a GPU‐Monte Carlo dose engine gDPM for 1.5 T MR‐LINAC online independent dose verification](https://doi.org/10.1002/mp.15165) | 2021 |
 | 1-37 | R2 | 2 | VPN | [Development and clinical application of a GPU‐based Monte Carlo dose verification module and software for 1.5 T MR‐LINAC](https://doi.org/10.1002/mp.16337) | 2023 |

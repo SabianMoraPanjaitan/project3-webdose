@@ -78,3 +78,10 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - AI reads all 462 close papers in full (48 done). Sabian doesn't read them himself. The paper has to say that the full reading was done by AI, with quotes checked by script.
 - After that comes the methodology, as detailed and documented as possible (`METHODOLOGY.md`). Sabian approves it before anything gets built.
 - First step: Sabian downloads the 12 most important papers that scripts couldn't get. The other 63 in `research/DOWNLOAD_LIST.md` are still needed too.
+
+**Downloads and stand-ins**
+- Sabian saved 10 of the 12 PDFs. The title page of each was checked: 9 are right. `2-S31.pdf` is another paper with a similar title (Bit-Identical Medical Deep Learning), so it doesn't count.
+- No access: GMMC-IR (1-81) and KERMA for BNCT (1-490). Sci-Hub isn't used. Stand-ins were searched in OpenAlex, only at ScienceDirect and Springer for the KERMA one.
+- GMMC-IR: 1-320 is the main stand-in (GPU, event-based, checked against Geant4), 1-313 the earlier paper by the same first author. Both were graded 1 from the title only. Their abstracts are on Springer's page, so both are now 2. That makes 464 close papers instead of 462.
+- KERMA for BNCT: only a partial stand-in, 1-40 (irtGPUMCD, already on the list). We found no other paper with the same question about skin. Two kerma papers are already read in full (2019, 2020).
+- Open gap for ScienceDirect: when photon-only dose is good enough at 511 keV to 1 MeV, by voxel size and depth (B3). First to get there: 1-40, then 1-501 (only its title is known).

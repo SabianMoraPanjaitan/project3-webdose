@@ -1,16 +1,16 @@
 id,document,closeness,status,open_access,year,title,doi,type
-1-81,R2,3,locked,closed,2026,GMMC-IR: a GPU-accelerated fast dose calculation algorithm for interventional radiology,10.1088/1361-6498/ae7b44,article
-2-S836,R2,3,locked,closed,2019,Scatter Correction Based on GPU-Accelerated Full Monte Carlo Simulation for Brain PET/MRI,10.1109/tmi.2019.2921872,article
-2-S856,R2,3,locked,closed,2019,Development of a GPU-Based Mont Carlo Simulation Tool for PET,10.1109/nss/mic42101.2019.9059689,conference-paper
-1-317,R3,3,open in browser,green,2018,"A fast, linear Boltzmann transport equation solver for computed tomography dose calculation (Acuros CTD)",10.1002/mp.13305,article
-2-S382,R3,3,open in browser,bronze,2018,Tolerance limits and methodologies for IMRT measurement‐based verification QA: Recommendations of AAPM Task Group No. 218,10.1002/mp.12810,review
-2-S1052,R5,3,open in browser,diamond,2026,Kuiper: Correct and Efficient GPU Programming with Dependent Types and Separation Logic,10.1145/3808280,article
-2-S1118,R5,3,open in browser,green,2026,"atoms: Machine-Checked Force Fields, Numerical Error Certificates, and PTX-Audited GPU Molecular Dynamics",10.26434/chemrxiv.15013519/v1,preprint
-1-1448,R6,3,open in browser,green,2026,Silent numerical failures in large language model–generated pharmacokinetic simulation code: a benchmark against target-controlled infusion validation criteria using the Marsh propofol model,10.64898/2026.04.27.26351582,preprint
-1-1456,R6,3,open in browser,green,2026,Evaluating Large Language Models for Psychometric Simulation Studies in R: Integrating Best Practices in Simulation and Prompt Design,10.31234/osf.io/9tfej_v1,preprint
-1-490,B3,3,locked,closed,2026,Evaluation of the KERMA approximation method in Monte Carlo dose calculations for BNCT involving a realistic 3D patient phantom,10.1093/rpd/ncag111,article
+1-81,R2,3,no access,closed,2026,GMMC-IR: a GPU-accelerated fast dose calculation algorithm for interventional radiology,10.1088/1361-6498/ae7b44,article
+2-S836,R2,3,downloaded,closed,2019,Scatter Correction Based on GPU-Accelerated Full Monte Carlo Simulation for Brain PET/MRI,10.1109/tmi.2019.2921872,article
+2-S856,R2,3,downloaded,closed,2019,Development of a GPU-Based Mont Carlo Simulation Tool for PET,10.1109/nss/mic42101.2019.9059689,conference-paper
+1-317,R3,3,downloaded,green,2018,"A fast, linear Boltzmann transport equation solver for computed tomography dose calculation (Acuros CTD)",10.1002/mp.13305,article
+2-S382,R3,3,downloaded,bronze,2018,Tolerance limits and methodologies for IMRT measurement‐based verification QA: Recommendations of AAPM Task Group No. 218,10.1002/mp.12810,review
+2-S1052,R5,3,downloaded,diamond,2026,Kuiper: Correct and Efficient GPU Programming with Dependent Types and Separation Logic,10.1145/3808280,article
+2-S1118,R5,3,downloaded,green,2026,"atoms: Machine-Checked Force Fields, Numerical Error Certificates, and PTX-Audited GPU Molecular Dynamics",10.26434/chemrxiv.15013519/v1,preprint
+1-1448,R6,3,downloaded,green,2026,Silent numerical failures in large language model–generated pharmacokinetic simulation code: a benchmark against target-controlled infusion validation criteria using the Marsh propofol model,10.64898/2026.04.27.26351582,preprint
+1-1456,R6,3,downloaded,green,2026,Evaluating Large Language Models for Psychometric Simulation Studies in R: Integrating Best Practices in Simulation and Prompt Design,10.31234/osf.io/9tfej_v1,preprint
+1-490,B3,3,no access,closed,2026,Evaluation of the KERMA approximation method in Monte Carlo dose calculations for BNCT involving a realistic 3D patient phantom,10.1093/rpd/ncag111,article
 2-S31,B6,3,open in browser,green,2026,"Bit-Identical Machine Learning Across CPUs and GPUs, Including Training Gradients for Transformer Layers Reproducible-by-Construction f32 Transcendentals Through the Backward Pass on Twenty-Six GPU Models from Two Vendors",10.2139/ssrn.7688764,preprint
-2-S71,B6,3,open in browser,green,2026,Nexus: A Next-Generation GPU Molecular Dynamics Engine for Deterministic Precision and High-Performance Simulations,10.26434/chemrxiv.15005058/v1,preprint
+2-S71,B6,3,downloaded,green,2026,Nexus: A Next-Generation GPU Molecular Dynamics Engine for Deterministic Precision and High-Performance Simulations,10.26434/chemrxiv.15005058/v1,preprint
 1-1005,R2,2,locked,closed,2026,GPU-Based Monte Carlo Neutron Transport on Unstructured Meshes in the PRAGMA Code,10.1080/00295639.2026.2763963,article
 1-1010,R2,2,open,green,2026,GRAMS: A GPU accelerated continuous-energy Monte Carlo neutron transport code for thermal and fast reactor analysis,10.2139/ssrn.7094480,preprint
 1-108,R2,2,open,hybrid,2021,Validation of organ dose calculations with PyMCGPU-IR in realistic interventional set-ups,10.1016/j.ejmp.2021.12.004,article
@@ -31,6 +31,8 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-30,R2,2,open,green,2022,MOQUI: an open-source GPU-based Monte Carlo code for proton dose calculation with efficient data structure,10.1088/1361-6560/ac8716,article
 1-31,R2,2,open,gold,2020,A general-purpose Monte Carlo particle transport code based on inverse transform sampling for radiotherapy dose calculation,10.1038/s41598-020-66844-7,article
 1-311,R2,2,locked,closed,2019,pGPUMCD: an efficient GPU-based Monte Carlo code for accurate proton dose calculations,10.1088/1361-6560/ab0db5,article
+1-313,R2,2,locked,closed,2025,GPU-accelerated Monte Carlo method for dose calculation of mesh-type computational phantoms,10.1007/s41365-025-01838-6,article
+1-320,R2,2,locked,closed,2026,Optimized GPU-accelerated Monte Carlo program for real-time dose estimation directly using mesh-type computational phantoms,10.1007/s41365-026-02061-7,article
 1-35,R2,2,locked,closed,2025,GPU accelerated internal dose Monte Carlo simulation in 18F-FDG PET imaging,10.1093/rpd/ncaf038,article
 1-36,R2,2,locked,closed,2021,Extension and validation of a GPU‐Monte Carlo dose engine gDPM for 1.5 T MR‐LINAC online independent dose verification,10.1002/mp.15165,article
 1-37,R2,2,locked,closed,2023,Development and clinical application of a GPU‐based Monte Carlo dose verification module and software for 1.5 T MR‐LINAC,10.1002/mp.16337,article

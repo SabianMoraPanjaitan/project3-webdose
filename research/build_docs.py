@@ -89,10 +89,10 @@ def close(d):
     return '\n'.join(o)
 
 def total(_):
-    o = ['| Document | Kept | Need a full read | Read | Open, not read | Sabian has to download | Findings |', '|---|---:|---:|---:|---:|---:|---:|']; T = [0] * 6
+    o = ['| Document | Kept | Need a full read | Read | Open, not read | Sabian has to download | Saved, not read | No access | Findings |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|']; T = [0] * 8
     for d in DOCS:
         C = [x for x in R if x['q'] == d and x['close']]; c = collections.Counter(x['status'] for x in C)
-        v = [sum(x['q'] == d for x in R), len(C), c['read'], c['open'], c['locked'] + c['open in browser'], sum(x['doc'] == d for x in F)]; T = [a + b for a, b in zip(T, v)]
+        v = [sum(x['q'] == d for x in R), len(C), c['read'], c['open'], c['locked'] + c['open in browser'], c['downloaded'], c['no access'], sum(x['doc'] == d for x in F)]; T = [a + b for a, b in zip(T, v)]
         o.append(f'| [{d}]({d}.md) | ' + ' | '.join(map(str, v)) + ' |')
     return '\n'.join(o + ['| **Total** | ' + ' | '.join(f'**{v:,}**' for v in T) + ' |'])
 
