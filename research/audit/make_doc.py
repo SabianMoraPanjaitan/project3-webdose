@@ -1,0 +1,27 @@
+"""python audit/make_doc.py : writes AUDIT.md from audit/AUDIT.csv."""
+import csv, os, re, collections
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+A = list(csv.DictReader(open('audit/AUDIT.csv', encoding='utf-8-sig'))); B = {x['id']: x for x in A}; c = collections.Counter(x['verdict'] for x in A)
+F = list(csv.DictReader(open('prisma/findings_full_text.csv', encoding='utf-8-sig')))
+HOME = {'B1': 'R3', 'B2': 'R2', 'B4': 'R4', 'B5': 'R6', 'B7': 'R7'}; cell = lambda t: re.sub(r'\s+', ' ', t).replace('|', '/').strip()
+def link(k): q = F[int(k[1:]) - 1]['question']; return f"[{k}]({HOME.get(q, q)}.md#{k.lower()})"
+use = collections.defaultdict(list)
+for d in 'KEY_POINTS R1 R2 R3 R4 R5 R6 R7 B3 B6'.split():
+    s = re.sub(r'<!-- AUTO.*?<!-- END -->', '', open(d + '.md', encoding='utf-8').read(), flags=re.S)
+    for k in dict.fromkeys(re.findall(r'#(f\d{3,4})\)', s)):
+        k = k.upper()
+        if k in B: use[d].append(k)
+bad = lambda k: B[k]['verdict'] != 'right'
+o = ['# Audit: are the findings themselves right?', '', '**Project 3, research** · [All documents](README.md) · [Rules](audit/RULES.md) · [Every result, with old and new text](audit/AUDIT.csv)', '**Date:** 24 Dec 2026', '',
+ 'Before this, a script checked that every quote exists, and a second AI compared our answers with our findings. Nobody had compared the findings with the **papers** a second time. So 16 AI agents that hadn\'t written them did that, for every finding our answers or key points use.', '',
+ '| Result | Findings | Meaning |', '|---|---:|---|']
+M = {'right': 'nothing to change', 'condition missing': 'true, but only under a condition we left out', 'too strong': 'says more than the paper', "use doesn't follow": 'the finding is right, but what we wanted to do with it doesn\'t follow', 'wrong': 'a number, unit or fact is wrong'}
+o += [f'| {k} | {c[k]} | {v} |' for k, v in M.items()] + [f'| **Total** | **{len(A)}** | |', '',
+ 'The corrected text is in the findings table, and the old text is kept in `audit/AUDIT.csv`. In a few cases the correction has a number the auditor calculated and that isn\'t in the paper. Those keep the old text, with the problem written next to it.', '',
+ '**Limits:** the auditors are AI too. Claude checked only a few of the corrections by hand. Findings that no answer uses weren\'t audited. **The answers and the key points below still have to be updated.**', '',
+ '## A mistake our script can\'t see', '', 'Some PDF texts lose small raised digits and special signs. So 10^7 became "107" (F1884, F1896, F1901) and a microvolt became a volt (F159). The quote and the number then really are in the text, so the script says it\'s fine. Rule from now on: a number that looks odd gets checked in the PDF itself.', '',
+ '## How much of each document is touched', '', '| Document | Findings it uses | Not right as written |', '|---|---:|---:|']
+o += [f'| [{d}]({d}.md) | {len(use[d])} | {sum(map(bad, use[d]))} |' for d in use] + ['', '## Key points to correct', '', 'In the order of [KEY_POINTS.md](KEY_POINTS.md).', '', '| Finding | Verdict | Problem |', '|---|---|---|']
+o += [f"| {link(k)} | {B[k]['verdict']} | {cell(B[k]['problem'])} |" for k in use['KEY_POINTS'] if bad(k)] + ['', '## Everything that was wrong', '', '| Finding | Problem |', '|---|---|']
+o += [f"| {link(x['id'])} | {cell(x['problem'])} |" for x in A if x['verdict'] == 'wrong']
+open('AUDIT.md', 'w', encoding='utf-8', newline='\n').write('\n'.join(o) + '\n'); print({d: (len(use[d]), sum(map(bad, use[d]))) for d in use})

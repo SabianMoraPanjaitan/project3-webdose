@@ -81,7 +81,7 @@ def findings(d):
             if x['question'] != q or x['doc'] != d: continue
             t = 'cudacoq' if x['n'] == '1109' else x['n']; p = f"[{NAME[x['n']]}]({link(x['doi'])})" if x['doi'] else NAME[x['n']]
             assert os.path.exists(f'prisma/fulltext/text/{t}.txt'), t
-            o.append(f"| <a id=\"{x['id'].lower()}\"></a>{x['id']} | {cell(x['finding'])} | {p}, {cell(x['where'])} ([text](prisma/fulltext/text/{t}.txt)) | {cell(x['use_for_us'])} |")
+            o.append(f"| <a id=\"{x['id'].lower()}\"></a>{x['id']} | {cell(x['finding'])} | {p}, {cell(x['where'])} ([text](prisma/fulltext/text/{t}.txt)) | {cell(x['use_for_us'])}{(' **Audit, ' + cell(x['audit']) + '**') if x.get('audit') and not x['audit'].startswith('checked') else ''} |")
         o.append('')
     return '\n'.join(o).strip()
 
