@@ -1,7 +1,7 @@
 #!/bin/bash
 # The 10 final Geant4 runs of B1, one after the other. Uses all 12 threads.
 #   bash geant4-reference/run_b1.sh
-set -euo pipefail
+set -eo pipefail   # no -u: the Geant4 startup file uses unset variables
 cd "$(dirname "$0")/.."
 source ~/geant4/env.sh > /dev/null
 set -x
