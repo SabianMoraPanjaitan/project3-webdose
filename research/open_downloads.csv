@@ -137,3 +137,16 @@ id,result,source,words,note
 1-700,ok,pdf zen,4317,
 2-S355,ok,pdf arxiv.org,14130,
 2-S293,failed,,,"www.sciencedirect.com refuses scripts, skipped; real.mtak.hu <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate "
+2-S312,failed,,,"dl.acm.org refuses scripts, skipped"
+2-S356,ok,pdf arxiv.org,14702,
+2-S359,ok,pdf arxiv.org,8090,
+2-S89,ok,pdf egusphere.copernicus.org,25778,
+2-S5,failed,,,no file listed
+2-S56,failed,,,no file listed
+2-S38,ok,pdf arxiv.org,29879,
+2-S9,failed,,,"dl.acm.org refuses scripts, skipped"
+1-1010,failed,,,no file listed
+2-S98,ok,pdf proceedings.neurips.cc,14312,
+2-S39,ok,pdf arxiv.org,16265,
+1-115,ok,pdf www.frontiersin.org,8590,
+2-S4,ok,pdf arxiv.org,8215,

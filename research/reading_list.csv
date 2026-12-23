@@ -113,14 +113,10 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-594,R4,2,open,gold,2026,QoE-Aware Dispatch Sizing and Work Allocation for WebGPU Compute,10.1109/access.2026.3764109,article
 1-615,R4,2,open,green,2026,Mamba WebGPU: First Browser-Native Selective State Space Model Inference Engine,10.5281/zenodo.20464724,software
 1-616,R4,2,open,hybrid,2025,From WebGL to WebGPU: A Reality Check of Browser-Based GPU Acceleration,10.1145/3730567.3764504,conference-paper
-1-631,R4,2,open,green,2026,"Llamas on the Web: Memory-Efficient, Performance-Portable, and Multi-Precision LLM Inference with WebGPU",10.48550/arxiv.2605.20706,preprint
 1-638,R4,2,open,green,2026,"SOLIDIFY WebGPU Results for NIST PFHub Benchmark 1a (2D Periodic Spinodal Decomposition, t = 1000)",10.5281/zenodo.24516518,dataset
-1-642,R4,2,open,green,2026,FluxCell: A Single-Dispatch MUSCL-Hancock Solver for Shallow Flow and Scalar Transport in WebGPU,10.31223/x56z5t,preprint
-1-650,R4,2,open,green,2026,Single-Kernel Fusion for Sequential Fitness Evaluation via WebGPU Compute Shaders,10.5281/zenodo.19331833,preprint
 1-662,R4,2,open,green,2026,Raw checkpoint data: 3D dendrite tip selection with a single-precision WebGPU phase-field solver,10.5281/zenodo.24617044,dataset
 1-667,R4,2,open,green,2026,webgpu-q: Browser-native quantum chemistry and a browser-tab swarm that scales Hartree–Fock to C₆₀,10.5281/zenodo.20494382,software
 1-670,R4,2,open,green,2026,Output Agreement Before Speed: A Cross-Device Study of WASM and WebGPU for Browser-Based Computer Vision,10.5281/zenodo.21825202,dataset
-1-673,R4,2,open,green,2026,"Induction heads in a browser tab: a hand-written WebGPU trainer, and what the repeat rule and weight tying do to onset",10.5281/zenodo.23899099,preprint
 1-676,R4,2,open,green,2026,How accurate is real-time interactive CFD in web browsers? A WebGPU RANS benchmark against Ansys Fluent for urban digital twins,10.2139/ssrn.7804402,preprint
 1-685,R4,2,open,green,2026,"WebGPU Compute Shaders and Single/Double Mixed-Precision Iterative Refinement: Convergence Boundaries, Equilibration, and Emulated Precision in Circuit Simulation",10.5281/zenodo.23789923,article
 1-687,R4,2,open,green,2026,"A Browser-Native WebGPU Transient Circuit Solver with FP32 Krylov Solves and FP64 Residual Refinement: Progress Report, Reproducible Comparisons with ngspice and SciPy, and Measured Convergence and Performance on an NVIDIA Tesla T4",10.5281/zenodo.24433565,preprint
@@ -131,9 +127,7 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-7,R4,2,open,hybrid,2026,A browser based three dimensional simulator for comet dust tail modeling,10.1016/j.ascom.2026.101200,article
 1-700,R4,2,open,green,2026,"No Ramp, but an Undamped Alternating Mode: Measured Long-Horizon FP32 Error of WebGPU Trapezoidal Transient Simulation of a Buck-Converter Output Filter and Power-Delivery Network, With and Without FP64-Residual Refinement, Checked Against ngspice",10.5281/zenodo.24354789,preprint
 1-722,R4,2,open,green,2026,WebComfy Mobile: Zero-Leak Ephemeral-Worker Orchestration and Self-Healing Numerical Guards for In-Browser Mobile Diffusion DAGs,10.5281/zenodo.24689120,software
-1-726,R4,2,open,green,2024,WebLLM: A High-Performance In-Browser LLM Inference Engine,10.48550/arxiv.2412.15803,preprint
 1-731,R4,2,locked,closed,2026,An Interactive Nearshore Wave Simulator for Rapid Design Prototyping and Natural Hazard Education,10.1061/jwped5.wweng-2370,article
-1-736,R4,2,open,hybrid,2026,ParaWeb: Parallel Programming Patterns for Web Development,10.1007/s10766-026-00836-4,article
 1-767,R4,2,open,green,2026,neuropulse: a real-time 1:1 visualization of a full-scale LLM forward pass in the browser,10.5281/zenodo.20505470,software
 1-782,R4,2,open,green,2026,linen,10.5281/zenodo.24126111,software
 1-805,R4,2,open,hybrid,2025,Decoupled Fallback: A Portable Single-Pass GPU Scan,10.1145/3694906.3743326,conference-paper
@@ -141,8 +135,6 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-820,R4,2,open,green,2026,"Tunnel-Taught: a wind tunnel as the judge of AI designers, and what the designers found in the judge",10.5281/zenodo.24893080,software
 1-828,R4,2,open,green,2026,"Orbit Hunter 0.4.0, with PeriCont: continuation of relative periodic orbits of the planar equal-mass three-body problem through close two-body approaches",10.5281/zenodo.23453311,software
 1-834,R4,2,open,green,2026,Kinmere: a GPU artificial-life evolution sim with exact integer energy and bit-for-bit replays,10.5281/zenodo.25490665,software
-1-841,R4,2,open,green,2026,Brutus: A semi-exhaustive program for indexing powder diffraction patterns by using consumer grade GPU,10.13140/rg.2.2.18182.84806,preprint
-1-854,R4,2,open,green,2020,Interactive Visualization of Terascale Data in the Browser: Fact or Fiction?,10.1109/ldav51489.2020.00010,conference-paper
 1-866,R4,2,open,green,2026,Condensate: an interactive simulator of two-dimensional quantum fluids,10.48550/arxiv.2611.04060,preprint
 1-880,R4,2,open,green,2026,WebSfM: photogrammetry in a browser tab,10.48550/arxiv.2612.31255,preprint
 1-919,R4,2,open,green,2026,webgguf: browser-native GGUF inference with VRAM-budgeted expert paging for MoE,10.5281/zenodo.22112594,preprint
@@ -459,7 +451,15 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-611,R4,2,read,green,2026,Single-Kernel Fusion for Autoregressive Transformer Decoding via WebGPU Compute Shaders,10.5281/zenodo.19344276,preprint
 1-613,R4,2,read,green,2026,GPU-Resident Speculative Decoding for In-Browser LLM Inference with WebGPU,10.48550/arxiv.2610.39761,preprint
 1-630,R4,2,read,green,2026,Mutation Testing and Fuzzing at Scale: Growing the WebGPU Conformance Test Suite,10.48550/arxiv.2612.14035,preprint
+1-631,R4,2,read,green,2026,"Llamas on the Web: Memory-Efficient, Performance-Portable, and Multi-Precision LLM Inference with WebGPU",10.48550/arxiv.2605.20706,preprint
+1-642,R4,2,read,green,2026,FluxCell: A Single-Dispatch MUSCL-Hancock Solver for Shallow Flow and Scalar Transport in WebGPU,10.31223/x56z5t,preprint
+1-650,R4,2,read,green,2026,Single-Kernel Fusion for Sequential Fitness Evaluation via WebGPU Compute Shaders,10.5281/zenodo.19331833,preprint
 1-656,R4,2,read,green,2026,"Dispatch Overhead, Not Kernel Quality: The Performance Bottleneck in Single-Stream WebGPU LLM Inference",10.48550/arxiv.2608.08730,preprint
+1-673,R4,2,read,green,2026,"Induction heads in a browser tab: a hand-written WebGPU trainer, and what the repeat rule and weight tying do to onset",10.5281/zenodo.23899099,preprint
+1-726,R4,2,read,green,2024,WebLLM: A High-Performance In-Browser LLM Inference Engine,10.48550/arxiv.2412.15803,preprint
+1-736,R4,2,read,hybrid,2026,ParaWeb: Parallel Programming Patterns for Web Development,10.1007/s10766-026-00836-4,article
+1-841,R4,2,read,green,2026,Brutus: A semi-exhaustive program for indexing powder diffraction patterns by using consumer grade GPU,10.13140/rg.2.2.18182.84806,preprint
+1-854,R4,2,read,green,2020,Interactive Visualization of Terascale Data in the Browser: Fact or Fiction?,10.1109/ldav51489.2020.00010,conference-paper
 1-1109,R5,2,read,closed,2019,CUDA au Coq: A Framework for Machine-validating GPU Assembly Programs,10.23919/date.2019.8715160,conference-paper
 1-582,R5,2,read,diamond,2025,SafeRace: Assessing and Addressing WebGPU Memory Safety in the Presence of Data Races,10.1145/3763075,article
 1-64,R7,2,read,closed,2025,Statistical uncertainty-aware dual-path dilated convolution fusion framework for Monte Carlo dose denoising: Enhancing accuracy and efficiency in radiotherapy planning,10.1016/j.ejmp.2025.105700,article

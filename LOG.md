@@ -107,4 +107,5 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - 1-208 is the same report as 1-1874 (RECORDS), so it's out as a duplicate.
 - Batches J04, J05, J06, J08 and J09 are in too. J07 and J11 were still being read when the 5-hour limit was almost used up (23 Dec, about 19:06).
 - J07 is in as well.
-- **To continue:** `python merge.py J11` if its answer file exists and passes, otherwise read it again. Then `python batch.py J 4 75000 R7` for the next batches. Each batch goes to one Sonnet agent.
+- J11 is in as well. Nothing is half finished.
+- **To continue:** `python batch.py J 4 75000 R7` for the next batches. Each batch goes to one Sonnet agent.
