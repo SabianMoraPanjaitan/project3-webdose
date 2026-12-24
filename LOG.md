@@ -312,3 +312,12 @@ The other corrected rows of the key points went in too. Those only make our clai
 - **B3:** Geant4's option4 also changes the photon models, so B3 may only take its electron settings.
 - **RADIANT** (GitHub, October 2026) does run a Monte Carlo in the browser. Its README says photons keep all their energy when they scatter. So never say "first radiation Monte Carlo in a browser".
 - **Open for Sabian:** what the 0.5% between devices (B6) applies to. Proposal: the total and each 1 cm slice.
+
+**What would an AI have to guess? 24 December, evening**
+- One agent planned the engine from our documents alone, one planned the tests. They found 34 and 47 gaps (`research/audit/gaps_engine.csv`, `gaps_tests.csv`). Claude merged them into `research/BUILD_RULES_DRAFT.md`, one answer per gap. A third agent attacked that page and found 28 problems (`check_BUILD_RULES.csv`), all fixed. **All proposals, nothing is decided.**
+- **Most important result: B1 passes wrong engines.** Simulated by an agent and repeated by Claude (`research/audit/gaps_check.py`): photoelectric 50% too high changes the total dose by only about 0.4 to 0.5%, but the photoelectric hits by 20%. One random number used for path and type of hit: dose -0.5%, photoelectric hits -21%. Ten copies of the same run pass too. So the checks before B1 decide as much as B1 itself.
+- **Noise limit of 0.07%:** a perfect engine shows more than that in some slice in about 75% of tests. Proposal: it was for planning. Only the "Pass" line decides. Sabian has to say yes before the first run.
+- **Quiet tries:** an engine that is really 1% off in the last slice passes one try in 40, but about half the time with 30 tries. Proposal: every comparison with Geant4's slice dose counts as an attempt and is logged.
+- **Exact energy check:** deposit = counts of the old energy minus counts of the new one. Then the sum has to match to the last count.
+- **Rotation formula:** read in its source (Duff and others, 2017). It is the same, line by line.
+- In our own simulation one of three runs gave 4.2955 Compton hits instead of 4.3004. Two more with other random numbers gave 4.3005 and 4.3007, so it was noise.
