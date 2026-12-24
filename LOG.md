@@ -300,3 +300,7 @@ The other corrected rows of the key points went in too. Those only make our clai
 - Vacuum treated as water in the first millimetre would lower every slice by 0.96%.
 - Nothing is changed in the documents yet, Sabian decides first.
 - Sabian is learning linear algebra for machine learning now, and wants a list of what to learn for this project once the research is done. It is on the checklist.
+- **Sabian said yes to all 15 picks.** They are in `KEY_POINTS.md` and `R8.md` now, marked "agy point N". Old and new text: `research/audit/changes_agy.csv`. The photon table script and the photons without a hit (from the ten new papers) went into the key points too, not marked as decided.
+
+**Last pass over all conclusions, started 24 December, late afternoon**
+- One agent per document checks every sentence of the answers against its findings, looks for contradictions with the other documents, and for findings we forgot. Two more agents act as builders: they only get our documents, and list everything they would have to guess.
