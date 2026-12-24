@@ -88,7 +88,7 @@ Written 24 Dec 2026. Nobody checked their own work: every step was done by anoth
 | 4. Second check | the changed sentences in all documents with the papers | 290 lines, 62 fixes. In R8 34 rows, 3 fixes | `audit/changes_*.csv`, `audit/check_*.csv` |
 | 5. Two outside reviews | the key points by neon and by agy, another AI tool. Claude checked every point against the sources before using it | neon: 10 points, all used. agy: 15 points, 12 right, 1 half right, 2 mostly or partly there already | [LOG.md](../LOG.md), [changes_agy.csv](audit/changes_agy.csv) |
 | 6. Last pass | every conclusion with its findings, and all documents with each other | 130 problems, 127 fixes, 3 were double | `audit/last_*.csv` |
-| 7. What would an AI have to guess? | one agent planned the engine and one the tests, only from our documents | 81 gaps, one answer to each | [build rules, draft](BUILD_RULES_DRAFT.md), `audit/gaps_*.csv` |
+| 7. What would an AI have to guess? | one agent planned the engine and one the tests, only from our documents | 81 gaps, one answer to each | [build rules](BUILD_RULES.md), `audit/gaps_*.csv` |
 | 8. Attack on the draft | the draft rules with the locked test, the decisions, both standards and own calculations | 28 problems, all fixed. Nobody has checked the draft again after that | [check_BUILD_RULES.csv](audit/check_BUILD_RULES.csv) |
 | 9. Own calculations | the claims that matter most, repeated by Claude in small simulations. They fit our Geant4 results | see the scripts | [agy_check.py](audit/agy_check.py), [gaps_check.py](audit/gaps_check.py) |
 

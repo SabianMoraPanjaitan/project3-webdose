@@ -1,6 +1,16 @@
-# Build rules, draft
+# Build rules
 
-**Project 3, research** · [All documents](README.md) · Written 24 Dec 2026 · **Status: proposals. Nothing here is decided until Sabian says yes.** It becomes a part of `METHODOLOGY.md`.
+**Project 3, research** · [All documents](README.md) · Written 24 Dec 2026 · **Status: decided by Sabian on 24 Dec 2026**, as seven points (below). It becomes a part of `METHODOLOGY.md`. If a check finds a mistake in a rule, it gets fixed, and the change goes in the log.
+
+| # | Decided |
+|---|---|
+| 1 | "At most 0.07% noise" in the locked test was the target for planning the photon number. Only the line that starts with "Pass" decides |
+| 2 | The tests in section 3 have to pass before B1, above all the hit counts |
+| 3 | A hidden case: Sabian picks the energy and beam and runs Geant4 himself |
+| 4 | Tests and limits are locked, only Sabian changes them. Every comparison with Geant4's slice doses counts as an attempt |
+| 5 | ±0.5% between devices means the total and all 30 slices, with the same seeds on both devices |
+| 6 | After a failed attempt, Geant4 runs again too, with the new seeds |
+| 7 | All the other rules on this page |
 
 Two agents got only our documents. One had to plan the engine, the other the tests. They listed everything they would have to guess: 34 gaps (E01 to E34, [list](audit/gaps_engine.csv)) and 47 gaps (T01 to T47, [list](audit/gaps_tests.csv)). This page gives one answer to each. Where the two disagreed, Claude picked one and says so. The most important numbers were recalculated by Claude with [gaps_check.py](audit/gaps_check.py) and [agy_check.py](audit/agy_check.py). The other limits come from the agents' own simulations. A third agent then attacked this page and found 28 problems, all fixed ([list](audit/check_BUILD_RULES.csv)). Nobody has checked the page again after that.
 
@@ -77,7 +87,7 @@ General: every statistical test has a false alarm chance of 1 in a million, a fi
 
 | Point | Rule | From |
 |---|---|---|
-| Noise of 0.07% | it was the target for planning the number of photons. The locked text says 'at most 0.07%', so Sabian has to say yes to this reading in writing before the first run. A perfect engine shows more than that in some slice in about 75% of tests. Report it, look for a cause above 0.12%, but only the line that starts with "Pass" decides | T05, E07 |
+| Noise of 0.07% | it was the target for planning the number of photons. The locked text says 'at most 0.07%', and Sabian said yes to this reading on 24 Dec 2026, before the first run of our engine. A perfect engine shows more than that in some slice in about 75% of tests. Report it, look for a cause above 0.12%, but only the line that starts with "Pass" decides | T05, E07 |
 | Script | the script for the B1 statistics is written, tested on made-up data and locked before the first final run. Equal data must pass. A last slice that is 1.2% off, 29 slices, 9 runs, an empty file or a NaN must fail | T07, E23 |
 | Our 10 runs | all different, the planned seeds, all counters right. Our variance divided by Geant4's, summed over the slices, between 0.5 and 2 | T06, E29 |
 | What counts as an attempt | every comparison of our slice dose with Geant4's. The runner writes it down. While building, only the tests in section 3 are allowed. The energy that leaves (hit counts) also shows the total dose, so the runner writes down every run of that test too, and after a fail the cause must be written down before the next one. Reason: an engine that is really 1% off in the last slice passes one try in 40, but about half the time if somebody may try 30 times | T10 |

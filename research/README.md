@@ -18,7 +18,7 @@ One document per question. Read these instead of old chats.
 | [R8](R8.md) The basics under our engine | Section 2 has the rules for our shader and browser code | 19 of 29 sources read, plus the standards. All 408 findings checked |
 | [Audit](AUDIT.md) Are the findings themselves right? | Done for the 904 findings we use or just added | 654 right, 250 corrected or marked. The answers are updated and checked again |
 | [Key points](KEY_POINTS.md) | The master sheet: the most important points from all papers, for the methodology | |
-| [Build rules, draft](BUILD_RULES_DRAFT.md) | One answer to each of the 81 things an AI would have to guess while building and testing. Proposals, not decided | |
+| [Build rules](BUILD_RULES.md) | One answer to each of the 81 things an AI would have to guess while building and testing. Decided on 24 Dec | |
 | [B3](B3.md) Photon-only dose | Depends on electron range against voxel, beam and border. No paper we read tests our exact case. The first centimetre is the weak spot | Medium, few papers |
 | [B6](B6.md) Same numbers on every GPU | Same bits on one device, within a limit between devices. Equal bits across brands were measured for special AI programs, not for dose or WebGPU | Good, but mostly from other fields |
 

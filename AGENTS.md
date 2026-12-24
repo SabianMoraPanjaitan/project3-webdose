@@ -16,7 +16,7 @@ Read those two first. Don't trust a summary in a chat more than these files.
 | You need | Read |
 |---|---|
 | The most important points for the engine | [research/KEY_POINTS.md](research/KEY_POINTS.md) |
-| Exact rules for building and testing, **still a draft, not decided** | [research/BUILD_RULES_DRAFT.md](research/BUILD_RULES_DRAFT.md) |
+| Exact rules for building and testing, decided on 24 Dec 2026. **No building before `METHODOLOGY.md` is approved** | [research/BUILD_RULES.md](research/BUILD_RULES.md) |
 | How all of this was checked | section 8 of [research/METHOD.md](research/METHOD.md) |
 | The answer to one question | sections 6 and 7 of `research/R1.md` to `R7.md`, `B3.md`, `B6.md`. Overview: [research/README.md](research/README.md) |
 | One finding with its quote | search for its number, like `F1395`, in `research/prisma/findings_full_text.csv` |
