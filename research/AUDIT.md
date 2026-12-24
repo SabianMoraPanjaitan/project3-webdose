@@ -16,7 +16,7 @@ Before this, a script checked that every quote exists, and a second AI compared 
 
 The corrected text is in the findings table, and the old text is kept in `audit/AUDIT.csv`. In a few cases the correction has a number the auditor calculated and that isn't in the paper. Those keep the old text, with the problem written next to it.
 
-**Limits:** the auditors are AI too. Claude checked only a few of the corrections by hand. Findings that no answer uses weren't audited. The answers are updated since 24 Dec, see the next part. The key points wait for Sabian's OK.
+**Limits:** the auditors are AI too. Claude checked only a few of the corrections by hand. Findings that no answer uses weren't audited. The answers are updated since 24 Dec, see the next part. The key points too, with Sabian's OK.
 
 ## The second check: are the updated documents right?
 
@@ -24,7 +24,7 @@ One AI updated each document with the audit, and another AI compared every chang
 
 | Document | Lines checked | Needed a fix |
 |---|---:|---:|
-| Key points (draft) | 36 | 12 |
+| [Key points](KEY_POINTS.md) | 36 | 12 |
 | [R1](R1.md) | 2 | 1 |
 | [R2](R2.md) | 37 | 8 |
 | [R3](R3.md) | 35 | 5 |
@@ -60,7 +60,7 @@ Some PDF texts lose small raised digits and special signs. So 10^7 became "107" 
 
 | Document | Findings it uses | Not right as written |
 |---|---:|---:|
-| [KEY_POINTS](KEY_POINTS.md) | 86 | 32 |
+| [KEY_POINTS](KEY_POINTS.md) | 90 | 33 |
 | [R1](R1.md) | 4 | 1 |
 | [R2](R2.md) | 92 | 33 |
 | [R3](R3.md) | 110 | 29 |
@@ -71,7 +71,7 @@ Some PDF texts lose small raised digits and special signs. So 10^7 became "107" 
 | [B3](B3.md) | 43 | 13 |
 | [B6](B6.md) | 108 | 44 |
 
-## Key points to correct
+## Key points that were corrected
 
 In the order of [KEY_POINTS.md](KEY_POINTS.md).
 
@@ -97,6 +97,7 @@ In the order of [KEY_POINTS.md](KEY_POINTS.md).
 | [F1810](R6.md#f1810) | too strong | The paper doesn't say the expected values were taken from the wrong simulator. It says saved values matched expected values within tolerance, on behaviour made by a wrong simulator, and that the diagnostic didn't target the actual defect. |
 | [F1790](R6.md#f1790) | condition missing | The code did print an error message each time before returning zeros, so it was not fully silent. It also could not start at first (a mechanism file that does not exist); the behaviour was seen only after the authors fixed that by hand. |
 | [F1797](R6.md#f1797) | condition missing | One build only. Builder and Critic were the same LLM in different roles, and no wrongly blocked proposals are reported. The authors warn that a wrong specification would be enforced faithfully. One of the 6 was a scope error, not a constant. Nothing tests whether running would have missed them. |
+| [F1527](R4.md#f1527) | condition missing | The uniqueness proof also uses SC-per-location (an increment can't read its own or a later write) and value agreement, holds only without mixed-size races, and assumes both threads completed. 'Only atomicity and a single order' is one ingredient short. |
 | [F1369](R2.md#f1369) | use doesn't follow | Batch is part of the key, so a different batch split changes the random numbers. Equal sequences also do not give equal dose if floats are summed in another order. The paper reports no test of either. |
 | [F1108](B6.md#f1108) | condition missing | The comparison is two kernels (CUTLASS and Triton) on one RTX 4090, and 188 of 196 is the 1.7B model. No second GPU was tested, and the authors say nothing carries over between GPU generations. The float step is after the exact sum there, but before it in our counter, so 'between devices' is our own extension. |
 | [F1046](B6.md#f1046) | condition missing | Current-version evidence is one GPU model (H100, two software backends) and one x86 CPU, on very few short prompts. Order-free sums are not the only reason: it also needs one shared constants file with lookup tables, bounds against overflow, and 64-bit integers, which WGSL lacks. |

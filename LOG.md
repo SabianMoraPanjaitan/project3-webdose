@@ -252,3 +252,17 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - **B1:** no paper we read shows ±1% per slice at 511 keV or as deep as 30 cm. The limit stays locked.
 - **Rule dropped:** hiding from a builder why its work was rejected. A builder gets a clear reason.
 - **Reading:** all papers of the closest kind are read, except three without access. The 12 most useful of the rest are in `research/DOWNLOAD_FIRST.md` for Sabian. 1-89 (a Brazilian thesis on photons in water) was tried twice again, but the server doesn't answer.
+
+**Decision, 24 December, midday (Sabian): yes to all ten of neon's points, with Claude's picks**
+1. Slanted beam test stays, as a test of our geometry and not of the physics.
+2. The GPU's own sine and cosine, angle from -pi to pi, then normalize. Plus a histogram of the angles.
+3. Start-up test of each GPU's math, with the limits from the WGSL standard.
+4. The photon leak belongs to B3 and v0.2, not B1. An empty layer has to get exactly zero dose. A whole-number voxel index only if we step from wall to wall.
+5. No `log` table of our own. Tables only for the physics data, with a checksum.
+6. The "same bits" test is repeated after a browser restart too.
+7. Read results only after `mapAsync` is done, and stop the whole run if the GPU is lost.
+8. Wording: bugs in the scheduling broke repeatability, not the whole-number sums.
+9. Small Lean proof: only the arithmetic of the counter, with the behaviour of atomics written down as assumptions.
+10. B7: the papers compared with different noise. We give every method the same total time.
+
+The other corrected rows of the key points went in too. Those only make our claims more careful. The old version is in `research/old/` on the laptop.

@@ -10,7 +10,7 @@ One document per question. Read these instead of old chats.
 |---|---|---|
 | [R1](R1.md) Browser Monte Carlo | One browser WebGPU code (electrons, DNA scale). We found none for photon dose in voxels checked against Geant4 | Fairly sure, search again before publishing |
 | [R2](R2.md) Fast GPU engines, and B2 | The GPU itself, simpler physics and less noisy scoring. Several of the biggest speed-ups compare with one CPU thread or with other noise | Good, but no result for our case |
-| [R3](R3.md) Checking a dose engine, and B1 | Many papers set no limit in advance. We found an equivalence test with a preset limit for light, not for dose. Gamma can hide large errors No paper we read shows ±1% per slice at 511 keV | Good |
+| [R3](R3.md) Checking a dose engine, and B1 | Many papers set no limit in advance. We found an equivalence test with a preset limit for light, not for dose. Gamma can hide large differences. No paper we read shows ±1% per slice at 511 keV | Good |
 | [R4](R4.md) WebGPU limits, and B4 | No atomics for decimals, a small default buffer, a time limit per job and loose math functions. A 64-bit whole-number counter solves the adding, not the rest | Good on the problem, untested on our GPU |
 | [R5](R5.md) Proofs | Narrow properties have been proven, but the projects we read still trust something. We found no proof of a counter like ours | Good |
 | [R6](R6.md) AI mistakes, and B5 | AI code often runs and is still wrong. No single check is enough, so B5 measures each one | Good, but mostly not from dose code |
