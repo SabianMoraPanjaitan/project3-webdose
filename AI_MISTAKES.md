@@ -45,3 +45,4 @@ Every real mistake AI makes in this project goes here. The code ones become our 
 | 24 Dec 2026 | Claude | Draft rule for the cutoff didn't say that the leftover energy becomes 0. With a 100 keV cutoff, 5.35% of the energy would go missing | The agent that attacked the draft | yes |
 | 24 Dec 2026 | Claude | Draft rule to skip photon numbers at the end of the run only. If a job isn't a multiple of 64, photons run twice | The agent that attacked the draft | yes |
 | 24 Dec 2026 | Claude | Wrote results in the log, but left old numbers in the status pages, and never wrote down in the method page how things were checked | Sabian asked if the documentation was done | no |
+| 24 Dec 2026 | Claude and the checking agent | Two fixes that were each right clashed: one sets the energy to 0 at the cutoff, the other counts energy 0 as an error. A right engine would have failed | A new agent that built a small engine from the page alone | yes |

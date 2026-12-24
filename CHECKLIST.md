@@ -41,7 +41,10 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] All conclusions one last time: 127 fixes (24 Dec)
 - [x] Two agents list everything an AI would have to guess, 81 gaps, merged and checked (24 Dec)
 - [x] Sabian said yes to all seven points of `research/BUILD_RULES.md` (24 Dec)
-- [ ] One more check of the build rules, because the last 28 fixes were not checked again
+- [x] Build rules checked again: 21 problems, 20 fixed (24 Dec)
+- [ ] Sabian: do the hidden case and the bug runs in B5 count as attempts?
+- [x] The 16 half-read papers read to the end, 57 new findings (24 Dec)
+- [ ] Check those 57 findings and 6 corrections of old ones, then merge them
 - [ ] When the research is done: a short list for Sabian of what to learn for this project, in order, tied to the parts of the engine (he is learning linear algebra now)
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers
 - [x] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
