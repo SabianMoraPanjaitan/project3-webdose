@@ -289,3 +289,13 @@ The other corrected rows of the key points went in too. Those only make our clai
 - Worst ones: "2,700 times faster" was for electrons of 0.01 MeV, photons near our energy gain about 155 times over one CPU thread (F2118). The "4%" Compton difference at 10 MeV is a slip in the paper's own text, its figure shows 0.43% (F2066). The depth where a table error is almost invisible moves deeper with a wider beam, so P9's numbers can't be copied to our 10 x 10 cm beam (G399, G400).
 - Eight points added to section 7 of R2, R3 and B3, all proposals. They are in `research/audit/changes_*.csv`. No second AI has read these eight lines yet, the last pass over all conclusions will.
 - Review by another model: Sabian can send agy a prompt for `KEY_POINTS.md` and section 2 of `R8.md`. All agents here are Claude, so they can share the same blind spots.
+
+**Review by another model (agy), 24 December, afternoon**
+- Sabian sent the key points and section 2 of R8 to agy. It came back with 12 points and 3 gaps. Claude checked all 15 against the standards, our files and a small simulation (`research/audit/agy_check.py`, 6 million photons, not the engine and not a B1 result): 12 right, 1 half right, 2 mostly or partly already there.
+- **Direction of a photon that flies exactly along z:** every photon starts that way, and the usual rotation formula then divides by zero. Nobody here had written that down, and our 30 degree test can't see it.
+- **Scale of the dose counter:** no file had one. Pick: 2^22 counts per keV. From 2 keV up nothing is rounded, and a run fills 0.16% of the counter.
+- **Duplicate photons:** the photon count can't see them. Pick: also add up all photon numbers.
+- **`sqrt` limit:** ours was too strict. The standard allows up to 6.5 ULP near 1.
+- **Low energies:** 92% of the photoelectric hits are below 100 keV, also with a 511 keV beam. But 5% more photoelectric changes the dose by at most about 0.06% in the seven slices we looked at.
+- Vacuum treated as water in the first millimetre would lower every slice by 0.96%.
+- Nothing is changed in the documents yet, Sabian decides first.

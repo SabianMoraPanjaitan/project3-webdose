@@ -36,7 +36,8 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] All 394 findings of R8 compared with their sources, R8 updated (24 Dec)
 - [x] A second AI checked the updated text of R8, 3 fixes (24 Dec)
 - [x] Ten papers from Sabian read and checked, eight points added to R2, R3 and B3 (24 Dec)
-- [ ] Review of the key points and R8 by another model (agy, sent by Sabian)
+- [x] Review of the key points and R8 by another model (agy), all 15 points checked (24 Dec)
+- [ ] Sabian decides on the 15 points, then they go into the documents
 - [ ] All conclusions one last time
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers
 - [x] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
