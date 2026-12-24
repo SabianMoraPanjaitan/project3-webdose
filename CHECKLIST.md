@@ -34,7 +34,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Audit: all 783 findings we use compared with the papers (`research/AUDIT.md`)
 - [x] Answers updated after the audit (R1 to R7, B3, B6), checked by a second AI, 62 fixes done (24 Dec)
 - [x] All 394 findings of R8 compared with their sources, R8 updated (24 Dec)
-- [ ] A second AI checks the updated text of R8
+- [x] A second AI checked the updated text of R8, 3 fixes (24 Dec)
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers
 - [x] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
 - [x] Neon's ten points checked against the sources (24 Dec)

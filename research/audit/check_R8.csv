@@ -1,0 +1,35 @@
+finding,verdict,problem,fix_old,fix_new,place
+status,ok,,,,"counted in AUDIT_R8.csv: 321, 37, 26, 6, 3, 1 = 394"
+section 1,ok,,,,"no source needed, explains the mark"
+G260,ok,,,,W1 lines 8471-8500 and 10883-10911
+G093,ok,,,,"P5 lines 217, 222, 472, 501"
+"G074, G075",ok,,,,"P7 line 368 and Tables 1-4, ratios recalculated: 7.2, 4.6, 6.1, 4.2, 5.2, 5.4, 2.43, 2.41"
+G077,ok,,,,P7 line 196
+"G059, G060",ok,,,,"H8 line 284, Table 1 recalculated for one ray per thread: 1.28 to 1.54; Appendix A line 349"
+G330,ok,,,,"W1 lines 11238-11247, table row x+y, 15.7.5. Our formula recalculated for all 2^23 values: exact"
+G342,ok,,,,W1 cos and sin rows of 15.7.4.1
+G339,ok,,,,W1 log row of 15.7.4.1; line 2419 (0 becomes f32 by itself); recounted 4 values of 2^23
+"G050, G334, G335",ok,,,,"H5 lines 682, 846, 909; W1 lines 11192-11198 and 5190-5237"
+G355,fix,"The first of the two ways isn't safe alone. A position just inside the far side of the box can still get an index one too high. Example in 32-bit: box from -15 to 15, 300 voxels of 0.1, position 14.999999 gives index 300, but the last one is 299. The standard also allows a division to be off by 2.5 ULP. As one flat number that index is still inside the buffer, so the dose lands silently in the next row.","Test the position against the box first, while it is still a decimal. Or use `i32(floor(x))` and reject every index outside the grid |","Use `i32(floor(x))` for each axis, and reject every index below 0 or too high for that axis, before the three become one number. Testing the decimal position against the box isn't enough: just inside the far side, rounding can still give an index one too high, and the dose would land in the next row |","W1 15.7.6 lines 11587-11598, division row of 15.7.4.1; recalculated in 32-bit"
+G107,ok,,,,"P5 line 104, footnote 4"
+"G284, G286",ok,,,,"W1 lines 826-834; endless loops lines 6903, 7067, 7082"
+G286,ok,,,,W1 lines 3436-3475
+G312,ok,,,,"W2 lines 714-735, 1118-1137, 11258-11275, mapAsync steps 2725-2830"
+"G306, G318",fix,"Small. The left column is right. But error scopes only catch errors of calls made after pushErrorScope, and one scope catches only one kind. A scope opened after createBuffer answers null, which looks like no error.","After `createBuffer`, check for validation errors and out-of-memory errors |","Before `createBuffer`, open one error scope for validation errors and one for out-of-memory errors, and read both after it |","W2 lines 2466-2476, 2585-2623, 2799-2803; pushErrorScope and popErrorScope lines 11233-11275"
+G309,ok,,,,W2 lines 10455-10482
+G322,ok,,,,W2 lines 7017-7024 and 10455-10482
+G303,ok,,,,W2 lines 8740-8756
+G317,fix,"The right column is fine, but the left one sounds as if only that job stops. The standard says the device may become lost, and then every buffer on it is unusable, also the dose of all earlier jobs. A page that simply goes on with the next job would be wrong.","The browser may stop a long job, without saying after how long [G317](#g317) |","The browser may stop a long job, without saying after how long. The whole GPU device can then be lost, with the dose of all earlier jobs that wasn't read back yet [G317](#g317) |",W2 lines 432-438 and 11428-11430; lose the device lines 1118-1131; valid to use with lines 706-711
+G233,ok,,,,A10 lines 96-100
+G236,ok,,,,A10 lines 168-169
+G193,ok,,,,"A6 line 86, Figure 3"
+G242,ok,,,,"A11 line 205, Appendix A line 460"
+G251,ok,,,,"A11 lines 286, 296, 309, 411"
+"G190, G189",ok,,,,"A6 Tables 1 and 2, line 366"
+G198,ok,,,,"A7 lines 121, 354-362"
+G201,ok,,,,"A7 lines 116, 247, 277-289"
+G135,ok,,,,A2 lines 61-65
+G150,ok,,,,A3 lines 50-57; A2 line 127
+"G366, G372, G367, G375, G389",ok,,,,"RT lines 124, 144-169, 210, 254, 271; RR line 87; searched RT and RR for counter, atomic, pseudo: nothing"
+G387,ok,,,,RR line 72
+G391,ok,,,,"the file isn't in our text folder, so not checked. The new text says that itself"

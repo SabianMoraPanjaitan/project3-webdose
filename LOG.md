@@ -240,7 +240,7 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 - **Second check:** other agents compared all changes in R1 to R7, B3, B6 and the key points draft with the papers. 290 lines checked, 62 needed a fix (`research/audit/check_*.csv`). Claude read all fixes before they went in.
 - **R8:** six agents compared all 394 findings with their sources: 321 right, 37 miss a condition, 26 don't support the advice, 6 too strong, 3 wrong, 1 not checkable from the text. That last one (G375, no atomics in Rattle's ray tracer) Claude looked up in the source code: a search for "atomic" in that folder finds nothing. The text of R8 is updated, and one more agent is checking it.
 - **New rules for the engine from the check:**
-  1. Test if the photon is inside the box before turning its position into a voxel number.
+  1. Test if the photon is inside the box before turning its position into a voxel number. (Not enough by itself, see the check of R8 below.)
   2. Number of the photon = start of the job + invocation id. The id alone repeats in every job.
   3. No `x != x` test for broken numbers. Check the input before `sqrt`, `log` and division.
   4. Never index outside a buffer: the GPU may stop that worker, and its photons are lost.
@@ -266,3 +266,8 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
 10. B7: the papers compared with different noise. We give every method the same total time.
 
 The other corrected rows of the key points went in too. Those only make our claims more careful. The old version is in `research/old/` on the laptop.
+
+**Check of R8's new text, 24 December, midday:** 34 changed rows, 31 fine, 3 fixed.
+- **Voxel number:** rule 1 above isn't enough. Claude recalculated it in 32-bit: in a box from -15 to 15 cm with 1 cm voxels, a photon at 14.999999 is inside, but the sum rounds to 30.0 and gives voxel 30, while the last one is 29. As one flat number, that dose lands in the next row without an error. **New rule:** make the number per axis with `i32(floor(x))`, check each axis for below 0 and too high, and only then combine the three. Count how often it happens, so the energy doesn't disappear unseen. With a depth from 0 to 30 it doesn't happen (last value 29.999998, slice 29).
+- **Long jobs:** if the browser stops one, the whole GPU can be lost, with all dose that wasn't read back yet. So read back often.
+- **`createBuffer`:** open the error scopes before the call. Opened afterwards, they say "no error".

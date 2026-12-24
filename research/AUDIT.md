@@ -32,9 +32,10 @@ One AI updated each document with the audit, and another AI compared every chang
 | [R5](R5.md) | 24 | 5 |
 | [R6](R6.md) | 37 | 8 |
 | [R7](R7.md) | 29 | 9 |
+| [R8](R8.md) | 34 | 3 |
 | [B3](B3.md) | 25 | 6 |
 | [B6](B6.md) | 32 | 2 |
-| **Total** | **290** | **62** |
+| **Total** | **324** | **65** |
 
 So even after an audit, about one line in five still needed a fix. One of them came from the audit itself (F664). A text that was checked once isn't finished.
 
