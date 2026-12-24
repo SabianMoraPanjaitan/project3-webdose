@@ -28,3 +28,9 @@ Every real mistake AI makes in this project goes here. The code ones become our 
 | 24 Dec 2026 | Reading agents | 220 of 783 findings we use left out a condition, said too much or were wrong, although every quote was real | The audit against the papers | no, but it shows that a real quote doesn't prove the sentence around it |
 | 24 Dec 2026 | Claude | Gave 16 agents the same temp folder, and they overwrote each other's scripts | The agents noticed | yes: two jobs writing to the same place |
 | 24 Dec 2026 | Neon | Wrote direction angles from 0 to 2 pi for WGSL. The standard only limits the error from -pi to pi | Reading the standard | yes |
+| 24 Dec 2026 | Claude | Told an agent that finding F1526 is Rattle's counter. It's a different project, "Formalizing PTX in Lean". | The R5 writing agent, by looking it up | no |
+| 24 Dec 2026 | Audit agent | Wrote that the largest spread at one voltage was 8.9%. The table in the paper gives about 13% (F664), so the check itself was wrong | A second check of the B3 text, confirmed by Claude in the table | no, but it shows that a check needs a check |
+| 24 Dec 2026 | Reading agents | Advised `floor` before turning a position into a voxel number. A photon just outside the box then still lands in voxel 0 | The audit against the WGSL standard | yes |
+| 24 Dec 2026 | Reading agents | Took the photon number from the GPU's own invocation id. It starts again in every job, so every job repeats the same photons | The audit against the WGSL standard | yes |
+| 24 Dec 2026 | Writing agent | Left the draw block out of the random number counter in the key points draft. Two draws in one step would be the same number | The check of the key points draft | yes |
+| 24 Dec 2026 | Claude | Wanted to hide from a builder agent why its work was rejected. The paper behind it told its agents to cheat, so it doesn't fit honest bugs | The audit of R8 | no |

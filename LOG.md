@@ -227,3 +227,28 @@ What happened and what we decided, newest at the bottom. **Rule (Sabian's order,
   - B6, ±0.5% between devices: our own choice, no source gives this number.
   - Philox: its speed lead is tiny for large counts. The reasons are now that it needs no storage and ties numbers to the photon. Never put the batch number in the key or counter, because then the split of the work changes the dose.
   - 64-bit counter: its own speed cost isn't known. We have to measure it.
+
+**24 December, midday: the plan until the reset (Sabian)**
+- Sabian: research runs until the free usage reset, then "we will launch the execution". The date is 25 December, before 15:00 (confirmed by Sabian).
+- The order stays: conclusions one last time, `METHODOLOGY.md`, Sabian's OK, then the engine.
+- Papers that aren't on the laptop by then stay unread for the first version. They are listed as a limit, not hidden.
+
+**Side idea for after B1 (Sabian, 24 December):** prove our two-word dose counter with a carry in Rattle, and publish that as our own small post or repository. It isn't part of the main goal. What we know: in the papers we read we found no such proof, so it could be new, but it needs its own search before anybody calls it new. Rattle's README says the project takes no contributions, is a research preview, and has known holes in its prover (G387, G394). It proves x86-64 Linux programs, not WGSL, so it would prove the counter's idea and not our shader.
+
+**24 December, 11:27 to about 11:45: all documents updated and checked twice**
+- R4, R5, R6, R7, B3 and R1 updated after the audit by five agents. R5 also got Rattle's proven ray tracer. Every change is in `research/audit/changes_*.csv`.
+- **Second check:** other agents compared all changes in R1 to R7, B3, B6 and the key points draft with the papers. 290 lines checked, 62 needed a fix (`research/audit/check_*.csv`). Claude read all fixes before they went in.
+- **R8:** six agents compared all 394 findings with their sources: 321 right, 37 miss a condition, 26 don't support the advice, 6 too strong, 3 wrong, 1 not checkable from the text. That last one (G375, no atomics in Rattle's ray tracer) Claude looked up in the source code: a search for "atomic" in that folder finds nothing. The text of R8 is updated, and one more agent is checking it.
+- **New rules for the engine from the check:**
+  1. Test if the photon is inside the box before turning its position into a voxel number.
+  2. Number of the photon = start of the job + invocation id. The id alone repeats in every job.
+  3. No `x != x` test for broken numbers. Check the input before `sqrt`, `log` and division.
+  4. Never index outside a buffer: the GPU may stop that worker, and its photons are lost.
+  5. The only proof that a dose is finished: `mapAsync` worked, and the run number and the photon count both match. A "GPU lost" flag can come too late.
+  6. That `atomicAdd` wraps around is never said by itself in the standard (6.2.3 says it for expressions). It's an assumption in the proof, and we test it on every device.
+  7. The counter for random numbers has photon, step and draw block, as locked in `B1_TEST.md`. No batch number.
+  8. Divide the difference in each slice by the dose of that same slice.
+- **B3 has a weak spot:** in the first 1 cm of water, electrons carry energy out and none come in from above. A checker's rough hand calculation gives 1 to 2% there, next to our limit of ±2%. Not measured and not from a paper. B1 isn't touched, because Geant4 stops electrons on the spot there too. The locked ±2% stays.
+- **B1:** no paper we read shows ±1% per slice at 511 keV or as deep as 30 cm. The limit stays locked.
+- **Rule dropped:** hiding from a builder why its work was rejected. A builder gets a clear reason.
+- **Reading:** all papers of the closest kind are read, except three without access. The 12 most useful of the rest are in `research/DOWNLOAD_FIRST.md` for Sabian. 1-89 (a Brazilian thesis on photons in water) was tried twice again, but the server doesn't answer.

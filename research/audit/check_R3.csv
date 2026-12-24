@@ -1,0 +1,36 @@
+finding,verdict,problem,fix_old,fix_new,place
+F001,ok,,,,"171.txt lines 32, 68, 69 (Sections 2.2, 3.1, Fig. 2)"
+F1395,ok,,,,65.txt line 209 (Section III.A)
+F242,ok,,,,53.txt lines 249-256 (Section 3.1.3)
+F042,ok,,,,"43.txt lines 334, 431, 556-558"
+F207,ok,,,,"145.txt lines 106, 232-233, Table 2"
+F001; F1395,ok,,,,171.txt line 68; 65.txt line 209
+F732,ok,,,,"516.txt lines 85, 111, 122"
+F194,ok,,,,"1.txt lines 4416-4427, 5425-5450"
+F026,ok,,,,"gpet.txt lines 583-584, 666, Table 3"
+F136,fix,Wrong beam. This is the MV x-ray radiotherapy test: 12 MeV electrons hit a target and the depth curves in water are from the X-ray beam. The old text had the same mistake and the update kept it.,Rescaled electron depth curves,Rescaled X-ray depth curves (12 MeV linac),212.txt lines 1000-1018 and 1048-1057 (Section 3.3)
+F231,ok,,,,212.txt lines 1200-1215 (Section 3.5.4)
+F738,ok,,,,S369.txt Table 4 and the paragraph after it
+F363,ok,,,,S1424.txt line 141 (Section 2.A)
+F360,ok,,,,"S1424.txt lines 155, 201 (Sections 2.D, 3.A)"
+F741,ok,,,,S369.txt Table 5
+F603,ok,,,,"237.txt lines 711, 752, 928"
+F633,ok,,,,413.txt Tables 3 and 4
+F609,ok,,,,"264.txt Tables 2, 3 and 4"
+F787,ok,,,,"S445.txt lines 247, 254-256"
+F902,ok,,,,S405.txt lines 452-462 (Discussion)
+F025,ok,,,,"gpet.txt lines 583-584, 601, 619-620"
+F791,ok,,,,"S445.txt lines 257, 284 (Sections 3.4, 4)"
+F774,ok,,,,S410.txt line 253 and Appendix A (line 965)
+F001; F786,fix,"The new text leaves out two conditions. The 0.5% holds only when both codes use similar photoelectric data. And dose was scored only from 0 to 5 cm, while the mean free path is about 53 mm at 75 keV and 73 mm at 200 keV. So at the energies closest to ours the test never got past 1 mean free path. ""Below 3 mean free paths"" sounds as if it covers our 30 cm box, and it does not.",but only for 5 to 200 keV,"but only with similar photoelectric data, for 5 to 200 keV, and scored only up to 5 cm from a point source. From 75 keV up, 5 cm is less than 1 mean free path","S445.txt line 102 (Section 2.1 ii), line 247; 2-S445.pdf Figures 1 and 3; 171.txt line 68"
+F363,ok,,,,S1424.txt line 141
+F787,ok,,,,S445.txt lines 254-256; F012 in R3.md
+F136,ok,"The new text is fine. The reason in the change list is wrong: it was an X-ray beam, not an electron beam.",,,212.txt lines 1053-1057; F821 in R3.md
+F603,ok,,,,"237.txt lines 711, 752, 928"
+F603,ok,,,,"237.txt lines 711, 752, 928"
+F227,ok,,,,"1874.txt lines 39, 230"
+F002; F818,ok,,,,"171.txt line 80; S698.txt lines 185-268, 369"
+F738; F741,ok,,,,"Counted in R3.md sections 1 to 8: 110 findings, 56 papers"
+"F001 (section 7, ±1% row)",fix,"The 0.3% covers only the region above 10% of the maximum dose. The section 7 row drops this and reads as if the whole 5 cm box was compared. Dose around a point source falls about as 1/r², so that region is probably only a few millimetres (checker's estimate, 3 to 5 mm at most; the paper does not give the distance). It says almost nothing about deeper water.","At 511 keV, one paper shows it only for the average in a 5 cm box, not per slice","At 511 keV, one paper shows it only for the average dose where dose is above 10% of the maximum, not per slice. Around a point source that is probably only the first few millimetres (our estimate, the paper does not say)","171.txt lines 32, 68; radius estimated from exp(-mu r)/r²"
+"F001; F786; F818; F821 (section 7, ±1% row)",fix,"""Looks realistic"" is stronger than the two sources allow: one stops at 5 cm and 200 keV, the other is an average close to the source. Neither tests deep water, and the text only warns about the energy. The row also leaves out the nearest per-voxel water evidence that R3 already cites (192Ir, F818), with its weak point (F821).","So ±1% per slice looks realistic, but these papers do not prove it at our energy","The nearest result per voxel is for 192Ir in water: 97.56% to 99.59% of voxels within 1%, but both doses were first scaled at one point [RapidBrachyMCTPS 3.0: recent updates and 2026, F818](#f818), [RapidBrachyMCTPS 3.0: recent updates and 2026, F821](#f821). So no paper here shows ±1% per slice at 511 keV or as deep as our 30 cm box. We expect it to be reachable because both sides share tables and models","S445.txt line 102, Figure 1; 171.txt line 68; S698.txt Table 2 and lines 130-140"
+F786 (section 5.6),fix,"Same missing condition as in section 7: dose was scored only up to 5 cm, so from 75 keV up the comparison stays below 1 mean free path.","agreed within 0.5% for 5 to 200 keV sources, below 3 mean free paths (average distances between hits)","agreed within 0.5% for 5 to 200 keV point sources, below 3 mean free paths (average distances between hits). Dose was scored only up to 5 cm, which is less than 1 mean free path from 75 keV up","S445.txt line 102 (Section 2.1 ii), line 247; 2-S445.pdf Figures 1 and 3"

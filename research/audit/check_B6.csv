@@ -1,0 +1,33 @@
+finding,verdict,problem,fix_old,fix_new,place
+F1020 F1128,ok,,,,S102 Table 3 (lines 851-961); S27 lines 581-582
+F1132,fix,"0.008% is not the rate for this setting. In Tables IV, VI and VIII the columns of all six settings add up to 'All', and the compiler pairs in Table VI add up to Table IV, so the percentages appear to share one base: all comparisons of the whole study. The paper does not state the base. The rate for CPU against GPU without FMA alone would then be clearly higher. The finding F1132 and its audit line have the same problem.","CPU and GPU compilers still differed in about 0.008% of comparisons, maybe partly because their math libraries differ","CPU and GPU compilers still differed in a small share of runs, maybe partly because their math libraries differ","S30 Sec. IV-F (line 420), Tables IV, VI and VIII (lines 475-603), line 406"
+F1111,ok,,,,S208 Fig. 3 caption and Sec. VIII; Limitations (1)
+F436,ok,,,,"S350 Table IV, Table IX (13,877 of 14,188)"
+F977,ok,,,,"687 lines 7, 45, 77"
+F159,ok,,,,702 line 204; LSB values in 687 line 114
+F1000,ok,,,,"880 lines 491, 490, 169"
+F409,ok,,,,S41 lines 42-44
+F1037,ok,,,,"S11 Table 4, Sec. 6 (line 964)"
+F1117,ok,,,,S22 line 257
+F1041 F1043,ok,,,,"S116 Table 1, lines 472-511, 576, 658, 956"
+F478 F479,ok,,,,S71 lines 133-150
+F1215,ok,,,,"S45 lines 36, 51, 204, 236, Table III"
+F481,ok,,,,S71 line 269
+F1108,ok,,,,"S208 Sec. V, Table II; Limitations (1)"
+F1046,ok,,,,"S127 lines 29, 66-86, 180"
+F1024,ok,,,,"S105 abstract, 4.1.1, 4.2, line 318"
+F1183,fix,"'At 32-bit the text did not change' reads as if 32-bit were safe. In the same test the 32-bit raw scores did change: 146,797 of 151,936 differed, by up to 2.193e-05. We use f32 and compare bits, so that is the result that matters for us.",At 32-bit the text did not change.,"At 32-bit the text did not change, but almost all raw scores still differed slightly.","S44 Sec. 4.2 table, Phase A, and the paragraph after it"
+F396,ok,,,,S70 lines 320-360
+F930,ok,,,,"S16 lines 69-73, 2352"
+F936,ok,,,,S16 line 178
+F1028,ok,,,,S105 Sec. 5.4 (lines 1208-1273)
+F1084,ok,,,,S148 lines 243-245
+F151,ok,,,,1003 Table VI (lines 204-211)
+F1108,ok,,,,S208 Sec. V
+G331 G330 G332,ok,,,,"W1 15.7.5 (lines 11564-11576), 15.7.2 (line 11167), 12.10"
+F926,ok,,,,"S16 lines 235, 412, 10301-10308"
+F438,ok,,,,"S350 Case Study 1; doc searched, F438 no longer cited"
+F396 F438,ok,,,,"S70 Sec. 4; S110, 642, S78 through the audited findings"
+F1021,ok,,,,"S102 Table 3; doc searched, F1021 no longer cited"
+F153,ok,,,,"145 lines 14, 36, 233, 267"
+F438 F1021 G331,ok,,,,"Counted in B6.md sections 1 to 8: 108 different F findings, 53 papers"

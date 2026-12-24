@@ -1,0 +1,38 @@
+finding,verdict,problem,fix_old,fix_new,place
+F338,fix,"The authors also saw the original CUDA program for this same kernel (lif) fail on some of the generated inputs while translations passed. So a mismatch is not always the translation's fault, and 0 of 393 leans on a reference that may have a bug itself.","(each failed at least one, not always all) |","(each failed at least one, not always all). The original itself failed on some inputs, so not every mismatch must be the AI's fault |","1669: Section 5.5.1, metric definition and Table 4"
+F338,ok,,,,1669: Section 5.5.1 and Table 4; 1717: Section 5.3
+F345,ok,,,,1717: Sections 4.4 and 5.3
+F103,ok,,,,1511: Section 6.3 (173 of 180 violating outputs)
+F1790,ok,,,,"1490: Section 3.1, Gemini snippet and Table 1"
+F1536,ok,,,,"S1232: Section 5, Table 3 (factor 1.5 x 10^6)"
+F516,ok,,,,"1456: Results Task 2, Qualitative Comments"
+F125,ok,,,,1694: Section 3.1 Calibration and Table 1
+F125,ok,,,,1694: Section 3.1 Calibration and Table 1
+F089 F092 F088,fix,"The 19 wrongly rejected correct variants belong to the main set of 350, not to the separate set. As written they look like part of the separate set (there it was 8 of 33).","in a separate set, one bad variant passed because only about 30 points per buffer were compared; the full verifier also rejected 19 correct variants","in the main set, the full verifier also rejected 19 of 337 correct variants; in a separate set, one bad variant passed because only about 30 points per buffer were compared","1495: Section VI-A and VI-B, Table III"
+F1576,fix,"The new text suggests that AI judgement was needed for 18 only. Table 15 says the 10 race obligations were also 'judged false' and confirmed by a second opinion, and that part is done by an AI agent. Only the 11 static and 3 premise rejections clearly need no AI verdict.",for 18 the proof failed and an AI then blamed the kernel,"for 18 the proof failed and an AI then blamed the kernel, and the 10 data race verdicts also came from an AI agent with a second opinion","1117: Section 5.2, A.4.11, Table 15 notes b to e, and the text on the race-freedom obligation"
+F366,ok,,,,S1234: Sections 2.4 and 3.2
+F096 F095,ok,,,,1501: Section IV RQ3; setup (each model is both coder and critic)
+F1777,ok,,,,"1440: Tables 1, 3 and 6"
+F092 F088,ok,,,,"1495: Section VI-A and VI-C, Table III"
+F1667,ok,,,,S1235: Section 4.3 and Appendix C.3
+F1811,ok,,,,1638: Section 4.2 and Appendix D.4
+F1810,ok,,,,"1638: Appendix D.4, example 1"
+F084,ok,,,,1401: Sections 4.2.3 and 5.2.1
+F084,ok,,,,"1401: Sections 4.2.3 and 5.2.1, Table 7"
+F099,fix,"The paper describes a check-and-repair loop, but never says that real porting errors were found or how many. 'After real errors were fixed' states this as a fact.","After real errors were fixed, 5 of 162 GPU kernels","After a loop to find and fix porting errors (the study does not say how many it found), 5 of 162 GPU kernels","1503: Section III (kernel validation, tolerance 1e-5) and IV-C, Table II"
+F367,ok,,,,"S1234: Sections 2.3, 2.5 and 3.2; S1315: Section 5.1"
+F1812,ok,,,,"1638: Section 3 and Appendix A, D.4; 1495: Section VI-A"
+F063,ok,,,,"1: CLAUDE.md validation log 2026-04-12, item 5 and 10"
+F561,ok,,,,"279: Sections 7.1.2, 7.2 and 7.5, table of initial problems"
+F103,ok,,,,1511: Section 6.3
+F367,ok,,,,1511: Section 6.2 and Table 1; 1717: Section 5.2 Detection
+F1810,ok,,,,1638: Appendix D.4; 1401: Section 5.3 VF-04
+F084,ok,,,,1401: Sections 4.2.3 and 5.2.1
+F1770,ok,,,,"1427: Section II.B, Fig. 2(h)"
+F121,ok,,,,1669: Section 5.5.1; 212: Section 3.5.3
+F1809,ok,,,,"1638: Section 4.2, Fig. 6; S1235: Section 4.1"
+F1770,ok,,,,"Counted in R6.md outside the AUTO blocks: 113 findings, 50 papers"
+F1789,fix,"Section 6: the sentence is about code that runs and is still wrong, but the constant-pressure codes in this paper did not run through (Table 1: all failed with an error). F329 fits: in that study wrong method was the largest class, and the authors say these failures are mostly code that runs.","[Chain of Unit-Physics: A Primitive-Centric 2026, F1789](#f1789), [Psychometric simulations 2026, F513](#f513)","[Local agent 2026, F329](#f329), [Psychometric simulations 2026, F513](#f513)","R6 section 6, first sentence; 1490: Section 3.1, Table 1; 1501: introduction (RQ3) and Section IV RQ3"
+F129,fix,"Outside sections 6 and 7, but section 7 (B5 bugs) leans on it: 0 of 30 is true by definition, not a measured detection rate. The paper calls an error 'silent' only if the model builds, runs and passes this gate. The measured part is that the gate blocked none of 216 agent runs.",0 of 30 real silent errors,"0 of 30 real silent errors, but that is by definition: only errors that pass this check are called silent. Measured: it blocked none of 216 agent runs","R6 section 5.3, second Build and run row; 1717: Section 4.3 (outcome classes) and 5.2 Detection"
+F132 F133,fix,"Outside sections 6 and 7, but it matters for B5: 16 of 30 looks like broad detection. 15 of the 16 are the same error on one task, found by one check, and the authors say the 16th flag was an end effect, not a detection.","11 of 45 planted, 16 of 30 real","11 of 45 planted, 16 of 30 real; but 15 of the 16 were one and the same error, found by one check, and the last was a lucky flag","R6 section 5.3, Behaviour rules row; 1717: Section 5.2 Detection"
+F368,fix,"Outside sections 6 and 7: F367 and F368 are the same study, so 'another test' makes one source look like two.","In another test, a run changed 3 of 20 verdicts.","In the same study, a run changed 3 of 20 verdicts.","R6 section 5.4, last paragraph; S1234: Section 3.3"

@@ -16,7 +16,41 @@ Before this, a script checked that every quote exists, and a second AI compared 
 
 The corrected text is in the findings table, and the old text is kept in `audit/AUDIT.csv`. In a few cases the correction has a number the auditor calculated and that isn't in the paper. Those keep the old text, with the problem written next to it.
 
-**Limits:** the auditors are AI too. Claude checked only a few of the corrections by hand. Findings that no answer uses weren't audited. **The answers and the key points below still have to be updated.**
+**Limits:** the auditors are AI too. Claude checked only a few of the corrections by hand. Findings that no answer uses weren't audited. The answers are updated since 24 Dec, see the next part. The key points wait for Sabian's OK.
+
+## The second check: are the updated documents right?
+
+One AI updated each document with the audit, and another AI compared every change with the paper and read the whole answer again. Claude read all fixes before they went in.
+
+| Document | Lines checked | Needed a fix |
+|---|---:|---:|
+| Key points (draft) | 36 | 12 |
+| [R1](R1.md) | 2 | 1 |
+| [R2](R2.md) | 37 | 8 |
+| [R3](R3.md) | 35 | 5 |
+| [R4](R4.md) | 33 | 6 |
+| [R5](R5.md) | 24 | 5 |
+| [R6](R6.md) | 37 | 8 |
+| [R7](R7.md) | 29 | 9 |
+| [B3](B3.md) | 25 | 6 |
+| [B6](B6.md) | 32 | 2 |
+| **Total** | **290** | **62** |
+
+So even after an audit, about one line in five still needed a fix. One of them came from the audit itself (F664). A text that was checked once isn't finished.
+
+## The basics (R8)
+
+All 394 findings of R8 were compared with their sources by six AI agents. Every result: [AUDIT_R8.csv](audit/AUDIT_R8.csv).
+
+| Result | Findings |
+|---|---:|
+| right | 321 |
+| condition missing | 37 |
+| use doesn't follow | 26 |
+| too strong | 6 |
+| wrong | 3 |
+| can't check | 1 |
+| **Total** | **394** |
 
 ## A mistake our script can't see
 
@@ -31,10 +65,10 @@ Some PDF texts lose small raised digits and special signs. So 10^7 became "107" 
 | [R2](R2.md) | 92 | 33 |
 | [R3](R3.md) | 110 | 29 |
 | [R4](R4.md) | 75 | 13 |
-| [R5](R5.md) | 109 | 20 |
-| [R6](R6.md) | 114 | 31 |
+| [R5](R5.md) | 107 | 18 |
+| [R6](R6.md) | 113 | 30 |
 | [R7](R7.md) | 131 | 31 |
-| [B3](B3.md) | 44 | 14 |
+| [B3](B3.md) | 43 | 13 |
 | [B6](B6.md) | 108 | 44 |
 
 ## Key points to correct

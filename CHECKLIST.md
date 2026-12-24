@@ -30,9 +30,11 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 | R7 | 26 of 47 | 14 | 7 | 0 |
 | R1 | 1 of 1 | 0 | 0 | 0 |
 
-- [ ] R8, the basics: 18 of 28 sources read on 24 Dec, plus the WGSL and WebGPU standards and Rattle. 10 sources need the uni login. A second AI still has to check it
+- [ ] R8, the basics: 18 of 28 sources read on 24 Dec, plus the WGSL and WebGPU standards and Rattle. 10 sources need the uni login
 - [x] Audit: all 783 findings we use compared with the papers (`research/AUDIT.md`)
-- [ ] Answers updated after the audit: B6, R2, R3 done. Still to do: R4, R5 (also for Rattle), R6, R7, B3, R1. After that a second AI checks the changes
+- [x] Answers updated after the audit (R1 to R7, B3, B6), checked by a second AI, 62 fixes done (24 Dec)
+- [x] All 394 findings of R8 compared with their sources, R8 updated (24 Dec)
+- [ ] A second AI checks the updated text of R8
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers
 - [x] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
 - [x] Neon's ten points checked against the sources (24 Dec)

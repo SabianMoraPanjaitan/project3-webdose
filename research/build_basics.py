@@ -2,7 +2,7 @@
 R8 is a hand-picked list, so it stays out of the PRISMA table. Findings are numbered G001, G002, ... New batches go at the end, so numbers never change."""
 import csv, json, os, re, subprocess, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__))); sys.stdout.reconfigure(encoding='utf-8')
-P = 'prisma/findings_basics.csv'; K = ['id', 'batch', 'source', 'question', 'finding', 'use_for_us', 'where', 'quote']
+P = 'prisma/findings_basics.csv'; K = ['id', 'batch', 'source', 'question', 'finding', 'use_for_us', 'where', 'quote', 'audit']
 SRC = {  # short name, type, link
  'H4': ('Ampere GA102 whitepaper, NVIDIA', 'company document', 'https://images.nvidia.com/aem-dam/en-zz/Solutions/geforce/ampere/pdf/NVIDIA-ampere-GA102-GPU-Architecture-Whitepaper-V1.pdf'),
  'H5': ('Goldberg 1991, with a later appendix', 'paper', 'https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html'),
@@ -34,15 +34,16 @@ for f in sorted(os.listdir('prisma/fulltext/answers')):
     r = subprocess.run([sys.executable, 'prisma/fulltext/check.py', b], capture_output=True, text=True, encoding='utf-8').stdout
     if not r.startswith('PASS'): print(b, 'not added yet:', r[:300]); continue
     for l in open('prisma/fulltext/answers/' + f, encoding='utf-8'):
-        if l.strip(): x = json.loads(l); F.append({'id': f'G{len(F) + 1:03d}', 'batch': b, 'source': str(x['n']), **{k: x[k] for k in K[3:]}})
+        if l.strip(): x = json.loads(l); F.append({'id': f'G{len(F) + 1:03d}', 'batch': b, 'source': str(x['n']), **{k: x[k] for k in K[3:8]}, 'audit': ''})
     print(b, 'added')
 with open(P, 'w', encoding='utf-8-sig', newline='') as g: w = csv.DictWriter(g, K); w.writeheader(); w.writerows(F)
 c = lambda t: re.sub(r'\s+', ' ', t).replace('|', '/').strip(); o = []
+bad = lambda x: '' if not x.get('audit') or x['audit'].startswith('checked') else f"<br>**Audit, {c(x['audit']).replace(':', ':**', 1)}"
 for s in SRC:
     X = [x for x in F if x['source'] == s]
     if not X: continue
     n, t, u = SRC[s]; o += [f'### {s}. [{n}]({u})', '', f'Type: {t}. {len(X)} findings.', '', '| ID | For | Finding | Place | What we do with it |', '|---|---|---|---|---|']
-    o += [f"| <a id=\"{x['id'].lower()}\"></a>{x['id']} | {x['question']} | {c(x['finding'])} | {c(x['where'])} | {c(x['use_for_us'])} |" for x in X] + ['']
+    o += [f"| <a id=\"{x['id'].lower()}\"></a>{x['id']} | {x['question']} | {c(x['finding'])} | {c(x['where'])} | {c(x['use_for_us'])}{bad(x)} |" for x in X] + ['']
 if os.path.exists('R8.md'):
     s = open('R8.md', encoding='utf-8').read()
     s = re.sub(r'(<!-- AUTO basics -->).*?(<!-- END -->)', lambda m: m[1] + '\n' + '\n'.join(o).strip() + '\n' + m[2], s, flags=re.S); open('R8.md', 'w', encoding='utf-8', newline='\n').write(s)

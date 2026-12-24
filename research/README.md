@@ -10,15 +10,15 @@ One document per question. Read these instead of old chats.
 |---|---|---|
 | [R1](R1.md) Browser Monte Carlo | One browser WebGPU code (electrons, DNA scale). We found none for photon dose in voxels checked against Geant4 | Fairly sure, search again before publishing |
 | [R2](R2.md) Fast GPU engines, and B2 | The GPU itself, simpler physics and less noisy scoring. Several of the biggest speed-ups compare with one CPU thread or with other noise | Good, but no result for our case |
-| [R3](R3.md) Checking a dose engine, and B1 | Many papers set no limit in advance. We found an equivalence test with a preset limit for light, not for dose. Gamma can hide large errors | Good |
+| [R3](R3.md) Checking a dose engine, and B1 | Many papers set no limit in advance. We found an equivalence test with a preset limit for light, not for dose. Gamma can hide large errors No paper we read shows ±1% per slice at 511 keV | Good |
 | [R4](R4.md) WebGPU limits, and B4 | No atomics for decimals, a small default buffer, a time limit per job and loose math functions. A 64-bit whole-number counter solves the adding, not the rest | Good on the problem, untested on our GPU |
 | [R5](R5.md) Proofs | Narrow properties have been proven, but the projects we read still trust something. We found no proof of a counter like ours | Good |
 | [R6](R6.md) AI mistakes, and B5 | AI code often runs and is still wrong. No single check is enough, so B5 measures each one | Good, but mostly not from dose code |
 | [R7](R7.md) Machine learning, and B7 | Networks can clean noise well. Two papers compared with a normal filter and the network won, once by a little. We found no test in the same total time | Medium |
-| [R8](R8.md) The basics under our engine | 18 of 28 sources read, plus the WGSL and WebGPU standards | See R8, section 2 |
-| [Audit](AUDIT.md) Are the findings themselves right? | Done for the 783 findings we use | 563 right, 220 corrected or marked. The answers are being updated |
+| [R8](R8.md) The basics under our engine | Section 2 has the rules for our shader and browser code | 18 of 28 sources read, plus the standards. All 394 findings checked |
+| [Audit](AUDIT.md) Are the findings themselves right? | Done for the 783 findings we use | 563 right, 220 corrected or marked. The answers are updated and checked again |
 | [Key points](KEY_POINTS.md) | The master sheet: the most important points from all papers, for the methodology | |
-| [B3](B3.md) Photon-only dose | Depends on electron range against voxel, beam and border. No paper we read tests our exact case | Medium, few papers |
+| [B3](B3.md) Photon-only dose | Depends on electron range against voxel, beam and border. No paper we read tests our exact case. The first centimetre is the weak spot | Medium, few papers |
 | [B6](B6.md) Same numbers on every GPU | Same bits on one device, within a limit between devices. Equal bits across brands were measured for special AI programs, not for dose or WebGPU | Good, but mostly from other fields |
 
 ## How far the reading is
@@ -60,3 +60,5 @@ One document per question. Read these instead of old chats.
 | First scoping search | [scoping/](scoping/) |
 | Open papers that failed to download | [DOWNLOAD_FAILED.md](DOWNLOAD_FAILED.md) |
 | Search tool and the Graphify test | [graph/README.md](graph/README.md) |
+
+The 12 missing papers to get first: [DOWNLOAD_FIRST.md](DOWNLOAD_FIRST.md).

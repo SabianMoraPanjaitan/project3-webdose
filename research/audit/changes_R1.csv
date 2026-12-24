@@ -1,0 +1,2 @@
+finding,old,new,why
+F028,"- It reports about 241× for tracking alone, but 1.48× from start to finish. [","- It reports about 241× for tracking alone. Its 1.48× from start to finish comes from an older version and includes chemistry on the CPU, while the Geant4 run had no chemistry. So the two numbers can't be compared directly. [","The two speedups come from different versions, and 1.48 does not compare the same work"

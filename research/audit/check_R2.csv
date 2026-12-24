@@ -1,0 +1,38 @@
+finding,verdict,problem,fix_old,fix_new,place
+F190,ok,,,,mcgpu.txt sec 2.3: voxel size statement is reasoning; 50 um breasts exceeded 8 GB
+F1303,ok,,,,"S887.txt sec 5.3.2, Fig. 9; Table 2 (K40 active 3.7 history, 18.0 flattened event)"
+F176;F028,ok,,,,"1.txt E16 (17.75 ms fused, 414 x 1.70 = 704 ms modelled) and results table: fusion about 1.6-2x for full tracking"
+F1326,ok,,,,"S432.txt sec 4.2 and 4.3.1, footnote a of the speed-up table"
+F178,ok,,,,1003.txt sec VI and Table IV (38 nuclides); sorting time excluded
+F1413;F1306,ok,Fine as written. Note: Shift's own Table 6 gives only 1.7 to 2.3 times on GPUs for fresh fuel; 'two to more than four' in the text also covers the CPU runs.,,,"S288.txt Tallying (1.65 inactive, 1.27 active); S887.txt sec 5.3.4, Tables 6 and 7"
+F1418,ok,,,,S289.txt sec 2.2: writes only when a packet leaves a voxel; no timing of this step
+F1316,ok,,,,"S1417.txt sec 2.4.4, Fig. 2.5 and 2.6"
+F1317,fix,"'With another generator' makes it sound as if this doesn't hold for Philox. The paper says the gap between host and kernel calls is similar for the other generators it tested, and Philox is one of them."," The main cause was the library's fixed seed setup, not memory."," The main cause was the library's fixed seed setup, not memory. The paper reports a similar gap for its other generators, Philox included.","S1417.txt sec 2.4.4, first paragraph ('A similar performance gap ... for the other PRNGs')"
+F1369,ok,,,,"27.txt GPU transport section: streams per batch, spot, history, descendant identity, step counter; no test shown"
+F030,ok,,,,"1003.txt sec IV.C, Table V"
+F1411,ok,,,,S288.txt In-Flight Particles
+F854,ok,,,,"631.txt Matrix Multiplication: four GPUs, four vendors, 41% average"
+F707,ok,"Fine as written. The 1.9 ms was measured in the authors' own program, not in the one that took 19.1 ms.",,,"613.txt introduction, three reasons (GTX 1650, Chrome)"
+F859,ok,,,,"642.txt sec 4.7 and Discussion (1024 x 1024 grid, 1.655 ms kernel, 3.5-4 ms round trip)"
+F469,ok,,,,"S836.txt Discussion, paragraph on secondary electrons (< 2% of total simulation time)"
+F042,ok,,,,"43.txt discussion after Table 1; Table 1, 0.5 MeV row"
+F042,ok,,,,43.txt sec 2.1.1 and discussion after Table 1
+F185,ok,"Fine as written. The 64-bit range is for 0.5 to 5 MeV, the 32-bit range also includes 10 MeV.",,,"43.txt Table 2, Table 3 and sec 2.2.2"
+F1372,ok,,,,27.txt results: 744.0-973.5 and 452.3-496.3 thousand histories/s; 56 CPU threads
+F180,fix,"The GPU side was a computer with two RTX6000 cards, and the row doesn't say so. Both sides used the same noise setting, so '?' can be filled in: the particle counts in Table 3 also match within about 6%.","9× (fastest) | CPU version, hardware not stated, may be shared | ? |","9× (fastest); the GPU side had two cards | CPU version, hardware not stated, may be shared | same noise setting |","145.txt Materials (Dell T7920, two RTX6000; same s as the CPU doses) and Table 3"
+F028;F029,ok,,,,"1.txt E15b, E15d, result rows for tracking and end-to-end; dnaphysics is the cascade run, chem6 the chemistry run"
+F1297,ok,,,,"S861.txt run time section and table: 34x, 697x, 23,600x against single-thread PenEasy"
+F785,ok,,,,S412.txt results (execution times for the 245 MeV spot; example fields) and Table IV
+F831,ok,,,,"S764.txt sec 3.4, Table 4 (option4 2.37 and 2.43); lists that fit the data only"
+F1406;F1408,ok,,,,"S1251.txt sec 3.2, Fig. 7: hadronic physics stays in Geant4, coupling overhead"
+F1406,ok,,,,"S1251.txt benchmark section: one V100 against seven Power9 cores, both Celeritas"
+F1408,fix,"The baseline is missing. After 'than Celeritas itself on 7 CPU cores' it reads as the same baseline, but here it is Geant4 alone on the same number of CPU threads: 2.3 times with one thread, 1.8 times with 32.",but a whole Geant4 application with one A100 only 1.8 to 2.3 times.,"but a whole Geant4 application with one A100 was only 2.3 times faster than Geant4 alone with one CPU thread, and 1.8 times with 32 threads.","S1251.txt sec 3.2, text around Fig. 7b and the figure caption"
+F865,ok,,,,650.txt Table 1 (326.5 and 170.3) and Table 3 (30.5 and 135.9)
+F865,ok,,,,650.txt sec 4.1 and 4.3
+F1297,fix,"The positron code computes maps of where positrons stop, not dose. The sentence before uses it as evidence for dose engines, so this must be said.","In the positron code, the split between GPU and simpler method is the authors' own.","The positron code computes where positrons stop, not dose, and its split between GPU and simpler method is the authors' own.",S861.txt abstract and sec 2 (output is an annihilation map); run time section
+F1316;F1317,ok,,,,"S1417.txt sec 2.4.3, 2.4.4 and Fig. 2.7"
+F1413;F1306,fix,"'A lot' rests on 77.9 s against 25.6 s, but that is single against double precision for the patient transport, and the paper doesn't separate adding from the other arithmetic. WebGPU has no 64-bit floats. The clean comparison is the careful 32-bit add: 30.1 against 25.6 s, about 18% longer.",The way dose is added can change the time a lot; the cost of our counter is not known,In one code a more careful 32-bit way of adding made patient transport about 18% slower (30.1 against 25.6 s); the cost of our counter is not known,"41.txt sec 2 (single and double precision engine), sec 2.4 and 3.6; GTX 1080Ti"
+F1411;F707;F859,ok,,,,S288.txt In-Flight Particles; 613.txt introduction; 642.txt sec 4.7
+F539,fix,"Section 6: F539 only describes the scoring method. The lower noise is in F540, and it is the authors' claim.","[Validation of irtGPUMCD, a GPU-based 2020, F539](#f539), [Optimized GPU","[Validation of irtGPUMCD, a GPU-based 2020, F540](#f540), [Optimized GPU","Section 6, first sentence; 40.txt sec 3.3, Fig. 5 and 6, and its discussion of the uncertainty maps"
+F526,fix,"Section 6 says 'unequal noise' as a fact. The paper compares 10^7 particles with variance reduction against 10^8 without, and never shows whether the noise is equal. The table in 5.7 says 'not shown'.",Several speed-ups use one CPU thread or unequal noise.,Several speed-ups use one CPU thread or don't show equal noise.,"Section 6; 320.txt sec 3 (five configurations), Table 1"
+F540,fix,"Section 5.6 (outside my list, found while checking section 6): 'no time comparison' is not right. The paper gives 587 min for GATE on one CPU against about 1.5 min on the GPU, and calls this comparison not fair because only the GPU code used the trick.",177Lu (authors); no time comparison;,"177Lu (authors); no fair time comparison (GATE on one CPU 587 min, their GPU code about 1.5 min);","40.txt discussion, line on execution times and Table 4"

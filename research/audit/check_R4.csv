@@ -1,0 +1,34 @@
+finding,verdict,problem,fix_old,fix_new,place
+G291,ok,,,,W1.txt 6.2.8 (lines 2718-2735) and 17.8.6 (14822-14857); 582.txt line 1228
+F1237,ok,,,,S74.txt 6.1 (301-303) and line 522
+F060,ok,,,,"43.txt Table 3 (671-672), section 2.2.2 (line 415)"
+F060,ok,,,,"43.txt section 2.2.2 (415-418), Table 3: no noise figure given for this comparison"
+F1329,ok,,,,S432.txt lines 764-766
+F259 G291,ok,,,,41.txt 2.1.2 (line 87) and 3.1 (line 368); W1.txt 17.8
+F972 G331,fix,"""One of them without a measurement"" reads as if the other paper measured it. Neither did. Shaderous measured last-bit differences between two calls of one function, and only says it protects its compensated sums against the compiler.","Two papers warn about this, one of them without a measurement, and the standard allows the reordering behind it.","Two papers warn about this, but neither measured a broken Kahan sum. The standard allows the reordering behind it.",934.txt section 5 (line 633); 685.txt 7.1 (232-235); W1.txt 15.7.5 (11564-11573)
+F263 G284 G285,ok,,,,"W1.txt 2.2 (812-814, 827-833); 582.txt lines 48, 113"
+F254 G307 G308,ok,,,,"1.txt lines 258-261, 1572-1575; W2.txt 8.2.1 (4666-4671) and 3.2.1 (681-695)"
+F955 G300 G307,ok,,,,943.txt line 839; W2.txt 4.3 (2191-2203) and 8.2.1 (4670)
+F723 F729,ok,,,,"656.txt Figure 1 (20-49), 4.1, 5.1 (145), Figure 4 (159-163)"
+F723,ok,,,,656.txt Figure 4 (159-163)
+F996 G341,ok,,,,"W1.txt 15.7.4 (11281-11282) and 15.7.4.1 (11355, 11463); 866.txt line 598"
+F254 G307 G308,ok,,,,1.txt 258-261; W2.txt 3.2.1 (681-695)
+F1628 G304,ok,,,,"S1141.txt lines 44-46, 351; W2.txt 5.1.3 (line 2620)"
+F898,ok,,,,"650.txt line 15, Table 2 (58-64): 46.2 generations per second gives 22 ms"
+F977,ok,,,,"687.txt lines 7, 77"
+F1527,ok,,,,"S1142.txt lines 79-83, 147-150"
+F1612,ok,,,,S1079.txt line 317; S1141.txt line 333; S1351.txt section 3; S1142.txt line 148
+F1237 F1015,ok,,,,972.txt line 105; S1052.txt line 552; 43.txt lines 712-718
+F1612,ok,,,,S1142.txt 4.4 (147-150)
+F1237,ok,,,,"S74.txt 6.1, line 522; 972.txt line 105"
+F1628 G304,ok,,,,S1141.txt line 351; W2.txt line 2620; S1142.txt 3.4
+F254 G308,ok,,,,1.txt 258-261; W2.txt 3.2.1
+F723,ok,,,,656.txt Figure 4 (159-163)
+F266 G334 G335,ok,,,,W1.txt 15.7.2 (11192-11195) and 8.2 (5190-5200)
+F429,ok,,,,"S3.txt Listing 1 (146-166), section III.D and Table 4 (366-410)"
+status line,ok,,,,"counted in R4.md sections 5 to 8: 75 F findings, 41 papers"
+"Section 7, row 1 (F262 F1526, G266 G267)",fix,"""Each wrap is seen once"" also needs atomicAdd to wrap around. The cited proof has no overflow in it, and R4 never says where the wrap comes from. The standard gives the wrap rule for expressions (6.2.3) but does not repeat it for atomicAdd.","so each wrap is seen once | [SafeRace 2025, F262](#f262), [Formalizing PTX in Lean to 2026, F1526](#f1526) |","so each wrap is seen once. This needs `atomicAdd` on u32 to wrap around. The standard says that whole-number expressions wrap, but does not say it separately for `atomicAdd` | [SafeRace 2025, F262](#f262), [Formalizing PTX in Lean to 2026, F1526](#f1526), [WGSL standard 2026, G266](R8.md#g266), [WGSL standard 2026, G267](R8.md#g267) |",W1.txt 6.2.3 (line 2544); 17.8.3 and 17.8.3.1 (14695-14712); examples not normative (15931-15932); S1142.txt 147-150
+"Section 7, Lean row (G267)",fix,"""Work as specified"" hides the one thing that is not spelled out in the specification: that atomicAdd wraps. It has to be its own assumption in the proof.",write down that we assume WGSL atomics work as specified |,"write down that we assume WGSL atomics work as specified, and as a separate assumption that `atomicAdd` on u32 wraps around |",W1.txt 6.2.3 (line 2544); 17.8.3.1 (14702-14712)
+"Section 7, carry test row (G267)",fix,"The wrap of atomicAdd is an inference from the standard, so one tested device does not cover the others. The row does not say the test must run on every device.",Test carry with crafted boundary values and forced contention against a CPU whole-number sum | Catches lost carries |,"On every device, test carry with crafted boundary values (also an add that goes past 4294967295) and forced contention against a CPU whole-number sum | Catches lost carries, and a device where `atomicAdd` does not wrap |",W1.txt 6.2.3 (line 2544); 17.8.3.1 (14702-14712)
+"Section 7, buffer row (F254 G307 G308)",fix,"Section 5.3 says the error goes to the device, but the row never says to look for it. ""Stop on zero dose"" misses a run where only some batches were empty.","Request buffer limits, check what was granted, stop on zero dose |","Request buffer limits, check what was granted, check for WebGPU errors (error scopes) around setup and every batch, stop on zero dose |","W2.txt 3.2.1 (681-695), 8.2.1 (4666-4671), 22.3 and uncapturederror (11210-11232)"
+"Section 7, math functions row (F996 G341)",fix,"Section 5.5 now says sine and cosine have no promised accuracy outside -pi to pi, but section 7 only says to test. The usual angle 2*pi*u leaves that range for half of all photons.","Test division, log, sine and cosine on each device against f64 | Built-ins are loose |","Test division, log, sine and cosine on each device against f64. Keep angles between -π and π: use π(2u − 1), never 2πu ([WGSL standard 2026, G341](R8.md#g341)) | Built-ins are loose, and outside that range the standard promises no accuracy for sine and cosine |","W1.txt 15.7.4 (11281-11282), 15.7.4.1 (11355, 11463); our u from B1_REVIEW.md line 89 recomputed: all 2^23 angles stay inside"
