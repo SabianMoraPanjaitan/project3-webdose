@@ -304,3 +304,11 @@ The other corrected rows of the key points went in too. Those only make our clai
 
 **Last pass over all conclusions, started 24 December, late afternoon**
 - One agent per document checks every sentence of the answers against its findings, looks for contradictions with the other documents, and for findings we forgot. Two more agents act as builders: they only get our documents, and list everything they would have to guess.
+- **Nine checkers are done:** 130 problems found, 127 fixed. The other 3 were proposed twice. No number in the big result tables was wrong. Most problems were old wording in section 7 that didn't match the decisions of 24 December. All of them, with old and new text: `research/audit/last_*.csv`.
+- **Two mistakes in Claude's own check of agy's review, found by a checker and recalculated by Claude:** the sum of the photon numbers has to be 64-bit, because a 32-bit sum misses repeated photons when a job has 65,536 photons or a multiple of it. And 1 mm of vacuum treated as water lowers the dose by 0.08% in the first slice to 0.78% in the last if the scattered photons go on, not by 0.96% everywhere. B1 could miss that.
+- **XCOM trap:** our table has no Rayleigh scattering, the normal XCOM total does. Compare without it. The known 2 to 5% photoelectric difference belongs to Geant4's models, nobody may "repair" it.
+- **What B1 can see in the table:** 1% more Compton gives +1.06% in the first slice, about 0 near 20 cm and -0.83% in the last. Two separate simulations agree.
+- **Dose counter:** the simple proof that it can't overflow needs at most 614 deposits per photon.
+- **B3:** Geant4's option4 also changes the photon models, so B3 may only take its electron settings.
+- **RADIANT** (GitHub, October 2026) does run a Monte Carlo in the browser. Its README says photons keep all their energy when they scatter. So never say "first radiation Monte Carlo in a browser".
+- **Open for Sabian:** what the 0.5% between devices (B6) applies to. Proposal: the total and each 1 cm slice.
