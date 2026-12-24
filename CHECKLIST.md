@@ -45,6 +45,12 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [ ] Sabian: do the hidden case and the bug runs in B5 count as attempts?
 - [x] The 16 half-read papers read to the end, 57 new findings (24 Dec)
 - [ ] Check those 57 findings and 6 corrections of old ones, then merge them
+- [x] Four agents searched for new papers and software, 57 hits, 19 of them close (24 Dec)
+- [ ] Read the 177Lu browser paper in full (10.3390/jne7040072)
+- [ ] Search OpenAlex and Semantic Scholar again, because they refused the agents
+- [ ] Check the 57 hits on the real pages, plus what neon finds
+- [ ] Update R1, R3, B6, the README and the key points with them
+- [ ] Last check of the 20 newest fixes in the build rules
 - [ ] When the research is done: a short list for Sabian of what to learn for this project, in order, tied to the parts of the engine (he is learning linear algebra now)
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers
 - [x] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
