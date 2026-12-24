@@ -16,7 +16,7 @@ One document per question. Read these instead of old chats.
 | [R6](R6.md) AI mistakes, and B5 | AI code often runs and is still wrong. No single check is enough, so B5 measures each one | Good, but mostly not from dose code |
 | [R7](R7.md) Machine learning, and B7 | Networks can clean noise well. Two papers compared with a normal filter and the network won, once by a little. We found no test in the same total time | Medium |
 | [R8](R8.md) The basics under our engine | Section 2 has the rules for our shader and browser code | 18 of 28 sources read, plus the standards. All 394 findings checked |
-| [Audit](AUDIT.md) Are the findings themselves right? | Done for the 783 findings we use | 563 right, 220 corrected or marked. The answers are updated and checked again |
+| [Audit](AUDIT.md) Are the findings themselves right? | Done for the 904 findings we use or just added | 654 right, 250 corrected or marked. The answers are updated and checked again |
 | [Key points](KEY_POINTS.md) | The master sheet: the most important points from all papers, for the methodology | |
 | [B3](B3.md) Photon-only dose | Depends on electron range against voxel, beam and border. No paper we read tests our exact case. The first centimetre is the weak spot | Medium, few papers |
 | [B6](B6.md) Same numbers on every GPU | Same bits on one device, within a limit between devices. Equal bits across brands were measured for special AI programs, not for dose or WebGPU | Good, but mostly from other fields |

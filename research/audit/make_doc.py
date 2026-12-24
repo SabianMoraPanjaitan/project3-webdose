@@ -24,7 +24,7 @@ def second():
     return o + [f'| {k} | {v} |' for k, v in g.most_common()] + [f'| **Total** | **{sum(g.values())}** |']
 bad = lambda k: B[k]['verdict'] != 'right'
 o = ['# Audit: are the findings themselves right?', '', '**Project 3, research** · [All documents](README.md) · [Rules](audit/RULES.md) · [Every result, with old and new text](audit/AUDIT.csv)', '**Date:** 24 Dec 2026', '',
- 'Before this, a script checked that every quote exists, and a second AI compared our answers with our findings. Nobody had compared the findings with the **papers** a second time. So 16 AI agents that hadn\'t written them did that, for every finding our answers or key points use.', '',
+ 'Before this, a script checked that every quote exists, and a second AI compared our answers with our findings. Nobody had compared the findings with the **papers** a second time. So 16 AI agents that hadn\'t written them did that, for every finding our answers or key points used then (783). Later on 24 Dec, the 121 findings from ten new papers were checked the same way, before anything from them went into an answer. The table has both.', '',
  '| Result | Findings | Meaning |', '|---|---:|---|']
 M = {'right': 'nothing to change', 'condition missing': 'true, but only under a condition we left out', 'too strong': 'says more than the paper', "use doesn't follow": 'the finding is right, but what we wanted to do with it doesn\'t follow', 'wrong': 'a number, unit or fact is wrong'}
 o += [f'| {k} | {c[k]} | {v} |' for k, v in M.items()] + [f'| **Total** | **{len(A)}** | |', '',

@@ -283,3 +283,9 @@ The other corrected rows of the key points went in too. Those only make our clai
   3. Look at the direction of the differences and at trends, not only at pass or fail. In one paper the fast code was too low at all seven points.
   4. Speed: report the whole run and the calculation apart, and name the hardware on both sides. In one paper the text claims far more than its own table shows.
   5. No paper settles the error in the first centimetre (B3). Proposal: the same Geant4 run with electrons moving and with electrons stopped, in thin slices.
+
+**Check of the new findings, 24 December, about 12:20**
+- Three agents compared all 121 new findings and the 14 of P9 with the papers: 101 right, 34 corrected or marked, 4 of them wrong. Now 904 findings are checked in total: 654 right, 250 corrected or marked.
+- Worst ones: "2,700 times faster" was for electrons of 0.01 MeV, photons near our energy gain about 155 times over one CPU thread (F2118). The "4%" Compton difference at 10 MeV is a slip in the paper's own text, its figure shows 0.43% (F2066). The depth where a table error is almost invisible moves deeper with a wider beam, so P9's numbers can't be copied to our 10 x 10 cm beam (G399, G400).
+- Eight points added to section 7 of R2, R3 and B3, all proposals. They are in `research/audit/changes_*.csv`. No second AI has read these eight lines yet, the last pass over all conclusions will.
+- Review by another model: Sabian can send agy a prompt for `KEY_POINTS.md` and section 2 of `R8.md`. All agents here are Claude, so they can share the same blind spots.

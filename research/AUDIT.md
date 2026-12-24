@@ -3,16 +3,16 @@
 **Project 3, research** · [All documents](README.md) · [Rules](audit/RULES.md) · [Every result, with old and new text](audit/AUDIT.csv)
 **Date:** 24 Dec 2026
 
-Before this, a script checked that every quote exists, and a second AI compared our answers with our findings. Nobody had compared the findings with the **papers** a second time. So 16 AI agents that hadn't written them did that, for every finding our answers or key points use.
+Before this, a script checked that every quote exists, and a second AI compared our answers with our findings. Nobody had compared the findings with the **papers** a second time. So 16 AI agents that hadn't written them did that, for every finding our answers or key points used then (783). Later on 24 Dec, the 121 findings from ten new papers were checked the same way, before anything from them went into an answer. The table has both.
 
 | Result | Findings | Meaning |
 |---|---:|---|
-| right | 563 | nothing to change |
-| condition missing | 139 | true, but only under a condition we left out |
-| too strong | 32 | says more than the paper |
-| use doesn't follow | 31 | the finding is right, but what we wanted to do with it doesn't follow |
-| wrong | 18 | a number, unit or fact is wrong |
-| **Total** | **783** | |
+| right | 654 | nothing to change |
+| condition missing | 157 | true, but only under a condition we left out |
+| too strong | 38 | says more than the paper |
+| use doesn't follow | 33 | the finding is right, but what we wanted to do with it doesn't follow |
+| wrong | 22 | a number, unit or fact is wrong |
+| **Total** | **904** | |
 
 The corrected text is in the findings table, and the old text is kept in `audit/AUDIT.csv`. In a few cases the correction has a number the auditor calculated and that isn't in the paper. Those keep the old text, with the problem written next to it.
 
@@ -45,13 +45,13 @@ All 394 findings of R8 were compared with their sources by six AI agents. Every 
 
 | Result | Findings |
 |---|---:|
-| right | 321 |
-| condition missing | 37 |
+| right | 331 |
+| condition missing | 40 |
 | use doesn't follow | 26 |
-| too strong | 6 |
+| too strong | 7 |
 | wrong | 3 |
 | can't check | 1 |
-| **Total** | **394** |
+| **Total** | **408** |
 
 ## A mistake our script can't see
 
@@ -63,13 +63,13 @@ Some PDF texts lose small raised digits and special signs. So 10^7 became "107" 
 |---|---:|---:|
 | [KEY_POINTS](KEY_POINTS.md) | 90 | 33 |
 | [R1](R1.md) | 4 | 1 |
-| [R2](R2.md) | 92 | 33 |
-| [R3](R3.md) | 110 | 29 |
+| [R2](R2.md) | 96 | 34 |
+| [R3](R3.md) | 116 | 31 |
 | [R4](R4.md) | 75 | 13 |
 | [R5](R5.md) | 107 | 18 |
 | [R6](R6.md) | 113 | 30 |
 | [R7](R7.md) | 131 | 31 |
-| [B3](B3.md) | 43 | 13 |
+| [B3](B3.md) | 45 | 14 |
 | [B6](B6.md) | 108 | 44 |
 
 ## Key points that were corrected
@@ -134,3 +134,7 @@ In the order of [KEY_POINTS.md](KEY_POINTS.md).
 | [F1884](R7.md#f1884) | The particle number lost its exponent. The targets used 10^7 protons per beamlet, not 107. The rest is correct. |
 | [F1896](R7.md#f1896) | '107 protons' is a lost superscript: the PDF says 10^7 (10 million) protons per dose. With 107 protons, 0.3% noise is impossible. |
 | [F1901](R7.md#f1901) | The paper requests 10^7 (ten million) histories per exam. The text file lost the superscript, and the finding copied it as "107 histories". |
+| [F2066](R3.md#f2066) | The 4% offset at 10 MeV is a slip in the paper's text: its figure shows a maximum of 0.432% at 10 MeV and 4.67% only at 1 GeV. The almost 3% at 100 keV is 2.8% at Z = 99; oxygen shows about 0.3%, so it says little about water. |
+| [F2078](R3.md#f2078) | The text does give one per-process value for hydrogen (photoelectric, about 10% at 1 GeV), and the figures, now in papers/2-S748.pdf, show more: hydrogen photoelectric at 511 keV and hydrogen and oxygen totals across that energy. |
+| [F2108](R3.md#f2108) | The paper says -25%, but that is the slope of a fit (0.75) with an offset of 0.16. In Fig. 13 the points are about 18 to 23% higher for Scanner 3 and roughly 0 to 9% lower for Scanners 1 and 2, so doses are not 25% lower. |
+| [F2111](R2.md#f2111) | Fig. 4 shows one kernel per thread that handles photons, electrons and positrons in the same loop, choosing the routine by particle type. It is not a separate kernel run per type. The stack part is right. |
