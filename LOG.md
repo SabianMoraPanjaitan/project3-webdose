@@ -271,3 +271,15 @@ The other corrected rows of the key points went in too. Those only make our clai
 - **Voxel number:** rule 1 above isn't enough. Claude recalculated it in 32-bit: in a box from -15 to 15 cm with 1 cm voxels, a photon at 14.999999 is inside, but the sum rounds to 30.0 and gives voxel 30, while the last one is 29. As one flat number, that dose lands in the next row without an error. **New rule:** make the number per axis with `i32(floor(x))`, check each axis for below 0 and too high, and only then combine the three. Count how often it happens, so the energy doesn't disappear unseen. With a depth from 0 to 30 it doesn't happen (last value 29.999998, slice 29).
 - **Long jobs:** if the browser stops one, the whole GPU can be lost, with all dose that wasn't read back yet. So read back often.
 - **`createBuffer`:** open the error scopes before the call. Opened afterwards, they say "no error".
+
+**Ten more papers, 24 December, midday**
+- Sabian got ten PDFs: 1-22, 1-71, 1-207, 1-309, 1-313, 1-501, 2-S459, 2-S562, 2-S680, 2-S748. All read in full by agents, 121 findings (F2012 to F2132). One free paper about errors in photon tables (arXiv 1603.08890) went to the basics as P9, 14 findings (G395 to G408). Now 299 papers and 2,132 findings.
+- Not possible: an IOP account alone doesn't open the locked IOP papers. The Brazilian thesis 1-89 doesn't load for Sabian or for Claude, so it stays "not read". 2-S607 was skipped, because F786, F787 and F838 already cover it.
+- 2-S680 has no readable text. An agent typed it over from pictures, that copy stays on the laptop.
+- 1-207 is another version of the same report as 1-209, so they count as one source.
+- **What the agents say matters most (being checked now):**
+  1. A small error in the photon table raises the dose near the surface and lowers it deep down, and near one mean free path it almost cancels. B1 could miss a small copying mistake, so a script has to compare our table with the exported one, number by number.
+  2. Extra check to copy from G4-Med: count the photons that pass through water without a hit, and compare with the XCOM table.
+  3. Look at the direction of the differences and at trends, not only at pass or fail. In one paper the fast code was too low at all seven points.
+  4. Speed: report the whole run and the calculation apart, and name the hardware on both sides. In one paper the text claims far more than its own table shows.
+  5. No paper settles the error in the first centimetre (B3). Proposal: the same Geant4 run with electrons moving and with electrons stopped, in thin slices.

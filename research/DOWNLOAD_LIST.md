@@ -2,7 +2,7 @@
 
 **Project 3, research** · [All documents](README.md)
 
-61 close papers that a script can't get. "Open in browser" ones are free, so no VPN needed: just click the link. The others probably need the VPN. Made by `build_docs.py`, don't edit by hand. Most important first.
+58 close papers that a script can't get. "Open in browser" ones are free, so no VPN needed: just click the link. The others probably need the VPN. Made by `build_docs.py`, don't edit by hand. Most important first.
 
 Save each PDF in `papers/` with the ID as name, for example `2-S31.pdf`. If you can't get one, just say which ID.
 
@@ -19,7 +19,6 @@ Save each PDF in `papers/` with the ID as name, for example `2-S31.pdf`. If you 
 | 1-28 | R2 | 2 | VPN | [Development of a GPU-superposition Monte Carlo code for fast dose calculation in magnetic fields](https://doi.org/10.1088/1361-6560/ac7194) | 2022 |
 | 1-29 | R2 | 2 | VPN | [A GPU-accelerated Monte Carlo code, RT2 for coupled transport of photon, electron/positron, and neutron](https://doi.org/10.1088/1361-6560/ad694f) | 2024 |
 | 1-311 | R2 | 2 | VPN | [pGPUMCD: an efficient GPU-based Monte Carlo code for accurate proton dose calculations](https://doi.org/10.1088/1361-6560/ab0db5) | 2019 |
-| 1-313 | R2 | 2 | VPN | [GPU-accelerated Monte Carlo method for dose calculation of mesh-type computational phantoms](https://doi.org/10.1007/s41365-025-01838-6) | 2025 |
 | 1-35 | R2 | 2 | VPN | [GPU accelerated internal dose Monte Carlo simulation in 18F-FDG PET imaging](https://doi.org/10.1093/rpd/ncaf038) | 2025 |
 | 1-36 | R2 | 2 | VPN | [Extension and validation of a GPU‐Monte Carlo dose engine gDPM for 1.5 T MR‐LINAC online independent dose verification](https://doi.org/10.1002/mp.15165) | 2021 |
 | 1-37 | R2 | 2 | VPN | [Development and clinical application of a GPU‐based Monte Carlo dose verification module and software for 1.5 T MR‐LINAC](https://doi.org/10.1002/mp.16337) | 2023 |
@@ -35,7 +34,6 @@ Save each PDF in `papers/` with the ID as name, for example `2-S31.pdf`. If you 
 | 1-192 | R3 | 2 | VPN | [Acceleration study of a BNCT dose calculation engine based on NECP-MCX](https://doi.org/10.1080/00223131.2025.2555783) | 2025 |
 | 1-334 | R3 | 2 | VPN | [RapidBrachyMCTPS: a Monte Carlo-based treatment planning system for brachytherapy applications](https://doi.org/10.1088/1361-6560/aad97a) | 2018 |
 | 1-498 | R3 | 2 | VPN | [GATE Monte Carlo approach to heterogeneity dose distribution in small fields used in radiation therapy](https://doi.org/10.1088/2057-1976/ad36cd) | 2024 |
-| 1-501 | R3 | 2 | VPN | [Dose divergence between monte carlo simulation and experimental measurements in the build-up region for a photon beam](https://doi.org/10.1016/j.radphyschem.2021.109643) | 2021 |
 | 1-90 | R3 | 2 | VPN | [Efficient raytracing‐based quasi‐analytical photon beam transport in a multi‐leaf collimator for gimbal‐mounted O‐ring radiotherapy system](https://doi.org/10.1002/mp.70220) | 2026 |
 | 2-S424 | R3 | 2 | VPN | [A proof-of-concept implementation of a patient-specific Geant4 Monte Carlo dose evaluation framework for SFRT](https://doi.org/10.1088/2057-1976/ae8d2c) | 2026 |
 | 2-S480 | R3 | 2 | VPN | [On the impact of absorbed dose specification, tissue heterogeneities, and applicator heterogeneities on Monte Carlo‐based dosimetry of Ir‐192, Se‐75, and Yb‐169 in conventional and intensity‐modulated brachytherapy for the treatment of cervical cancer](https://doi.org/10.1002/mp.14802) | 2021 |
@@ -43,7 +41,6 @@ Save each PDF in `papers/` with the ID as name, for example `2-S31.pdf`. If you 
 | 2-S555 | R3 | 2 | VPN | [Towards the standardization of the absorbed dose report mode in high energy photon beams](https://doi.org/10.1088/1361-6560/abd22c) | 2021 |
 | 2-S595 | R3 | 2 | VPN | [Investigation of ionization chamber perturbation factors using proton beam and Fano cavity test for the Monte Carlo simulation code PHITS](https://doi.org/10.1007/s12194-024-00777-y) | 2024 |
 | 2-S712 | R3 | 2 | VPN | [Monte Carlo intercomparison of TG-43 dosimetric parameters for clinical 192 Ir and 125 I brachytherapy sources](https://doi.org/10.1088/1361-6560/aea7f6) | 2026 |
-| 2-S748 | R3 | 2 | VPN | [A Survey of Photon Cross Section Data for use in EPICS2017](https://doi.org/10.61092/iaea.1371-x20k) | 2018 |
 | 2-S782 | R3 | 2 | VPN | [Monte Carlo derivation of beam quality correction factors in proton beams: a comparison of Geant4 versions](https://doi.org/10.1088/2057-1976/ae3571) | 2026 |
 | 2-S824 | R3 | 2 | VPN | [Experimental validation of absorbed dose-to-medium calculation algorithms in heterogeneous media](https://doi.org/10.1088/1361-6560/ad222e) | 2024 |
 | 2-S895 | R3 | 2 | VPN | [A standardized commissioning framework of Monte Carlo dose calculation algorithms for proton pencil beam scanning treatment planning systems](https://doi.org/10.1002/mp.14021) | 2020 |

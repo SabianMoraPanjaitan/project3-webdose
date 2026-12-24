@@ -11,6 +11,7 @@ SRC = {  # short name, type, link
  'H9': ('Laine, Karras and Aila 2013', 'paper', 'https://research.nvidia.com/publication/2013-07_megakernels-considered-harmful-wavefront-path-tracing-gpus'),
  'P5': ('Salmon and others 2011 (Philox)', 'paper', 'https://www.thesalmons.org/john/random123/papers/random123sc11.pdf'),
  'P7': ('Hamilton and others 2017', 'paper', 'https://www.osti.gov/biblio/1414707'),
+ 'P9': ('Impact of photon cross section uncertainties on depth dose, 2016', 'preprint', 'https://arxiv.org/abs/1603.08890'),
  'A1': ('Long-running Claude, Anthropic 2026', 'company article', 'https://www.anthropic.com/research/long-running-claude'),
  'A2': ('Effective harnesses, Anthropic', 'company article', 'https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents'),
  'A3': ('C compiler with parallel Claudes, Anthropic', 'company article', 'https://www.anthropic.com/engineering/building-c-compiler'),
