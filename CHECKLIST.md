@@ -3,37 +3,37 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (23 Dec 2026)
+## Where we are (24 Dec 2026, evening)
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
 - [x] Geant4 results written down: `B1_RESULTS.md`
-- [x] Both search rounds: 3,318 papers screened, 1,275 kept with key facts, 283 read (16 of them partly, see the log)
+- [x] Both search rounds: 3,318 papers screened, 1,275 kept with key facts, 299 read (16 of them partly, see the log)
 
 **Fixed order (Sabian, 23 Dec 2026, late evening): research final -> all conclusions one last time -> `METHODOLOGY.md` -> build. The paper version comes after the methodology.** No engine code before Sabian said OK to the research and the methodology.
 
 **1. Research final** (status per question: `research/README.md`)
 - [x] One document per question, with method, numbers, results, limits and what's missing
-- [ ] Every close paper looked up in full: read, left out with a reason, or written down as "couldn't get it" (279 of 464 done)
+- [ ] Every close paper looked up in full: read, left out with a reason, or written down as "couldn't get it" (295 of 464 read, 3 no access, 1 duplicate)
   - [ ] The 24 most important ones first (21 read, 1 gone from SSRN (2-S31), 2 no access with stand-ins)
   - [ ] The others, read by AI. In this order (23 Dec 2026, evening):
 
 | Question | Read | Open, but download failed | Locked | Can't get or duplicate |
 |---|---:|---:|---:|---:|
-| R3 | 47 of 87 | 21 | 18 | 1 |
-| R4 | 36 of 57 | 19 | 2 | 0 |
-| B6 | 52 of 73 | 15 | 6 | 0 |
-| R2 | 32 of 73 | 19 | 20 | 2 |
-| B3 | 4 of 7 | 2 | 0 | 1 |
+| R3 | 56 of 87 | 14 | 16 | 0 |
+| R4 | 37 of 57 | 18 | 2 | 0 |
+| B6 | 52 of 73 | 14 | 7 | 0 |
+| R2 | 37 of 73 | 15 | 19 | 2 |
+| B3 | 5 of 7 | 1 | 0 | 1 |
 | R5 | 44 of 65 | 17 | 4 | 0 |
 | R6 | 37 of 54 | 14 | 3 | 0 |
 | R7 | 26 of 47 | 14 | 7 | 0 |
 | R1 | 1 of 1 | 0 | 0 | 0 |
 
-- [ ] R8, the basics: 18 of 28 sources read on 24 Dec, plus the WGSL and WebGPU standards and Rattle. 10 sources need the uni login
-- [x] Audit: all 783 findings we use compared with the papers (`research/AUDIT.md`)
+- [ ] R8, the basics: 19 of 29 sources read on 24 Dec, plus the WGSL and WebGPU standards and Rattle. 10 sources need the uni login
+- [x] Audit: all 904 findings we use or just added compared with the papers (`research/AUDIT.md`)
 - [x] Answers updated after the audit (R1 to R7, B3, B6), checked by a second AI, 62 fixes done (24 Dec)
-- [x] All 394 findings of R8 compared with their sources, R8 updated (24 Dec)
+- [x] All 408 findings of R8 compared with their sources, R8 updated (24 Dec)
 - [x] A second AI checked the updated text of R8, 3 fixes (24 Dec)
 - [x] Ten papers from Sabian read and checked, eight points added to R2, R3 and B3 (24 Dec)
 - [x] Review of the key points and R8 by another model (agy), all 15 points checked (24 Dec)
@@ -50,7 +50,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [ ] Sabian read all documents and says OK
 
 **2. All conclusions one last time**
-- [ ] `research/KEY_POINTS.md` compared with the final R documents
+- [x] `research/KEY_POINTS.md` compared with the R documents (24 Dec). Again if new papers change something
 
 **3. Methodology final** (`METHODOLOGY.md`, not written yet, 10 to 15 pages). A paper has 1 or 2 pages of method. This is the full version: exactly what to do, so an AI doesn't have to guess
 - [ ] Every engine step in order: what we build, which paper it comes from, how we check it. If no paper covers a step, say so

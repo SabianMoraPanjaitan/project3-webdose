@@ -44,3 +44,4 @@ Every real mistake AI makes in this project goes here. The code ones become our 
 | 24 Dec 2026 | Claude | Draft rule: every energy that is not above 0 is an error. After a photoelectric hit the energy is 0, so a right engine would report about 1.6 million errors per run | The agent that attacked the draft | no |
 | 24 Dec 2026 | Claude | Draft rule for the cutoff didn't say that the leftover energy becomes 0. With a 100 keV cutoff, 5.35% of the energy would go missing | The agent that attacked the draft | yes |
 | 24 Dec 2026 | Claude | Draft rule to skip photon numbers at the end of the run only. If a job isn't a multiple of 64, photons run twice | The agent that attacked the draft | yes |
+| 24 Dec 2026 | Claude | Wrote results in the log, but left old numbers in the status pages, and never wrote down in the method page how things were checked | Sabian asked if the documentation was done | no |

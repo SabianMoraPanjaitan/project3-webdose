@@ -321,3 +321,5 @@ The other corrected rows of the key points went in too. Those only make our clai
 - **Exact energy check:** deposit = counts of the old energy minus counts of the new one. Then the sum has to match to the last count.
 - **Rotation formula:** read in its source (Duff and others, 2017). It is the same, line by line.
 - In our own simulation one of three runs gave 4.2955 Compton hits instead of 4.3004. Two more with other random numbers gave 4.3005 and 4.3007, so it was noise.
+- **Sabian asked if the documentation is really complete. It wasn't.** Results and log were there, but the status pages still had yesterday's numbers, and `METHOD.md` didn't say how anything was checked. Fixed: `METHOD.md` section 8 (all nine checks with results and limits), `research/README.md`, `CHECKLIST.md`, `DOWNLOAD_FIRST.md` and `AGENTS.md`.
+- Seven decisions about the draft build rules are with Sabian: noise limit, tests before B1 must pass, hidden case, locked tests and attempts, what 0.5% means in B6, Geant4 again after a fail, all small technical rules.

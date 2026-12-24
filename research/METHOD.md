@@ -59,7 +59,7 @@ When we try to get a paper and can't, or read it and leave it out, that gets a c
 ## 6. What to be honest about
 
 - **AI did the screening, no human checked the dropped papers.** Claude Opus looked at 106 of the dropped ones and found none that should have stayed.
-- **AI did the full reading too.** Scripts check that every quote is really in the paper. No human read the papers in full to check the findings.
+- **AI did the full reading too.** Scripts check that every quote is really in the paper, and other AI agents compared the findings we use with the papers (section 8). No human read the papers in full to check the findings.
 - Both screeners were the same AI model, so they can share blind spots.
 - The wide "one yes is enough" rule was chosen **after** seeing the first results.
 - Round 1 found 13 of 15 papers we already knew, and missed three GPU engines. That's why round 2 exists.
@@ -75,3 +75,27 @@ When we try to get a paper and can't, or read it and leave it out, that gets a c
 5. Change the written answers by hand, and write what changed in [../LOG.md](../LOG.md).
 
 Text between `AUTO` and `END` markers gets overwritten. Don't edit it by hand.
+
+## 8. How everything was checked
+
+Written 24 Dec 2026. Nobody checked their own work: every step was done by another agent or another model than the one that wrote it.
+
+| Step | What was compared | Result | Where to see it |
+|---|---|---|---|
+| 1. Script | every quote with the text of its paper, every link, every citation | 2,132 quotes, 0 errors. Runs again after every change | [check_docs.py](check_docs.py) |
+| 2. Audit of the findings | every finding that an answer uses, or that was just added, with the paper itself | 904 checked: 654 right, 250 corrected or marked | [AUDIT.md](AUDIT.md), [AUDIT.csv](audit/AUDIT.csv) |
+| 3. Audit of the basics | all findings of R8 with their sources and both web standards | 408 checked: 331 right, 77 corrected or marked | [AUDIT_R8.csv](audit/AUDIT_R8.csv) |
+| 4. Second check | the changed sentences in all documents with the papers | 290 lines, 62 fixes. In R8 34 rows, 3 fixes | `audit/changes_*.csv`, `audit/check_*.csv` |
+| 5. Two outside reviews | the key points by neon and by agy, another AI tool. Claude checked every point against the sources before using it | neon: 10 points, all used. agy: 15 points, 12 right, 1 half right, 2 mostly or partly there already | [LOG.md](../LOG.md), [changes_agy.csv](audit/changes_agy.csv) |
+| 6. Last pass | every conclusion with its findings, and all documents with each other | 130 problems, 127 fixes, 3 were double | `audit/last_*.csv` |
+| 7. What would an AI have to guess? | one agent planned the engine and one the tests, only from our documents | 81 gaps, one answer to each | [build rules, draft](BUILD_RULES_DRAFT.md), `audit/gaps_*.csv` |
+| 8. Attack on the draft | the draft rules with the locked test, the decisions, both standards and own calculations | 28 problems, all fixed. Nobody has checked the draft again after that | [check_BUILD_RULES.csv](audit/check_BUILD_RULES.csv) |
+| 9. Own calculations | the claims that matter most, repeated by Claude in small simulations. They fit our Geant4 results | see the scripts | [agy_check.py](audit/agy_check.py), [gaps_check.py](audit/gaps_check.py) |
+
+**The checks were wrong sometimes too**, and those mistakes are written down in [AI_MISTAKES.md](../AI_MISTAKES.md).
+
+**What this doesn't prove:**
+- Almost all checkers are the same kind of AI, so they can share blind spots. Agy found a missing rule that all of ours had overlooked.
+- No human compared the findings with the papers.
+- Findings that no answer uses weren't audited.
+- The simulations are ours, not the engine. Nothing has run on a GPU yet.

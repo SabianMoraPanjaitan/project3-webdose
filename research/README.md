@@ -2,7 +2,7 @@
 
 One document per question. Read these instead of old chats.
 
-**Status (23 Dec 2026): NOT FINAL.** Every question has a written document, but most close papers still need a full read. Nothing gets built until this is final ([checklist](../CHECKLIST.md)).
+**Status (24 Dec 2026, evening): almost final.** Every question has a document, all findings we use were compared with their papers, and all conclusions were checked one last time. 299 papers are read. All of the closest ones are read, except three that nobody could open. Still open: 16 papers read only partly, a last search for new papers, and Sabian's OK. Nothing gets built until this is final ([checklist](../CHECKLIST.md)).
 
 ## The answers so far
 
@@ -15,7 +15,7 @@ One document per question. Read these instead of old chats.
 | [R5](R5.md) Proofs | Narrow properties have been proven, but the projects we read still trust something. We found no proof of a counter like ours | Good |
 | [R6](R6.md) AI mistakes, and B5 | AI code often runs and is still wrong. No single check is enough, so B5 measures each one | Good, but mostly not from dose code |
 | [R7](R7.md) Machine learning, and B7 | Networks can clean noise well. Two papers compared with a normal filter and the network won, once by a little. We found no test in the same total time | Medium |
-| [R8](R8.md) The basics under our engine | Section 2 has the rules for our shader and browser code | 18 of 28 sources read, plus the standards. All 394 findings checked |
+| [R8](R8.md) The basics under our engine | Section 2 has the rules for our shader and browser code | 19 of 29 sources read, plus the standards. All 408 findings checked |
 | [Audit](AUDIT.md) Are the findings themselves right? | Done for the 904 findings we use or just added | 654 right, 250 corrected or marked. The answers are updated and checked again |
 | [Key points](KEY_POINTS.md) | The master sheet: the most important points from all papers, for the methodology | |
 | [Build rules, draft](BUILD_RULES_DRAFT.md) | One answer to each of the 81 things an AI would have to guess while building and testing. Proposals, not decided | |
@@ -39,13 +39,13 @@ One document per question. Read these instead of old chats.
 | **Total** | **1,275** | **464** | **295** | **107** | **58** | **0** | **3** | **2,132** |
 <!-- END -->
 
-"Need a full read" = closeness 2 or 3. One background paper and three papers we already knew are read too, so 283 in total, 16 of them partly. The list per paper: [reading_list.csv](reading_list.csv).
+"Need a full read" = closeness 2 or 3. One background paper and three papers we already knew are read too, so 299 in total, 16 of them partly. The list per paper: [reading_list.csv](reading_list.csv).
 
 ## Final means
 
 - [x] Every question has its own document
 - [ ] Every close paper is read, left out with a reason, or marked "no access"
-- [ ] The answers are updated after those reads
+- [x] The answers are updated after the reads and checks so far (24 Dec). Again if tonight's reads change something
 - [ ] Sabian read all documents and says OK
 
 ## Where everything is
