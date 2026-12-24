@@ -299,3 +299,4 @@ The other corrected rows of the key points went in too. Those only make our clai
 - **Low energies:** 92% of the photoelectric hits are below 100 keV, also with a 511 keV beam. But 5% more photoelectric changes the dose by at most about 0.06% in the seven slices we looked at.
 - Vacuum treated as water in the first millimetre would lower every slice by 0.96%.
 - Nothing is changed in the documents yet, Sabian decides first.
+- Sabian is learning linear algebra for machine learning now, and wants a list of what to learn for this project once the research is done. It is on the checklist.

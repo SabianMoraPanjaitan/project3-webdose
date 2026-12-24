@@ -39,6 +39,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Review of the key points and R8 by another model (agy), all 15 points checked (24 Dec)
 - [ ] Sabian decides on the 15 points, then they go into the documents
 - [ ] All conclusions one last time
+- [ ] When the research is done: a short list for Sabian of what to learn for this project, in order, tied to the parts of the engine (he is learning linear algebra now)
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers
 - [x] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
 - [x] Neon's ten points checked against the sources (24 Dec)
