@@ -51,3 +51,4 @@ Every real mistake AI makes in this project goes here. The code ones become our 
 | 25 Dec 2026 | Checking agent | Compared the wrong two things in one finding (P4-7) | A second agent that read the same paper | no, not code |
 | 25 Dec 2026 | Claude and the checking agents | The tests had holes: one random number used twice (type of hit and turn angle) passes all of them and B1 | A new agent that planted 30 bugs in its own engine | yes, the best one so far |
 | 25 Dec 2026 | Claude and the checking agent | A fix for the random beam put its start exactly on the border of two slices, so a right engine could fail | The same agent | no, it's in the test |
+| 25 Dec 2026 | Claude | Cited a finding from memory in the first draft of `METHODOLOGY.md`: F254 is about buffer size, not about buffers that start at 0 | Claude, by printing every cited finding next to its sentence | no, not code |

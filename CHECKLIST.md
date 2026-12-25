@@ -30,7 +30,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Two agents list everything an AI would have to guess, 81 gaps, merged and checked (24 Dec)
 - [x] Sabian said yes to all seven points of `research/BUILD_RULES.md` (24 Dec)
 - [x] Build rules checked again: 21 problems, 20 fixed (24 Dec)
-- [ ] Sabian: seven decisions for the methodology, listed in the log on 25 Dec (the first one: do the hidden case and the bug runs in B5 count as attempts?)
+- [x] Sabian said yes to all seven decisions for the methodology (25 Dec, `research/BUILD_RULES.md`, points 8 to 14)
 - [x] The 16 half-read papers read to the end, 57 new findings (24 Dec)
 - [x] Those 57 findings and 6 corrections of old ones checked by other agents and merged (25 Dec)
 - [x] Four agents searched for new papers and software, 57 hits, 19 of them close (24 Dec)
@@ -96,8 +96,6 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [ ] Self-test page: buffer limit and a known-answer shader
 - [ ] Philox gives the published test answers
 - [ ] 64-bit dose counter gives the known answers
-- [ ] Lean proof: voxel index stays in bounds
-- [ ] Lean proof: counter carries correctly and never overflows
 - [ ] Photons with no collision follow exp(-mu z)
 - [ ] Energy adds up
 - [ ] Number of Compton and photoelectric hits matches Geant4
@@ -107,9 +105,14 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 **Result**
 - [ ] B1 test run once, result written down, pass or fail
 - [ ] Second check: differences average 0 and spread as much as the noise predicts
-- [ ] Simple web page: run button, depth curve, dose slice
+- [ ] Simple web page: run button, depth curve, dose picture from the side
 - [ ] I can explain every part without help
 - [ ] README and results on GitHub
+
+**After B1** (doesn't block it, decided 25 Dec)
+- [ ] Hidden case: Sabian picks energy and beam width
+- [ ] Lean proof: voxel index stays in bounds
+- [ ] Lean proof: counter carries correctly and never overflows
 
 ## Spare time, in this order
 
