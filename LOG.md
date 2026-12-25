@@ -476,6 +476,10 @@ The other corrected rows of the key points went in too. Those only make our clai
 
 - **15:54: two agy runs also checked the five fixes** (652751e and 8049485, the same methodology text). Both: all five right and complete, no blockers, ready to build. One simulated test 8 with its new widths: a right engine differs in 0 of 1,000 photons, the planted mistake in 429, 159 and 387 (Claude had at least 411, 130 and 353). Both missed codex's two points and called the sticking-out refusal complete. Their yes doesn't cover the fixes of those two.
 
+- **16:02: which languages we have:** C, C++ and Lean 4 (4.36) work on Windows, C and C++ in Ubuntu. Rust is installed on Windows, but can't build anything, because the linker is missing. Rattle isn't installed. B1 needs none of them, so nothing gets changed now.
+- **Why the engine isn't in Rust** (Sabian asked): WebGPU in the browser only takes WGSL. Rust would need a translator, and then a wrong dose could be our mistake or the translator's. For the code around the shader Rust would work, but B1 gains almost nothing from it.
+- **Order decided by Sabian:** first the web app up to and including the neural network (B7), then a desktop app in Rust.
+
 ## START HERE (25 Dec 2026, 15:54)
 
 1. Sabian pushes.

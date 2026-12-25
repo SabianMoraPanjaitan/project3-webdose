@@ -77,6 +77,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 **Later, ideas by Sabian (23 Dec 2026)**
 - [ ] `OUTSIDE_THE_BOX.md`, after `METHODOLOGY.md` is final: 10 Claude, 10 Gemini and 10 GPT sessions answer what in nature works like our problems (animals, brain, plants), and which algorithm we could borrow. Compare the 30 answers
 - [ ] Test the same small part of the engine in Rust, in Lean 4 with C++, and in [Rattle](https://github.com/anthropics/rattle). On the processor, not in the browser
+- [ ] Desktop app in Rust (Sabian, 25 Dec), only after the web app is finished, B7 (machine learning) included. The same WGSL shader can probably be used again through `wgpu`, but it needs its own check against Geant4, because another program compiles it there
 
 **GitHub:** Geant4 results, research documents and the log are pushed (23 Dec 2026). After every finished step Claude copies and commits, and Sabian pushes.
 
