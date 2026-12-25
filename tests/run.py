@@ -1833,9 +1833,9 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
 
     # Single source of truth: pull specs from _build_engine_specs!
     suite_kind = str(inputs.get("suite") or ("full" if test_id == "17f" else ("quick" if test_id == "17s" else "full")))
-    s8_val = int(inputs.get("secret8", seed)) if test_id in ("8", "8a", "8b", "8c") else None
+    s8_val = int(inputs.get("secret8", seed)) if test_id in ("8", "8a", "8b", "8c", "14_8a", "14_8b", "14_8c", "meta_8a", "meta_8b", "meta_8c") else None
     t18_val: tuple[float, tuple[float, float, float], tuple[float, float, float]] | None = None
-    if test_id == "18":
+    if test_id == "18" or (test_id in ("14_18", "meta_18") and all(k in inputs for k in ("startEnergy", "face", "direction"))):
         if not all(k in inputs for k in ("startEnergy", "face", "direction")):
             raise RuntimeError("again test 18 requires saved startEnergy, face, and direction in result file")
         t18_val = (float(inputs["startEnergy"]), tuple(inputs["face"]), tuple(inputs["direction"]))
