@@ -388,3 +388,13 @@ The other corrected rows of the key points went in too. Those only make our clai
 - **Check of the changed R1 and overview is back: 13 problems, all fixed** (`research/audit/C5.csv`). The worst one was Claude's: R1 already counted today's search, which is still running. Also, `project3.md` still had the old answer to R1.
 - **Check of the changed B6, R3 and R4 is back: 11 problems, all fixed** (`research/audit/C6.csv`). The biggest one: we said the measured error of `exp` is inside the standard's limit, but the report doesn't say where on the range it was measured. No conclusion changed.
 - **Consensus search is back** (`research/audit/new_consensus.csv`): 6 searches, 599 results, abstracts only. None of the three claims is broken: the gap, planted bugs in dose code, and the equivalence test for dose. NMdose came up in only one of the three searches for the gap, so an empty search proves little. Four papers added to R3 as not read in full. One gives an idea for an extra test (average path length, known exactly), not checked yet and not in the plan.
+- **The guess list is back** (`research/audit/guess_list.csv`): an agent played the building AI and found 34 places where it would have to guess: 10 that block the work, 12 that change the result, 12 small. All 34 get an answer in `METHODOLOGY.md`. It also checked our numbers again (table, Geant4 results, chi-square limits, cutoff share, two Philox answers) and they agree.
+- **Four places where our documents disagree:** if the hidden case counts as an attempt, how often results are read back (`R2.md` against the build rules), if the Lean proofs come before B1, and the dose picture on the web page, which the planned counters can't make. The Geant4 run script also can't do a second attempt yet, because its seeds are fixed.
+- **Seven decisions for Sabian, with Claude's pick (open):**
+  1. The hidden case and the runs with planted bugs don't count as attempts at B1
+  2. After a failed test: find the cause, fix it, run the same test with the same seed. No cause found: stop and ask him
+  3. If the RTX 3050 fails the start-up test: stop and ask him, never loosen the limit
+  4. The Lean proofs come after B1 and don't block it
+  5. Add the counters for a dose picture (30 x 30, seen from the side) before B1, because adding them later means doing B1 again. Its columns have to add up exactly to the slice doses
+  6. A second agent writes the test program, not the one that builds the engine. Sabian locks it
+  7. In the hidden case he can change energy and beam width, not the direction
