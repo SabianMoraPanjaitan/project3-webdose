@@ -102,6 +102,8 @@ Written 24 Dec 2026, last update 25 Dec 2026. Nobody checked their own work: eve
 | 18. agy again, and the bug hunt (25 Dec) | the whole text, and 82 planted coding mistakes against all tests | agy: 8 points, all right, one of its code suggestions wrong. Bug hunt: 16 mistakes that matter got past every test before B1, extra checks added | [agy](audit/methodology_agy2.csv), [82 mistakes](audit/methodology_bugs.csv) |
 | 19. Last round, only blockers (25 Dec) | the whole text, by codex, agy, and another agy after the first four fixes | 5 points, all right, all fixed. None touches the locked B1 test. For one of them codex's fix wasn't enough, ours covers more | [codex and agy](audit/methodology_codex.csv), [Claude's recalculation](audit/codex_methodology_check.py) |
 | 20. Opus once more (25 Dec) | the version before the fixes of row 19, with its own trial engine and a new Geant4 run | no blockers. Total dose 0.002% above Geant4 (B1), 0.024% below (hidden case at 50 keV and 28 cm). It missed the five points of row 19 | [log](../LOG.md) |
+| 21. codex again (25 Dec) | the five fixes, and the whole text once more | the fixes are right. 2 refusals not complete, fixed. For one we didn't use codex's fix, because it would go against the locked B1 test | [codex and agy](audit/methodology_codex.csv), [recalculation](audit/codex_methodology_check.py) |
+| 22. agy twice more (25 Dec) | the five fixes, and the whole text once more | no blockers, ready to build. Both missed the two points of row 21 | [log](../LOG.md) |
 
 **The checks were wrong sometimes too**, and those mistakes are written down in [AI_MISTAKES.md](../AI_MISTAKES.md).
 

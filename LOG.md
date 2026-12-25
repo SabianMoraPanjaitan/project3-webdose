@@ -469,7 +469,14 @@ The other corrected rows of the key points went in too. Those only make our clai
   - It missed the five points that codex and agy found in that version. So "no blockers" from one reviewer isn't proof. The three files it saw changing were Claude's fixes.
 - Sabian sends codex and agy one more prompt, about the five fixes (commit 652751e). Stop rule proposed by Claude: small slips get fixed without another round, only wrong physics or a wrong engine that passes everything needs one.
 
-## START HERE (25 Dec 2026, 15:49)
+- **15:53: codex checked the five fixes** (652751e): all right. Two new points, both about settings that B1 and the hidden case never use:
+  - The refusal of a beam that sticks out was only tested along x. Test 22 now tries all four sides.
+  - A beam almost parallel to the surface: rounding moves the start by up to 14 cm. Recalculated: right. codex wanted to start the photons on the surface, but the locked `B1_TEST.md` says 1 mm before the water in both codes. So the start stays, and directions with a part below 0.01 towards the face are refused. At 0.01 the error is below 0.000001 cm.
+- Claude's advice: no further round. Both points only touch settings we don't use, and nobody found wrong physics in five readings today by codex, agy and Opus.
+
+- **15:54: two agy runs also checked the five fixes** (652751e and 8049485, the same methodology text). Both: all five right and complete, no blockers, ready to build. One simulated test 8 with its new widths: a right engine differs in 0 of 1,000 photons, the planted mistake in 429, 159 and 387 (Claude had at least 411, 130 and 353). Both missed codex's two points and called the sticking-out refusal complete. Their yes doesn't cover the fixes of those two.
+
+## START HERE (25 Dec 2026, 15:54)
 
 1. Sabian pushes.
 2. **Sabian says OK to `METHODOLOGY.md`.** Everything else for it is done.

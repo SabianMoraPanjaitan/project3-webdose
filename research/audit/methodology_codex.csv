@@ -4,3 +4,5 @@ id,who,section,point,verdict,done
 3,codex,7.3 and 9.3 test 8,"an engine that always uses 10 cm passes every test before B1, and B1",right,"fixed, but with widths 4 and 20 cm in two runs. codex's 8 cm would miss an engine that never goes above 10"
 4,agy,6 and 7.5,"mass of one cell of the dose picture is missing, 30 g",right (1 x 30 x 1 cm of water),"fixed: row in section 6, formulas in 7.5"
 5,"agy, another run, on 29604f6",9.2 and test 14,"9.2 skips only the photon number sum in test 15 c), test 14 skips all of 9.2",right,"fixed: nothing is skipped in 15 c), the sum has its own number there"
+6,"codex, second look, on 652751e",7.5 and test 22,"an engine that checks the square only along x passes test 22",right,"fixed: test 22 tries all four sides"
+7,"codex, second look, on 652751e",7.1 and 7.3,"a beam almost parallel to the face: rounding moves the start by up to 14 cm","right (recalculated). Never used in B1 or the hidden case","fixed, but not codex's way: B1_TEST.md says the photons start 1 mm before the water in both codes, so the start stays and such directions are refused"

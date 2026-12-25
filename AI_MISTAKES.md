@@ -69,3 +69,6 @@ Every real mistake AI makes in this project goes here. The code ones become our 
 | 25 Dec 2026 | Claude | The mass of one cell of the dose picture (30 g) was missing, only the slice (900 g) was there | Review by another model (agy) | yes: a picture 30 times too low |
 | 25 Dec 2026 | codex | Its fix for the fixed 10 cm (test with 8 cm) misses an engine that never goes above 10 cm | Claude, by trying four widths | no, a mistake in a test |
 | 25 Dec 2026 | Claude | Two rows of the methodology contradicted each other: which checks test 15 c) may skip. Came in with a late fix that changed only one of the two places | Review by another model (agy) | no, a mistake in the text |
+| 25 Dec 2026 | Claude | The new refusal of a beam that sticks out was only tested along x, so an engine that forgets y would have passed | Review by another model (codex) | yes: a check on one axis only |
+| 25 Dec 2026 | Claude | A beam almost parallel to the surface was allowed, and rounding moves its start by up to 14 cm | Review by another model (codex), recalculated by Claude | yes: rounding with a huge number |
+| 25 Dec 2026 | codex | Its fix (start on the surface) goes against the locked B1 test, which says 1 mm before the water in both codes | Claude, by comparing with `B1_TEST.md` | no |

@@ -61,3 +61,9 @@ for name,E,cut,face,d,ws in(('511 keV',510.99891,10,(0,0,0),(0,0,1),(10,)),('30 
             R.append(int(((a[0]!=b[0])|(a[1]!=b[1])).sum())); B.append(int(((a[0]!=c[0])|(a[1]!=c[1])).sum()))
         print(f'{name:8} width {w:2}: right engine at most {max(R)}, mistake "same word for type and turn angle from step 2 on" at least {min(B)}')
 print('== agy: mass of one picture cell'); print('1 x 30 x 1 cm x 1 g/cm3 =',1*30*1*1,'g, 30 of them =',30*30,'g = one slice')
+print('== codex, second look: (p - gap x d) + gap x d in 32-bit, largest error over 200,000 starts')
+print('its example, face x = 14, direction (1, 0, 1e-10): photon enters at x =',float(f32(f32(14)-f32(1e9))+f32(1e9)))
+x=np.random.default_rng(1).uniform(-15,15,200000).astype(f32)
+for dz in(.866,.1,.01,.001,1e-4,1e-6):
+    v=f32(f32(.1/dz)*f32(np.sqrt(1-dz*dz))); print(f'direction part towards the face {dz}: {np.abs(((x-v)+v).astype(f64)-x.astype(f64)).max():.1e} cm')
+print('length of the refused direction in test 22:',np.sqrt(.99996**2+.009**2))
