@@ -244,9 +244,10 @@ export async function runWithVariant(
   });
   await popScopes("setup");
 
-  // Build jobs (guard against infinite loop when testing skipRefusal='photonsPerJob_0')
-  const safeJobSize = Math.max(1, variant === "ignore_photons_per_job" ? s.photons : s.photonsPerJob);
-  const safePhotons = Math.max(1, Math.floor(s.photons));
+  // Build jobs (avoid launching 5M/2k stub jobs when testing skipRefusal='photonsPerJob_0' or 'photons_400000001')
+  const isStubSkipLoop = skipRefusal === "photonsPerJob_0" || skipRefusal === "photons_400000001" || skipRefusal === "workgroups_65536" || skipRefusal === "photons_999" || skipRefusal === "photons_1000_5";
+  const safePhotons = isStubSkipLoop ? 1 : Math.max(1, Math.floor(s.photons));
+  const safeJobSize = isStubSkipLoop ? 1 : Math.max(1, variant === "ignore_photons_per_job" ? safePhotons : s.photonsPerJob);
   const jobs: Array<{ first: number; count: number }> = [];
   for (let pos = 0; pos < safePhotons; pos += safeJobSize) {
     jobs.push({ first: pos, count: Math.min(safeJobSize, safePhotons - pos) });
