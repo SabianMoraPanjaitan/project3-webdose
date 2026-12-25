@@ -19,6 +19,8 @@ export type StubVariant =
   | "right"
   | "ignore_photons_per_job"
   | "ignore_reverse_jobs"
+  | "wrong_workgroups"
+  | "wrong_job_photons"
   | "missing_energy_check"
   | "missing_nan_check"
   | "square_only_x"
@@ -266,7 +268,8 @@ export async function runWithVariant(
     u32[0] = s.seed >>> 0;
     u32[1] = s.runNumber >>> 0;
     u32[2] = job.first >>> 0;
-    u32[3] = job.count >>> 0;
+    const reportedJobPhotons = variant === "wrong_job_photons" ? Math.max(1, job.count - 1) : job.count;
+    u32[3] = reportedJobPhotons >>> 0;
     f32[4] = s.startEnergy;
     f32[5] = s.cutoff;
     f32[6] = s.beamSize;
@@ -285,7 +288,8 @@ export async function runWithVariant(
     const enc = device.createCommandEncoder();
     const pass = enc.beginComputePass();
     pass.setPipeline(pipeline);
-    const wgs = skipRefusal === "workgroups_65536" ? 1 : Math.ceil(job.count / wg);
+    const baseWgs = skipRefusal === "workgroups_65536" ? 1 : Math.ceil(job.count / wg);
+    const wgs = variant === "wrong_workgroups" ? Math.max(1, baseWgs - 1) : baseWgs;
     pass.dispatchWorkgroups(wgs, 1, 1);
     pass.end();
     device.queue.submit([enc.finish()]);

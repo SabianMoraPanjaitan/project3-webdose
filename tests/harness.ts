@@ -40,6 +40,7 @@ interface HarnessPlan {
   t15a_bits?: number[];
   small_only?: string[];
   photons_per_job?: number;
+  post_each?: boolean;
 }
 
 function setStatus(msg: string): void {
@@ -118,9 +119,11 @@ function computeGap(face: [number, number, number], dir: [number, number, number
 async function readBufferWithFiller(
   device: GPUDevice,
   src: GPUBuffer,
-  wordCount: number
+  wordCount: number,
+  opts: { copyBytes?: number; ignoreFiller?: boolean } = {}
 ): Promise<{ data: Uint32Array; fillerFound: boolean }> {
   const bytes = wordCount * 4;
+  const copyBytes = opts.copyBytes ?? bytes;
   const readBuf = device.createBuffer({
     size: bytes,
     usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
@@ -130,13 +133,15 @@ async function readBufferWithFiller(
   readBuf.unmap();
 
   const enc = device.createCommandEncoder();
-  enc.copyBufferToBuffer(src, 0, readBuf, 0, bytes);
+  if (copyBytes > 0) {
+    enc.copyBufferToBuffer(src, 0, readBuf, 0, copyBytes);
+  }
   device.queue.submit([enc.finish()]);
   await readBuf.mapAsync(GPUMapMode.READ);
   const data = new Uint32Array(readBuf.getMappedRange().slice(0));
   readBuf.unmap();
   readBuf.destroy();
-  const fillerFound = data.some((w) => w === FILLER);
+  const fillerFound = opts.ignoreFiller ? false : data.some((w) => w === FILLER);
   return { data, fillerFound };
 }
 
@@ -976,18 +981,33 @@ async function runTest22Suite(
     results.push({ name: c.name, refused });
     if (!refused) failures.push(`${variantName}:${c.name}`);
   }
-  // Check 0xDEADBEEF filler detection explicitly
+  // Check 0xDEADBEEF filler detection directly inside readBufferWithFiller()
   if (!extraCase) {
     const tmpBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-    const chk = await readBufferWithFiller(device, tmpBuf, 4);
+    const fullCopy = await readBufferWithFiller(device, tmpBuf, 4);
+    const partialCopy = await readBufferWithFiller(device, tmpBuf, 4, { copyBytes: 12 });
+    const partialWordLeft = partialCopy.data[3] === FILLER;
+    const fillerDetected = partialWordLeft && partialCopy.fillerFound;
     tmpBuf.destroy();
-    // Wait: copy overwrites filler with 0s, so check that explicit filler check detects 0xDEADBEEF!
-    const fakeWithFiller = new Uint32Array([0, FILLER, 0, 0]);
-    const fillerDetected = fakeWithFiller.some((w) => w === FILLER);
-    if (!fillerDetected || chk.fillerFound) failures.push(`${variantName}:filler_check`);
+    if (!fillerDetected || fullCopy.fillerFound) failures.push(`${variantName}:filler_check`);
     results.push({ name: "filler_deadbeef_detected", refused: fillerDetected });
   }
   return { pass: failures.length === 0, failures, cases: results };
+}
+
+async function runStubFillerMutant(device: GPUDevice): Promise<Record<string, unknown>> {
+  const tmpBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+  const blind = await readBufferWithFiller(device, tmpBuf, 4, { copyBytes: 12, ignoreFiller: true });
+  tmpBuf.destroy();
+  // A blind reader fails to notice the leftover 0xDEADBEEF word -> returns pass=false (mutant caught!)
+  const hasWord = blind.data[3] === FILLER;
+  const refused = blind.fillerFound;
+  return {
+    name: "readBufferWithFiller ignores 0xDEADBEEF",
+    variant: "ignore_filler",
+    pass: hasWord && refused,
+    cases: [{ name: "filler_deadbeef_detected", refused }],
+  };
 }
 
 async function runStubTest17Checks(
@@ -1040,6 +1060,18 @@ async function runStubTest17Checks(
   r = await StubEngine.runWithVariant(w.wrapped, table, { ...base, reverseJobs: true }, "ignore_reverse_jobs");
   r.result.destroy(); r.record.destroy();
   results.push({ name: "ignore reverseJobs", pass: checkOrder(w.jobs, [800000, 600000, 400000, 200000, 0]), jobs: w.jobs.length });
+
+  // Mutant: wrong number of workgroups
+  w.clearLog();
+  r = await StubEngine.runWithVariant(w.wrapped, table, base, "wrong_workgroups");
+  r.result.destroy(); r.record.destroy();
+  results.push({ name: "wrong workgroups count", pass: checkOrder(w.jobs, [0, 200000, 400000, 600000, 800000]), jobs: w.jobs.length });
+
+  // Mutant: wrong number of photons in a job
+  w.clearLog();
+  r = await StubEngine.runWithVariant(w.wrapped, table, base, "wrong_job_photons");
+  r.result.destroy(); r.record.destroy();
+  results.push({ name: "wrong photons per job count", pass: checkOrder(w.jobs, [0, 200000, 400000, 600000, 800000]), jobs: w.jobs.length });
 
   return results;
 }
@@ -1138,6 +1170,29 @@ async function runEngineJob(
 
 async function main(): Promise<void> {
   const payload: Record<string, unknown> = { ok: false, error: null };
+  const externalViolations: string[] = [];
+  const origFetch = globalThis.fetch.bind(globalThis);
+  const selfOrigin = window.location.origin;
+
+  document.addEventListener("securitypolicyviolation", (ev) => {
+    const uri = ev.blockedURI || "(unknown)";
+    if (externalViolations.length < 20) externalViolations.push(`csp:${ev.effectiveDirective}:${uri}`);
+  });
+
+  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    try {
+      const rawUrl = typeof input === "string" ? input : (input instanceof URL ? input.href : input.url);
+      const parsed = new URL(rawUrl, window.location.href);
+      if (parsed.origin !== selfOrigin) {
+        if (externalViolations.length < 20) externalViolations.push(`fetch:${parsed.origin}${parsed.pathname}`);
+      }
+    } catch {
+      if (externalViolations.length < 20) externalViolations.push("fetch:invalid_url");
+    }
+    return origFetch(input, init);
+  };
+
+  let activeDevice: GPUDevice | null = null;
   try {
     if (!navigator.gpu) throw new Error("WebGPU not available");
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
@@ -1164,6 +1219,7 @@ async function main(): Promise<void> {
     }
 
     const device = await adapter.requestDevice();
+    activeDevice = device;
     const uncapturedErrors: string[] = [];
     device.addEventListener("uncapturederror", (ev: GPUUncapturedErrorEvent) => {
       if (uncapturedErrors.length < 10) uncapturedErrors.push(ev.error.message);
@@ -1225,6 +1281,7 @@ async function main(): Promise<void> {
         );
         t22Mutants.push({ name: ms.name, variant: ms.skip ?? ms.v, pass: res.pass, cases: res.cases });
       }
+      t22Mutants.push(await runStubFillerMutant(device));
       payload.t22_mutants = t22Mutants;
       payload.ok = true;
     } else if (plan.mode === "small") {
@@ -1275,12 +1332,48 @@ async function main(): Promise<void> {
       payload.ok = lost === null;
     } else if (plan.mode === "engine") {
       const engOut: Record<string, unknown> = {};
+      let stoppedByServer = false;
       for (const spec of plan.engine_runs ?? []) {
         setStatus(`Running engine job ${spec.id}...`);
-        engOut[spec.id] = await runEngineJob(device, plan, spec);
+        if (plan.post_each) {
+          let runData: Record<string, unknown>;
+          try {
+            runData = await runEngineJob(device, plan, spec);
+          } catch (runErr) {
+            const lostNow = await Promise.race([device.lost, Promise.resolve(null)]);
+            if (lostNow !== null) {
+              payload.deviceLost = lostNow.message || "device lost";
+              runData = { id: spec.id, deviceLost: true, error: payload.deviceLost };
+            } else {
+              throw runErr;
+            }
+          }
+          if (externalViolations.length > 0) {
+            runData.externalViolation = externalViolations.join("; ");
+          }
+          const saveResp = await origFetch("/save_run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: spec.id,
+              run: runData,
+              gpu: payload.gpu,
+              chrome: payload.chrome,
+            }),
+          });
+          if (!saveResp.ok) {
+            stoppedByServer = true;
+            payload.stoppedByServer = true;
+            break;
+          }
+        } else {
+          engOut[spec.id] = await runEngineJob(device, plan, spec);
+        }
       }
-      payload.engine = engOut;
-      payload.ok = true;
+      if (!plan.post_each) {
+        payload.engine = engOut;
+      }
+      payload.ok = !stoppedByServer && !payload.deviceLost;
     } else if (plan.mode === "t22") {
       setStatus("Running Test 22 on engine...");
       payload.t22_right = await runTest22Suite(device, adapter, tableArr, RealEngine.run, "engine");
@@ -1301,10 +1394,40 @@ async function main(): Promise<void> {
   } catch (err) {
     payload.ok = false;
     payload.error = err instanceof Error ? `${err.message}\n${err.stack ?? ""}` : String(err);
+    if (activeDevice) {
+      const lostCatch = await Promise.race([activeDevice.lost, Promise.resolve(null)]);
+      if (lostCatch !== null) {
+        payload.deviceLost = lostCatch.message || "device lost";
+      }
+    }
   }
 
-  setStatus(payload.ok ? "Done! Posting results..." : `FAILED: ${payload.error}`);
-  await fetch("/result", {
+  // Also inspect browser resource entries for any non-self origin
+  try {
+    const entries = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+    for (const e of entries) {
+      try {
+        const u = new URL(e.name, window.location.href);
+        if (u.origin !== selfOrigin) {
+          const msg = `resource:${u.origin}${u.pathname}`;
+          if (!externalViolations.includes(msg) && externalViolations.length < 20) {
+            externalViolations.push(msg);
+          }
+        }
+      } catch {
+        // ignore unparseable pseudo-URLs
+      }
+    }
+  } catch {
+    // ignore if performance API unavailable
+  }
+  if (externalViolations.length > 0) {
+    payload.externalViolation = externalViolations.join("; ");
+    payload.ok = false;
+  }
+
+  setStatus(payload.ok ? "Done! Posting results..." : `FAILED: ${payload.error ?? payload.externalViolation ?? payload.deviceLost ?? "see server log"}`);
+  await origFetch("/result", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

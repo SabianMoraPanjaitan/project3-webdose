@@ -80,8 +80,11 @@ from checks import (
     check_test17_same_bits,
     check_test18_random_beam,
     check_test20_six_axes,
+    expected_jobs_for_spec,
     planned_seed,
+    spec_to_run_settings,
     validate_seed_allowed,
+    verify_engine_run_meta,
 )
 from reference import (
     BINS,
@@ -427,7 +430,39 @@ def _draw_t18_params() -> tuple[float, tuple[float, float, float], tuple[float, 
 # Local web server (CSP: default-src 'self') + Chrome launcher
 # ---------------------------------------------------------------------------
 
-def _run_in_chrome(plan: dict[str, Any], *, timeout_s: int = 300) -> dict[str, Any]:
+def _compute_timeout_s(
+    specs: list[dict[str, Any]],
+    j_size_default: int,
+    *,
+    min_s: int = 600,
+    reserve_frac: float = 0.2,
+    reserve_s: int = 120,
+) -> int:
+    """Section 7.5 / 13: derive Chrome wait time from total jobs * 0.5 s + reserve.
+
+    Reserve: +20% multiplicative margin plus 120 s fixed overhead for Chrome startup,
+    shader compilation, and buffer readback.
+    Example (hidden): 10 * 210M / 200k = 10,500 jobs * 0.5 s = 5,250 s -> 6,420 s.
+    """
+    total_jobs = 0
+    for sp in specs:
+        st = sp["settings"]
+        photons = int(st["photons"])
+        if sp.get("skip_run_wrapper"):
+            total_jobs += 1
+        else:
+            j = max(1, int(st.get("photonsPerJob", j_size_default)))
+            total_jobs += math.ceil(photons / j)
+    budget_s = total_jobs * 0.5
+    return max(min_s, math.ceil(budget_s * (1.0 + reserve_frac) + reserve_s))
+
+
+def _run_in_chrome(
+    plan: dict[str, Any],
+    *,
+    timeout_s: int = 300,
+    on_run: Any | None = None,
+) -> dict[str, Any]:
     received: dict[str, Any] = {}
     external_violation: list[str] = []
     done = threading.Event()
@@ -456,6 +491,21 @@ def _run_in_chrome(plan: dict[str, Any], *, timeout_s: int = 300) -> dict[str, A
             super().do_GET()
 
         def do_POST(self) -> None:
+            if self.path == "/save_run":
+                if on_run is None:
+                    self.send_error(404)
+                    return
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length)
+                msg = json.loads(raw.decode("utf-8"))
+                status_code, body_obj = on_run(msg)
+                body = json.dumps(body_obj).encode("utf-8")
+                self.send_response(status_code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if self.path != "/result":
                 self.send_error(404)
                 return
@@ -488,9 +538,24 @@ def _run_in_chrome(plan: dict[str, Any], *, timeout_s: int = 300) -> dict[str, A
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
+    deadline = datetime.now().timestamp() + timeout_s
+    crashed = False
+    timed_out = False
     try:
-        if not done.wait(timeout=timeout_s):
-            raise RuntimeError(f"Timed out after {timeout_s}s waiting for Chrome harness result")
+        while not done.is_set():
+            now = datetime.now().timestamp()
+            rem = deadline - now
+            if rem <= 0:
+                timed_out = True
+                break
+            if done.wait(timeout=min(1.0, rem)):
+                break
+            if chrome_proc.poll() is not None:
+                # Grace period in case Chrome posted /result right as it exited
+                if done.wait(timeout=3.0):
+                    break
+                crashed = True
+                break
     finally:
         httpd.shutdown()
         httpd.server_close()
@@ -501,8 +566,15 @@ def _run_in_chrome(plan: dict[str, Any], *, timeout_s: int = 300) -> dict[str, A
             pass
 
     if external_violation:
-        raise RuntimeError(f"External request attempted: {external_violation}")
-    return received["data"]
+        return {"ok": False, "externalViolation": "; ".join(external_violation), "error": "External request attempted"}
+    if timed_out:
+        return {"ok": False, "timedOut": True, "error": f"Timed out after {timeout_s}s waiting for Chrome harness result"}
+    if crashed:
+        return {"ok": False, "chromeExited": True, "error": "Chrome exited before posting result"}
+    data = received["data"]
+    if data.get("externalViolation"):
+        data["ok"] = False
+    return data
 
 
 def _b64_to_u32(s: str) -> np.ndarray:
@@ -718,96 +790,9 @@ def _verify_small_results(
     return out
 
 
-def _spec_to_run_settings(spec: dict[str, Any]) -> RunSettings:
-    st = spec["settings"]
-    return RunSettings(
-        seed=int(st["seed"]),
-        photons=int(st["photons"]),
-        start_energy=float(st["startEnergy"]),
-        cutoff=float(st["cutoff"]),
-        beam_size=float(st["beamSize"]),
-        face=tuple(float(x) for x in st["face"]),
-        direction=tuple(float(x) for x in st["direction"]),
-        run_number=int(st["runNumber"]),
-        photons_per_job=int(st["photonsPerJob"]),
-        first_photon=int(st.get("firstPhoton", 0)),
-        reverse_jobs=bool(st.get("reverseJobs", False)),
-    )
-
-
-def _expected_jobs_for_spec(spec: dict[str, Any]) -> list[tuple[int, int, int]]:
-    st = spec["settings"]
-    photons = int(st["photons"])
-    first0 = int(st.get("firstPhoton", 0))
-    if spec.get("skip_run_wrapper"):
-        return [(first0, photons, math.ceil(photons / 64))]
-    j_size = max(1, int(st["photonsPerJob"]))
-    wg = int(st.get("workgroupSize", 64))
-    jobs: list[tuple[int, int, int]] = []
-    pos = 0
-    while pos < photons:
-        sz = min(j_size, photons - pos)
-        jobs.append((first0 + pos, sz, math.ceil(sz / wg)))
-        pos += sz
-    if st.get("reverseJobs"):
-        jobs.reverse()
-    return jobs
-
-
-def _verify_engine_run_meta(
-    spec: dict[str, Any],
-    data: dict[str, Any] | None,
-    expected_shader_sha256: str,
-) -> list[str]:
-    """Section 9.1: verify presence, deviceLost, filler, shader hash, jobs/workgroups, and settings BEFORE dose."""
-    sid = spec["id"]
-    if data is None:
-        return [f"{sid}: missing from harness response"]
-    errs: list[str] = []
-    if data.get("deviceLost"):
-        errs.append(f"{sid}: device lost during run")
-    if data.get("fillerFound"):
-        errs.append(f"{sid}: 0xDEADBEEF filler left in reading buffer")
-
-    # Shader hash check
-    if spec.get("skip_run_wrapper"):
-        got_sha = data.get("shader_sha256")
-        if got_sha != expected_shader_sha256:
-            errs.append(f"{sid}: shader hash mismatch ({got_sha} != {expected_shader_sha256})")
-    else:
-        sh_list = data.get("shaders")
-        if not isinstance(sh_list, list) or len(sh_list) == 0:
-            errs.append(f"{sid}: no shader created/logged")
-        elif any(h != expected_shader_sha256 for h in sh_list):
-            errs.append(f"{sid}: shader hash mismatch ({sh_list} != {expected_shader_sha256})")
-
-    # Jobs & workgroups check
-    jobs = data.get("jobs")
-    exp_jobs = _expected_jobs_for_spec(spec)
-    if not isinstance(jobs, list) or len(jobs) == 0:
-        errs.append(f"{sid}: no jobs submitted")
-    elif len(jobs) != len(exp_jobs):
-        errs.append(f"{sid}: job count {len(jobs)} != {len(exp_jobs)}")
-    else:
-        for i, (g, (ef, ec, ew)) in enumerate(zip(jobs, exp_jobs)):
-            if (
-                g.get("first_photon") != ef
-                or g.get("job_photons") != ec
-                or g.get("workgroups") != ew
-            ):
-                errs.append(f"{sid}: job[{i}] mismatch got={g} exp=({ef},{ec},{ew})")
-                break
-
-    # Settings match plan BEFORE inspecting any dose
-    actual_settings = data.get("actual_settings")
-    if not isinstance(actual_settings, dict):
-        errs.append(f"{sid}: missing actual_settings from uniform buffer")
-    else:
-        exp_rs = _spec_to_run_settings(spec)
-        sr = check_settings_match_plan(actual_settings, exp_rs)
-        if not sr.passed:
-            errs.append(f"{sid}: settings mismatch ({sr.measured})")
-    return errs
+_spec_to_run_settings = spec_to_run_settings
+_expected_jobs_for_spec = expected_jobs_for_spec
+_verify_engine_run_meta = verify_engine_run_meta
 
 
 def _run_output_to_b1_json(
@@ -962,6 +947,7 @@ def cmd_stub() -> int:
             "error": resp.get("error"),
             "uncapturedError": resp.get("uncapturedError"),
             "deviceLost": resp.get("deviceLost"),
+            "externalViolation": resp.get("externalViolation"),
             "gpu": resp.get("gpu"),
             "chrome": resp.get("chrome"),
         })
@@ -1143,16 +1129,19 @@ def cmd_copy(dest_str: str) -> int:
     dest.mkdir(parents=True)
     commit = _current_commit()
     copied_files: list[Path] = []
+    missing_items = [item for item in items if not (REPO_ROOT / item).exists()]
+    if missing_items:
+        shutil.rmtree(dest, ignore_errors=True)
+        print(f"copy refused: missing required item(s): {', '.join(missing_items)}", file=sys.stderr)
+        return 1
     for item in items:
         src = REPO_ROOT / item
-        if not src.exists():
-            continue
         dst = dest / item
         dst.parent.mkdir(parents=True, exist_ok=True)
         if src.is_dir():
             shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
             for p in dst.rglob("*"):
-                if p.is_file() and "node_modules" not in p.parts:
+                if p.is_file() and "__pycache__" not in p.parts:
                     copied_files.append(p)
         else:
             shutil.copy2(src, dst)
@@ -1184,6 +1173,7 @@ def cmd_small(*, prefix: str = "small", only: list[str] | None = None, t1_seed_o
             "chrome": resp.get("chrome"), "error": resp.get("error"),
             "uncapturedError": resp.get("uncapturedError"),
             "deviceLost": resp.get("deviceLost"),
+            "externalViolation": resp.get("externalViolation"),
             "status": "FAIL",
         })
         return 1
@@ -1228,6 +1218,145 @@ def _mk_engine_spec_settings(command: str, seed: int, photons: int, j_size: int,
     return d
 
 
+def _build_engine_specs(
+    command: str,
+    tests_to_run: str,
+    j_size: int,
+    *,
+    secret8: int | None = None,
+    t18_params: tuple[float, tuple[float, float, float], tuple[float, float, float]] | None = None,
+    seed_overrides: dict[str, int] | None = None,
+) -> tuple[list[dict[str, Any]], int, tuple[float, tuple[float, float, float], tuple[float, float, float]], dict[str, Any] | None]:
+    """Single source of truth for all engine test specs (shared by quick, big, full, and again)."""
+    ov = seed_overrides or {}
+
+    def mk_s(seed: int, photons: int, **kw: Any) -> dict[str, Any]:
+        return _mk_engine_spec_settings(command, seed, photons, j_size, **kw)
+
+    s8 = secret8 if secret8 is not None else _draw_secret8_seed()
+    rand_e18, f18, d18 = t18_params if t18_params is not None else _draw_t18_params()
+    specs: list[dict[str, Any]] = []
+    fresh_spec: dict[str, Any] | None = None
+
+    if tests_to_run in ("quick", "full"):
+        s11 = ov.get("11b", planned_seed(11))
+        s15 = ov.get("15", planned_seed(15))
+        s16a = ov.get("16a", planned_seed(16, 0))
+        s16b = ov.get("16b", planned_seed(16, 1))
+        s16c = ov.get("16c", planned_seed(16, 2))
+        s17 = ov.get("17", planned_seed(17))
+        specs += [
+            {"id": "8a", "settings": mk_s(s8, 1000, startEnergy=ELECTRON_MASS_KEV, beamSize=10.0)},
+            {"id": "8b", "settings": mk_s(s8, 1000, startEnergy=30.0, beamSize=4.0)},
+            {"id": "8c", "settings": mk_s(s8, 1000, startEnergy=511.0, beamSize=20.0, face=(2.0, -1.0, 0.0), direction=(0.353553, 0.353553, 0.866025), cutoff=100.0)},
+            {"id": "11b", "settings": mk_s(s11, 200_000, beamSize=0.0, direction=(0.5, 0.0, math.sqrt(3.0) / 2.0))},
+            {"id": "15b_e5", "skip_run_wrapper": True, "settings": mk_s(s15, 1000, startEnergy=5.0)},
+            {"id": "15b_t5", "skip_run_wrapper": True, "custom_table": [5.0] * 512, "settings": mk_s(s15, 1000)},
+            {"id": "15b_d12", "skip_run_wrapper": True, "settings": mk_s(s15, 1000, direction=(0.0, 0.0, 1.2))},
+            {"id": "15c", "skip_run_wrapper": True, "settings": mk_s(s15, 20_000, startEnergy=511.0, firstPhoton=399_980_000)},
+            {"id": "16a", "settings": mk_s(s16a, 200_000, face=(2.0, -1.0, 0.0))},
+            {"id": "16b", "settings": mk_s(s16b, 1_000_000, startEnergy=30.0, cutoff=100.0, beamSize=0.0, face=(1.9, -1.9, 0.0))},
+            {"id": "16c", "settings": mk_s(s16c, 1_000_000, startEnergy=30.0, cutoff=100.0, beamSize=0.0, face=(2.1, -2.1, 0.0))},
+        ]
+        n17 = 14_000_000 if tests_to_run == "full" else 1_000_000
+        specs += [
+            {"id": "17_J", "settings": mk_s(s17, n17, photonsPerJob=j_size)},
+            {"id": "17_J2", "settings": mk_s(s17, n17, photonsPerJob=max(1, j_size // 2))},
+            {"id": "17_65536", "settings": mk_s(s17, n17, photonsPerJob=65_536)},
+        ]
+        if tests_to_run == "full":
+            specs.append({"id": "17_rev", "settings": mk_s(s17, n17, photonsPerJob=j_size, reverseJobs=True)})
+            specs.append({"id": "17_wg32", "settings": mk_s(s17, n17, photonsPerJob=j_size, workgroupSize=32)})
+            specs.append({"id": "17_wg128", "settings": mk_s(s17, n17, photonsPerJob=j_size, workgroupSize=128)})
+            fresh_spec = {"id": "17_fresh", "settings": mk_s(s17, 14_000_000, photonsPerJob=j_size)}
+
+    if tests_to_run in ("big", "full"):
+        s9 = ov.get("9", planned_seed(9))
+        s12 = ov.get("12", planned_seed(12))
+        s13 = ov.get("13", planned_seed(13))
+        s18 = ov.get("18", planned_seed(18))
+        specs += [
+            {"id": "9", "settings": mk_s(s9, 14_000_000)},
+            {"id": "12", "settings": mk_s(s12, 14_000_000)},
+            {"id": "13", "settings": mk_s(s13, 14_000_000, cutoff=100.0)},
+            {"id": "18", "settings": mk_s(s18, 14_000_000, startEnergy=rand_e18, beamSize=0.0, face=f18, direction=d18)},
+            {"id": "20_pz", "settings": mk_s(planned_seed(20, 0), 14_000_000, beamSize=0.0, face=(0.0, 0.0, 0.0), direction=(0.0, 0.0, 1.0))},
+            {"id": "20_nz", "settings": mk_s(planned_seed(20, 1), 14_000_000, beamSize=0.0, face=(0.0, 0.0, 30.0), direction=(0.0, 0.0, -1.0))},
+            {"id": "20_px", "settings": mk_s(planned_seed(20, 2), 14_000_000, beamSize=0.0, face=(-15.0, 0.0, 15.0), direction=(1.0, 0.0, 0.0))},
+            {"id": "20_nx", "settings": mk_s(planned_seed(20, 3), 14_000_000, beamSize=0.0, face=(15.0, 0.0, 15.0), direction=(-1.0, 0.0, 0.0))},
+            {"id": "20_py", "settings": mk_s(planned_seed(20, 4), 14_000_000, beamSize=0.0, face=(0.0, -15.0, 15.0), direction=(0.0, 1.0, 0.0))},
+            {"id": "20_ny", "settings": mk_s(planned_seed(20, 5), 14_000_000, beamSize=0.0, face=(0.0, 15.0, 15.0), direction=(0.0, -1.0, 0.0))},
+        ]
+
+    return specs, s8, (rand_e18, f18, d18), fresh_spec
+
+
+def _run_job_time_check(
+    command: str,
+    prefix: str,
+    table: np.ndarray,
+    layout: dict[str, int],
+    fn_wgsl: str,
+    eng_wgsl: str,
+    exp_shader_sha: str,
+    commit: str,
+    eng_js_sha: str,
+    driver: str,
+    j_size: int,
+) -> tuple[bool, dict[str, Any]]:
+    jt_plan = {
+        "mode": "job_time",
+        "table": table.tolist(),
+        "table_sha256": table_sha256(table),
+        "layout": layout,
+        "functions_wgsl": fn_wgsl,
+        "engine_wgsl": eng_wgsl,
+        "shaders": {},
+        "photons_per_job": j_size,
+    }
+    jt_resp = _run_in_chrome(jt_plan, timeout_s=300)
+    jt = jt_resp.get("job_time") if jt_resp.get("ok") else None
+    jt_errs: list[str] = []
+    jt_s = float("nan")
+    if jt_resp.get("externalViolation"):
+        jt_errs.append(f"external request: {jt_resp.get('externalViolation')}")
+    if not isinstance(jt, dict):
+        jt_errs.append(f"job_time run failed: {jt_resp.get('error')}")
+    else:
+        jt_s = float(jt.get("job_time_s", float("nan")))
+        if not math.isfinite(jt_s):
+            jt_errs.append("job_time_s is not finite")
+        elif jt_s > 0.5:
+            jt_errs.append(f"job_time_s={jt_s:.4f}s > 0.5s limit")
+        if jt.get("deviceLost"):
+            jt_errs.append("device lost during job_time")
+        sh_list = jt.get("shaders")
+        if not isinstance(sh_list, list) or not sh_list or any(h != exp_shader_sha for h in sh_list):
+            jt_errs.append("shader hash mismatch during job_time")
+        if not jt.get("jobs"):
+            jt_errs.append("no jobs logged during job_time")
+    jt_ok = len(jt_errs) == 0
+    _emit_and_save(f"{prefix}_job_time", {
+        "command": command,
+        "test": "job_time",
+        "name": "Single job timing (section 7.5)",
+        "seed": planned_seed(9),
+        "shader_sha256": exp_shader_sha,
+        "commit": commit,
+        "engine_js_sha256": eng_js_sha,
+        "gpu": jt_resp.get("gpu"),
+        "driver": driver,
+        "chrome": jt_resp.get("chrome"),
+        "photons_per_job": j_size,
+        "job_time_s": jt_s if math.isfinite(jt_s) else None,
+        "limit": "job_time_s <= 0.5",
+        "measured": f"{jt_s:.4f}s" if math.isfinite(jt_s) else "; ".join(jt_errs),
+        "errors": jt_errs,
+        "status": "PASS" if jt_ok else "FAIL",
+    })
+    return jt_ok, jt_resp
+
+
 def _run_engine_suite(tests_to_run: str) -> int:
     """Shared implementation for quick, big, and full."""
     _verify_lock_and_copy()
@@ -1259,102 +1388,14 @@ def _run_engine_suite(tests_to_run: str) -> int:
 
     # Section 7.5: `big` first measures one job, waiting for onSubmittedWorkDone()
     if tests_to_run == "big":
-        jt_plan = {
-            "mode": "job_time",
-            "table": table.tolist(),
-            "table_sha256": table_sha256(table),
-            "layout": layout,
-            "functions_wgsl": fn_wgsl,
-            "engine_wgsl": eng_wgsl,
-            "shaders": {},
-            "photons_per_job": j_size,
-        }
-        jt_resp = _run_in_chrome(jt_plan, timeout_s=300)
-        jt = jt_resp.get("job_time") if jt_resp.get("ok") else None
-        jt_errs: list[str] = []
-        jt_s = float("nan")
-        if not isinstance(jt, dict):
-            jt_errs.append(f"job_time run failed: {jt_resp.get('error')}")
-        else:
-            jt_s = float(jt.get("job_time_s", float("nan")))
-            if not math.isfinite(jt_s):
-                jt_errs.append("job_time_s is not finite")
-            elif jt_s > 0.5:
-                jt_errs.append(f"job_time_s={jt_s:.4f}s > 0.5s limit")
-            if jt.get("deviceLost"):
-                jt_errs.append("device lost during job_time")
-            sh_list = jt.get("shaders")
-            if not isinstance(sh_list, list) or not sh_list or any(h != exp_shader_sha for h in sh_list):
-                jt_errs.append("shader hash mismatch during job_time")
-            if not jt.get("jobs"):
-                jt_errs.append("no jobs logged during job_time")
-        jt_ok = len(jt_errs) == 0
-        _emit_and_save("big_job_time", {
-            "command": "big",
-            "test": "job_time",
-            "name": "Single job timing (section 7.5)",
-            "seed": planned_seed(9),
-            "shader_sha256": exp_shader_sha,
-            "commit": commit,
-            "engine_js_sha256": eng_js_sha,
-            "gpu": jt_resp.get("gpu"),
-            "driver": driver,
-            "chrome": jt_resp.get("chrome"),
-            "photons_per_job": j_size,
-            "job_time_s": jt_s if math.isfinite(jt_s) else None,
-            "limit": "job_time_s <= 0.5",
-            "measured": f"{jt_s:.4f}s" if math.isfinite(jt_s) else "; ".join(jt_errs),
-            "errors": jt_errs,
-            "status": "PASS" if jt_ok else "FAIL",
-        })
+        jt_ok, _ = _run_job_time_check(
+            "big", "big", table, layout, fn_wgsl, eng_wgsl,
+            exp_shader_sha, commit, eng_js_sha, driver, j_size,
+        )
         if not jt_ok:
             return 1
 
-    def mk_s(seed: int, photons: int, **kw: Any) -> dict[str, Any]:
-        return _mk_engine_spec_settings(tests_to_run, seed, photons, j_size, **kw)
-
-    specs: list[dict[str, Any]] = []
-    secret8 = _draw_secret8_seed()
-    rand_e18, f18, d18 = _draw_t18_params()
-
-    if tests_to_run in ("quick", "full"):
-        specs += [
-            {"id": "8a", "settings": mk_s(secret8, 1000, startEnergy=ELECTRON_MASS_KEV, beamSize=10.0)},
-            {"id": "8b", "settings": mk_s(secret8, 1000, startEnergy=30.0, beamSize=4.0)},
-            {"id": "8c", "settings": mk_s(secret8, 1000, startEnergy=511.0, beamSize=20.0, face=(2.0, -1.0, 0.0), direction=(0.353553, 0.353553, 0.866025), cutoff=100.0)},
-            {"id": "11b", "settings": mk_s(planned_seed(11), 200_000, beamSize=0.0, direction=(0.5, 0.0, math.sqrt(3.0) / 2.0))},
-            {"id": "15b_e5", "skip_run_wrapper": True, "settings": mk_s(planned_seed(15), 1000, startEnergy=5.0)},
-            {"id": "15b_t5", "skip_run_wrapper": True, "custom_table": [5.0] * 512, "settings": mk_s(planned_seed(15), 1000)},
-            {"id": "15b_d12", "skip_run_wrapper": True, "settings": mk_s(planned_seed(15), 1000, direction=(0.0, 0.0, 1.2))},
-            {"id": "15c", "skip_run_wrapper": True, "settings": mk_s(planned_seed(15), 20_000, startEnergy=511.0, firstPhoton=399_980_000)},
-            {"id": "16a", "settings": mk_s(planned_seed(16, 0), 200_000, face=(2.0, -1.0, 0.0))},
-            {"id": "16b", "settings": mk_s(planned_seed(16, 1), 1_000_000, startEnergy=30.0, cutoff=100.0, beamSize=0.0, face=(1.9, -1.9, 0.0))},
-            {"id": "16c", "settings": mk_s(planned_seed(16, 2), 1_000_000, startEnergy=30.0, cutoff=100.0, beamSize=0.0, face=(2.1, -2.1, 0.0))},
-        ]
-        n17 = 14_000_000 if tests_to_run == "full" else 1_000_000
-        specs += [
-            {"id": "17_J", "settings": mk_s(planned_seed(17), n17, photonsPerJob=j_size)},
-            {"id": "17_J2", "settings": mk_s(planned_seed(17), n17, photonsPerJob=max(1, j_size // 2))},
-            {"id": "17_65536", "settings": mk_s(planned_seed(17), n17, photonsPerJob=65_536)},
-        ]
-        if tests_to_run == "full":
-            specs.append({"id": "17_rev", "settings": mk_s(planned_seed(17), n17, photonsPerJob=j_size, reverseJobs=True)})
-            specs.append({"id": "17_wg32", "settings": mk_s(planned_seed(17), n17, photonsPerJob=j_size, workgroupSize=32)})
-            specs.append({"id": "17_wg128", "settings": mk_s(planned_seed(17), n17, photonsPerJob=j_size, workgroupSize=128)})
-
-    if tests_to_run in ("big", "full"):
-        specs += [
-            {"id": "9", "settings": mk_s(planned_seed(9), 14_000_000)},
-            {"id": "12", "settings": mk_s(planned_seed(12), 14_000_000)},
-            {"id": "13", "settings": mk_s(planned_seed(13), 14_000_000, cutoff=100.0)},
-            {"id": "18", "settings": mk_s(planned_seed(18), 14_000_000, startEnergy=rand_e18, beamSize=0.0, face=f18, direction=d18)},
-            {"id": "20_pz", "settings": mk_s(planned_seed(20, 0), 14_000_000, beamSize=0.0, face=(0.0, 0.0, 0.0), direction=(0.0, 0.0, 1.0))},
-            {"id": "20_nz", "settings": mk_s(planned_seed(20, 1), 14_000_000, beamSize=0.0, face=(0.0, 0.0, 30.0), direction=(0.0, 0.0, -1.0))},
-            {"id": "20_px", "settings": mk_s(planned_seed(20, 2), 14_000_000, beamSize=0.0, face=(-15.0, 0.0, 15.0), direction=(1.0, 0.0, 0.0))},
-            {"id": "20_nx", "settings": mk_s(planned_seed(20, 3), 14_000_000, beamSize=0.0, face=(15.0, 0.0, 15.0), direction=(-1.0, 0.0, 0.0))},
-            {"id": "20_py", "settings": mk_s(planned_seed(20, 4), 14_000_000, beamSize=0.0, face=(0.0, -15.0, 15.0), direction=(0.0, 1.0, 0.0))},
-            {"id": "20_ny", "settings": mk_s(planned_seed(20, 5), 14_000_000, beamSize=0.0, face=(0.0, 15.0, 15.0), direction=(0.0, -1.0, 0.0))},
-        ]
+    specs, secret8, (rand_e18, f18, d18), fresh_spec = _build_engine_specs(tests_to_run, tests_to_run, j_size)
 
     plan = {
         "mode": "engine",
@@ -1366,7 +1407,7 @@ def _run_engine_suite(tests_to_run: str) -> int:
         "shaders": {},
         "engine_runs": specs,
     }
-    resp = _run_in_chrome(plan, timeout_s=1800)
+    resp = _run_in_chrome(plan, timeout_s=_compute_timeout_s(specs, j_size, min_s=600))
     if not resp.get("ok"):
         _emit_and_save(f"{tests_to_run}_ERROR", {
             "command": tests_to_run, "commit": commit, "driver": driver,
@@ -1375,6 +1416,7 @@ def _run_engine_suite(tests_to_run: str) -> int:
             "error": resp.get("error"),
             "uncapturedError": resp.get("uncapturedError"),
             "deviceLost": resp.get("deviceLost"),
+            "externalViolation": resp.get("externalViolation"),
             "status": "FAIL",
         })
         return 1
@@ -1390,18 +1432,17 @@ def _run_engine_suite(tests_to_run: str) -> int:
         m_errs = _verify_engine_run_meta(sp, eng.get(sid), exp_shader_sha)
         if m_errs:
             meta_errs_by_id[sid] = m_errs
-            results.append((CheckResult(f"meta_{sid}", f"run metadata ({sid})", False, "presence, shader hash, jobs, settings", "; ".join(m_errs), "0 errors"), int(sp["settings"]["seed"]), {"settings": sp["settings"]}))
+            results.append((CheckResult(f"meta_{sid}", f"run metadata ({sid})", False, "presence, shader hash, jobs, settings", "; ".join(m_errs), "0 errors"), int(sp["settings"]["seed"]), {"settings": sp["settings"], "suite": tests_to_run}))
             continue
         data = eng[sid]
         ro = _decode_run_output(data["result_b64"], data["record_b64"], bool(data.get("fillerFound")))
         decoded[sid] = ro
         if sid not in ("15b_e5", "15b_t5", "15b_d12"):
             rs = _spec_to_run_settings(sp)
-            results.append((check_run_invariants(ro, rs, label=f"14_{sid}"), rs.seed, {"settings": sp["settings"]}))
+            results.append((check_run_invariants(ro, rs, label=f"14_{sid}"), rs.seed, {"settings": sp["settings"], "suite": tests_to_run}))
 
     # Section 9.3 Test 17 full: fresh Chrome start with a new profile
-    if tests_to_run == "full":
-        fresh_spec = {"id": "17_fresh", "settings": mk_s(planned_seed(17), 14_000_000, photonsPerJob=j_size)}
+    if fresh_spec is not None:
         fresh_plan = {
             "mode": "engine",
             "table": table.tolist(),
@@ -1412,18 +1453,18 @@ def _run_engine_suite(tests_to_run: str) -> int:
             "shaders": {},
             "engine_runs": [fresh_spec],
         }
-        fresh_resp = _run_in_chrome(fresh_plan, timeout_s=1200)
+        fresh_resp = _run_in_chrome(fresh_plan, timeout_s=_compute_timeout_s([fresh_spec], j_size, min_s=600))
         if not fresh_resp.get("ok"):
-            results.append((CheckResult("14_17_fresh", "fresh Chrome profile run", False, "ok", str(fresh_resp.get("error")), "ok"), planned_seed(17), {}))
+            results.append((CheckResult("14_17_fresh", "fresh Chrome profile run", False, "ok", str(fresh_resp.get("error") or fresh_resp.get("externalViolation")), "ok"), planned_seed(17), {"settings": fresh_spec["settings"], "suite": "full"}))
         else:
             fd = fresh_resp.get("engine", {}).get("17_fresh")
             fm_errs = _verify_engine_run_meta(fresh_spec, fd, exp_shader_sha)
             if fm_errs:
                 meta_errs_by_id["17_fresh"] = fm_errs
-                results.append((CheckResult("meta_17_fresh", "run metadata (17_fresh)", False, "presence, shader hash, jobs, settings", "; ".join(fm_errs), "0 errors"), planned_seed(17), {}))
+                results.append((CheckResult("meta_17_fresh", "run metadata (17_fresh)", False, "presence, shader hash, jobs, settings", "; ".join(fm_errs), "0 errors"), planned_seed(17), {"settings": fresh_spec["settings"], "suite": "full"}))
             else:
                 decoded["17_fresh"] = _decode_run_output(fd["result_b64"], fd["record_b64"], bool(fd.get("fillerFound")))
-                results.append((check_run_invariants(decoded["17_fresh"], _spec_to_run_settings(fresh_spec), label="14_17_fresh"), planned_seed(17), {}))
+                results.append((check_run_invariants(decoded["17_fresh"], _spec_to_run_settings(fresh_spec), label="14_17_fresh"), planned_seed(17), {"settings": fresh_spec["settings"], "suite": "full"}))
 
     # Evaluate planned tests (missing -> FAIL, never silently skipped!)
     if tests_to_run in ("quick", "full"):
@@ -1570,6 +1611,9 @@ def _run_engine_suite(tests_to_run: str) -> int:
         ), planned_seed(22), {}))
 
     for r, r_seed, r_inputs in results:
+        extra_fields: dict[str, Any] = {}
+        if r.test == "constants" and isinstance(r.details, dict):
+            extra_fields["page_ts_unsourced_numbers"] = r.details.get("page_ts_unsourced_numbers", [])
         _emit_and_save(f"{tests_to_run}_t{r.test}", {
             "command": tests_to_run,
             "test": r.test,
@@ -1584,13 +1628,14 @@ def _run_engine_suite(tests_to_run: str) -> int:
             "limit": r.limit,
             "measured": r.measured,
             "inputs": r_inputs,
+            **extra_fields,
             "status": "PASS" if r.passed else "FAIL",
         })
     return 0 if all(r.passed for r, _, _ in results) else 1
 
 
 def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *, prefix: str) -> int:
-    """Run one engine test (or Test 22) for `again` using saved seed and inputs."""
+    """Run one engine test (or Test 22 / job_time / meta_* / 14_*) for `again` using the shared spec builder."""
     _ensure_clean_for_chrome()
     eng_js_sha = _rebuild_ts()
     commit = _current_commit()
@@ -1617,9 +1662,16 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
             "command": prefix, "test": test_id, "name": r.name, "seed": 0,
             "shader_sha256": exp_shader_sha, "commit": commit, "engine_js_sha256": eng_js_sha,
             "driver": driver, "limit": r.limit, "measured": r.measured,
+            "page_ts_unsourced_numbers": (r.details or {}).get("page_ts_unsourced_numbers", []),
             "status": "PASS" if r.passed else "FAIL",
         })
         return 0 if r.passed else 1
+    if test_id == "job_time":
+        jt_ok, _ = _run_job_time_check(
+            prefix, prefix, table, layout, fn_wgsl, eng_wgsl,
+            exp_shader_sha, commit, eng_js_sha, driver, j_size,
+        )
+        return 0 if jt_ok else 1
     if test_id == "22":
         t22_resp = _run_in_chrome({
             "mode": "t22", "table": table.tolist(), "table_sha256": table_sha256(table),
@@ -1632,73 +1684,93 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
             "shader_sha256": exp_shader_sha, "commit": commit, "engine_js_sha256": eng_js_sha,
             "gpu": t22_resp.get("gpu"), "driver": driver, "chrome": t22_resp.get("chrome"),
             "limit": "all refusals and 3 error scopes enforced",
-            "measured": "OK" if ok else str(t22r.get("failures") or t22_resp.get("error")),
+            "measured": "OK" if ok else str(t22r.get("failures") or t22_resp.get("error") or t22_resp.get("externalViolation")),
             "status": "PASS" if ok else "FAIL",
         })
         return 0 if ok else 1
 
-    def mk_s(sd: int, photons: int, **kw: Any) -> dict[str, Any]:
-        return _mk_engine_spec_settings("again", sd, photons, j_size, **kw)
-
-    specs: list[dict[str, Any]] = []
-    if test_id.startswith("14_") and isinstance(inputs.get("settings"), dict):
-        st = dict(inputs["settings"])
-        st["runNumber"] = secrets.randbits(32)
-        validate_seed_allowed(int(st["seed"]), "again")
-        specs = [{"id": test_id[3:], "settings": st}]
-    elif test_id in ("8", "8a", "8b", "8c"):
-        s8 = int(inputs.get("secret8", seed))
-        if test_id in ("8", "8a"):
-            specs.append({"id": "8a", "settings": mk_s(s8, 1000, startEnergy=ELECTRON_MASS_KEV, beamSize=10.0)})
-        if test_id in ("8", "8b"):
-            specs.append({"id": "8b", "settings": mk_s(s8, 1000, startEnergy=30.0, beamSize=4.0)})
-        if test_id in ("8", "8c"):
-            specs.append({"id": "8c", "settings": mk_s(s8, 1000, startEnergy=511.0, beamSize=20.0, face=(2.0, -1.0, 0.0), direction=(0.353553, 0.353553, 0.866025), cutoff=100.0)})
-    elif test_id == "9":
-        specs = [{"id": "9", "settings": mk_s(seed, 14_000_000)}]
-    elif test_id == "11b":
-        specs = [{"id": "11b", "settings": mk_s(seed, 200_000, beamSize=0.0, direction=(0.5, 0.0, math.sqrt(3.0) / 2.0))}]
-    elif test_id == "12":
-        specs = [{"id": "12", "settings": mk_s(seed, 14_000_000)}]
-    elif test_id == "13":
-        specs = [{"id": "13", "settings": mk_s(seed, 14_000_000, cutoff=100.0)}]
-    elif test_id == "15b":
-        specs = [
-            {"id": "15b_e5", "skip_run_wrapper": True, "settings": mk_s(seed, 1000, startEnergy=5.0)},
-            {"id": "15b_t5", "skip_run_wrapper": True, "custom_table": [5.0] * 512, "settings": mk_s(seed, 1000)},
-            {"id": "15b_d12", "skip_run_wrapper": True, "settings": mk_s(seed, 1000, direction=(0.0, 0.0, 1.2))},
-        ]
-    elif test_id == "15c":
-        fp = int(inputs.get("firstPhoton", 399_980_000))
-        specs = [{"id": "15c", "skip_run_wrapper": True, "settings": mk_s(seed, 20_000, startEnergy=511.0, firstPhoton=fp)}]
-    elif test_id in ("16a", "16d"):
-        specs = [{"id": "16a", "settings": mk_s(seed, 200_000, face=(2.0, -1.0, 0.0))}]
-    elif test_id == "16b":
-        specs = [{"id": "16b", "settings": mk_s(seed, 1_000_000, startEnergy=30.0, cutoff=100.0, beamSize=0.0, face=(1.9, -1.9, 0.0))}]
-    elif test_id == "16c":
-        specs = [{"id": "16c", "settings": mk_s(seed, 1_000_000, startEnergy=30.0, cutoff=100.0, beamSize=0.0, face=(2.1, -2.1, 0.0))}]
-    elif test_id in ("17s", "17f"):
-        n17 = 14_000_000 if test_id == "17f" else 1_000_000
-        specs = [
-            {"id": "17_J", "settings": mk_s(seed, n17, photonsPerJob=j_size)},
-            {"id": "17_J2", "settings": mk_s(seed, n17, photonsPerJob=max(1, j_size // 2))},
-            {"id": "17_65536", "settings": mk_s(seed, n17, photonsPerJob=65_536)},
-        ]
-        if test_id == "17f":
-            specs.append({"id": "17_rev", "settings": mk_s(seed, n17, photonsPerJob=j_size, reverseJobs=True)})
-    elif test_id == "18":
+    # Single source of truth: pull specs from _build_engine_specs!
+    suite_kind = str(inputs.get("suite") or ("full" if test_id == "17f" else ("quick" if test_id == "17s" else "full")))
+    s8_val = int(inputs.get("secret8", seed)) if test_id in ("8", "8a", "8b", "8c") else None
+    t18_val: tuple[float, tuple[float, float, float], tuple[float, float, float]] | None = None
+    if test_id == "18":
         if not all(k in inputs for k in ("startEnergy", "face", "direction")):
             raise RuntimeError("again test 18 requires saved startEnergy, face, and direction in result file")
-        specs = [{"id": "18", "settings": mk_s(seed, 14_000_000, startEnergy=float(inputs["startEnergy"]), beamSize=0.0, face=tuple(inputs["face"]), direction=tuple(inputs["direction"]))}]
+        t18_val = (float(inputs["startEnergy"]), tuple(inputs["face"]), tuple(inputs["direction"]))
+    elif test_id.startswith(("14_", "meta_")) and isinstance(inputs.get("settings"), dict):
+        st_in = inputs["settings"]
+        if test_id.endswith("_18"):
+            t18_val = (float(st_in["startEnergy"]), tuple(st_in["face"]), tuple(st_in["direction"]))
+        elif test_id.endswith(("_8a", "_8b", "_8c")):
+            s8_val = int(st_in["seed"])
+    else:
+        t18_val = (ELECTRON_MASS_KEV, (0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+
+    seed_ov: dict[str, int] = {}
+    if test_id in ("9", "11b", "12", "13", "18"):
+        seed_ov[test_id] = seed
+    elif test_id in ("15b", "15c"):
+        seed_ov["15"] = seed
+    elif test_id in ("16a", "16d"):
+        seed_ov["16a"] = seed
+    elif test_id == "16b":
+        seed_ov["16b"] = seed
+    elif test_id == "16c":
+        seed_ov["16c"] = seed
+    elif test_id in ("17s", "17f"):
+        seed_ov["17"] = seed
+
+    all_specs, _, _, fresh_spec_all = _build_engine_specs(
+        "again", suite_kind, j_size, secret8=s8_val, t18_params=t18_val, seed_overrides=seed_ov,
+    )
+    if fresh_spec_all is None and test_id in ("14_17_fresh", "meta_17_fresh", "17f"):
+        _, _, _, fresh_spec_all = _build_engine_specs(
+            "again", "full", j_size, secret8=s8_val, t18_params=t18_val, seed_overrides=seed_ov,
+        )
+    spec_by_id = {sp["id"]: sp for sp in all_specs}
+    if fresh_spec_all is not None:
+        spec_by_id["17_fresh"] = fresh_spec_all
+
+    specs: list[dict[str, Any]] = []
+    fresh_spec: dict[str, Any] | None = None
+    if test_id.startswith("14_") or test_id.startswith("meta_"):
+        sub_id = test_id[3:] if test_id.startswith("14_") else test_id[5:]
+        base_sp = spec_by_id.get(sub_id)
+        if base_sp is None:
+            full_specs, _, _, full_fresh = _build_engine_specs(
+                "again", "full", j_size, secret8=s8_val, t18_params=t18_val, seed_overrides=seed_ov,
+            )
+            full_map = {sp["id"]: sp for sp in full_specs}
+            if full_fresh is not None:
+                full_map["17_fresh"] = full_fresh
+            base_sp = full_map.get(sub_id)
+        if base_sp is None:
+            raise RuntimeError(f"Unsupported run id for again: {test_id!r}")
+        sp_copy = dict(base_sp)
+        if isinstance(inputs.get("settings"), dict):
+            merged_st = dict(base_sp["settings"])
+            for k, v in inputs["settings"].items():
+                merged_st[k] = v
+            merged_st["runNumber"] = secrets.randbits(32)
+            validate_seed_allowed(int(merged_st["seed"]), "again")
+            sp_copy["settings"] = merged_st
+        specs = [sp_copy]
+    elif test_id in ("8", "8a", "8b", "8c"):
+        ids = ["8a", "8b", "8c"] if test_id == "8" else [test_id]
+        specs = [spec_by_id[i] for i in ids]
+    elif test_id in ("9", "11b", "12", "13", "15c", "16b", "16c", "18"):
+        specs = [spec_by_id[test_id]]
+    elif test_id == "15b":
+        specs = [spec_by_id["15b_e5"], spec_by_id["15b_t5"], spec_by_id["15b_d12"]]
+    elif test_id in ("16a", "16d"):
+        specs = [spec_by_id["16a"]]
+    elif test_id == "17s":
+        specs = [spec_by_id["17_J"], spec_by_id["17_J2"], spec_by_id["17_65536"]]
+    elif test_id == "17f":
+        specs = [spec_by_id["17_J"], spec_by_id["17_J2"], spec_by_id["17_65536"], spec_by_id["17_rev"]]
+        fresh_spec = spec_by_id["17_fresh"]
     elif test_id == "20":
-        specs = [
-            {"id": "20_pz", "settings": mk_s(planned_seed(20, 0), 14_000_000, beamSize=0.0, face=(0.0, 0.0, 0.0), direction=(0.0, 0.0, 1.0))},
-            {"id": "20_nz", "settings": mk_s(planned_seed(20, 1), 14_000_000, beamSize=0.0, face=(0.0, 0.0, 30.0), direction=(0.0, 0.0, -1.0))},
-            {"id": "20_px", "settings": mk_s(planned_seed(20, 2), 14_000_000, beamSize=0.0, face=(-15.0, 0.0, 15.0), direction=(1.0, 0.0, 0.0))},
-            {"id": "20_nx", "settings": mk_s(planned_seed(20, 3), 14_000_000, beamSize=0.0, face=(15.0, 0.0, 15.0), direction=(-1.0, 0.0, 0.0))},
-            {"id": "20_py", "settings": mk_s(planned_seed(20, 4), 14_000_000, beamSize=0.0, face=(0.0, -15.0, 15.0), direction=(0.0, 1.0, 0.0))},
-            {"id": "20_ny", "settings": mk_s(planned_seed(20, 5), 14_000_000, beamSize=0.0, face=(0.0, 15.0, 15.0), direction=(0.0, -1.0, 0.0))},
-        ]
+        specs = [spec_by_id[k] for k in ("20_pz", "20_nz", "20_px", "20_nx", "20_py", "20_ny")]
     else:
         raise RuntimeError(f"Unsupported test id for again: {test_id!r}")
 
@@ -1712,13 +1784,14 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
         "shaders": {},
         "engine_runs": specs,
     }
-    resp = _run_in_chrome(plan, timeout_s=1800)
+    resp = _run_in_chrome(plan, timeout_s=_compute_timeout_s(specs, j_size, min_s=600))
     if not resp.get("ok"):
         _emit_and_save(f"{prefix}_t{test_id}_ERROR", {
             "command": prefix, "test": test_id, "seed": seed, "inputs": inputs,
             "shader_sha256": exp_shader_sha, "commit": commit, "engine_js_sha256": eng_js_sha,
             "gpu": resp.get("gpu"), "driver": driver, "chrome": resp.get("chrome"),
-            "error": resp.get("error"), "status": "FAIL",
+            "error": resp.get("error"), "externalViolation": resp.get("externalViolation"),
+            "status": "FAIL",
         })
         return 1
 
@@ -1737,9 +1810,34 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
         if sid not in ("15b_e5", "15b_t5", "15b_d12"):
             checks.append(check_run_invariants(ro, _spec_to_run_settings(sp), label=f"14_{sid}"))
 
-    if len(decoded) == len(specs):
-        if test_id.startswith("14_"):
-            pass  # already checked by check_run_invariants above
+    # 17f: also run fresh Chrome profile just like `full`
+    if fresh_spec is not None:
+        fresh_plan = {
+            "mode": "engine",
+            "table": table.tolist(),
+            "table_sha256": table_sha256(table),
+            "layout": layout,
+            "functions_wgsl": fn_wgsl,
+            "engine_wgsl": eng_wgsl,
+            "shaders": {},
+            "engine_runs": [fresh_spec],
+        }
+        fresh_resp = _run_in_chrome(fresh_plan, timeout_s=_compute_timeout_s([fresh_spec], j_size, min_s=600))
+        if not fresh_resp.get("ok"):
+            checks.append(CheckResult("14_17_fresh", "fresh Chrome profile run", False, "ok", str(fresh_resp.get("error") or fresh_resp.get("externalViolation")), "ok"))
+        else:
+            fd = fresh_resp.get("engine", {}).get("17_fresh")
+            fm_errs = _verify_engine_run_meta(fresh_spec, fd, exp_shader_sha)
+            if fm_errs:
+                checks.append(CheckResult("meta_17_fresh", "run metadata (17_fresh)", False, "valid run", "; ".join(fm_errs), "0 errors"))
+            else:
+                decoded["17_fresh"] = _decode_run_output(fd["result_b64"], fd["record_b64"], bool(fd.get("fillerFound")))
+                checks.append(check_run_invariants(decoded["17_fresh"], _spec_to_run_settings(fresh_spec), label="14_17_fresh"))
+
+    req_ids = [sp["id"] for sp in specs] + ([fresh_spec["id"]] if fresh_spec is not None else [])
+    if len(decoded) == len(req_ids):
+        if test_id.startswith("14_") or test_id.startswith("meta_"):
+            pass  # already verified by _verify_engine_run_meta and check_run_invariants
         elif test_id in ("8", "8a", "8b", "8c"):
             for sp in specs:
                 rs = _spec_to_run_settings(sp)
@@ -1747,10 +1845,20 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
                 checks.append(check_test8_record(decoded[sp["id"]], ref, dbg, label=sp["id"]))
         elif test_id == "9":
             if decoded["9"].photons <= 0:
-                checks.append(CheckResult("9", "Photons without a hit", False, "chi2<82.0; share_rel<=0.55%; bin_diff<=100", f"photons={decoded['9'].photons}", "photons>0 and all within limits"))
+                r9 = CheckResult("9", "Photons without a hit", False, "chi2<82.0; share_rel<=0.55%; bin_diff<=100", f"photons={decoded['9'].photons}", "photons>0 and all within limits")
             else:
                 ref9 = simulate(RunSettings(seed=seed, photons=14_000_000), table, mode="f64", chunk_size=1_000_000)
-                checks.append(check_test9_no_hit(decoded["9"], ref9))
+                r9 = check_test9_no_hit(decoded["9"], ref9)
+            checks.append(r9)
+            _emit_and_save("test9_counters", {
+                "command": prefix, "test": "9", "seed": seed,
+                "photons": 14_000_000, "commit": commit, "driver": driver,
+                "shader_sha256": exp_shader_sha,
+                "gpu": resp.get("gpu"), "chrome": resp.get("chrome"),
+                "engine_js_sha256": eng_js_sha,
+                "counters": [str(int(c)) for c in decoded["9"].counters],
+                "status": "PASS" if r9.passed else "FAIL",
+            })
         elif test_id == "11b":
             checks.append(check_test11b_engine(decoded["11b"], tuple(specs[0]["settings"]["direction"])))
         elif test_id == "12":
@@ -1771,9 +1879,12 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
             checks.append(check_test16b_point(decoded["16b"]))
         elif test_id == "16c":
             checks.append(check_test16c_point(decoded["16c"]))
-        elif test_id in ("17s", "17f"):
+        elif test_id == "17s":
             others = [(sp["id"], decoded[sp["id"]]) for sp in specs[1:]]
-            checks.append(check_test17_same_bits(decoded["17_J"], others, label=test_id))
+            checks.append(check_test17_same_bits(decoded["17_J"], others, label="17s"))
+        elif test_id == "17f":
+            others = [(sp["id"], decoded[sp["id"]]) for sp in specs[1:]] + [("17_fresh", decoded["17_fresh"])]
+            checks.append(check_test17_same_bits(decoded["17_J"], others, label="17f"))
         elif test_id == "18":
             checks.append(check_test18_random_beam(decoded["18"], _spec_to_run_settings(specs[0]), table))
         elif test_id == "20":
@@ -1906,6 +2017,25 @@ def cmd_page(file_str: str) -> int:
     return 0 if ok else 1
 
 
+def _write_attempt_failed(eng_dir: Path, run_idx: int | None, rules: list[str]) -> None:
+    """Persist attempt failure marker inside results/b1/ or results/hidden/ (NO numbers from files)."""
+    fail_path = eng_dir / "failed.json"
+    if fail_path.exists():
+        return
+    obj = {
+        "failed": True,
+        "run": run_idx,
+        "rules": rules,
+        "date": datetime.now().isoformat(timespec="seconds"),
+    }
+    _save_json_exclusive(fail_path, obj)
+
+
+def _format_not_finished(eng_dir: Path) -> str:
+    miss = [i for i in range(10) if not (eng_dir / f"run_{i}.json").exists()]
+    return "NOT FINISHED\nMissing runs: " + ", ".join(str(i) for i in miss) + "\n"
+
+
 def _run_missing_b1_or_hidden(
     *,
     command: str,
@@ -1915,8 +2045,12 @@ def _run_missing_b1_or_hidden(
     photons: int,
     energy_keV: float,
     beam_size_cm: float,
-) -> tuple[bool, str, str]:
-    """Run ONLY missing engine runs in a single Chrome start. Never overwrite existing run files."""
+) -> tuple[str, str, str, list[str]]:
+    """Run ONLY missing engine runs in a single Chrome start, saving EACH run immediately as it finishes.
+
+    Returns (outcome, commit, shader_sha256, rule_messages):
+      outcome in ("ok", "failed", "not_finished")
+    """
     _ensure_clean_for_chrome()
     eng_js_sha = _rebuild_ts()
     commit = _current_commit()
@@ -1929,8 +2063,9 @@ def _run_missing_b1_or_hidden(
     j_size = _read_photons_per_job()
 
     specs: list[dict[str, Any]] = []
+    spec_idx_by_id: dict[str, tuple[dict[str, Any], int]] = {}
     for i in missing:
-        specs.append({
+        sp = {
             "id": f"run_{i}",
             "settings": {
                 "seed": seeds[i],
@@ -1944,38 +2079,88 @@ def _run_missing_b1_or_hidden(
                 "direction": [0.0, 0.0, 1.0],
                 "reverseJobs": False,
             },
-        })
+        }
+        specs.append(sp)
+        spec_idx_by_id[sp["id"]] = (sp, i)
 
-    plan = {
-        "mode": "engine",
-        "table": table.tolist(),
-        "table_sha256": table_sha256(table),
-        "layout": layout,
-        "functions_wgsl": fn_wgsl,
-        "engine_wgsl": eng_wgsl,
-        "shaders": {},
-        "engine_runs": specs,
-    }
-    resp = _run_in_chrome(plan, timeout_s=3600)
-    if not resp.get("ok"):
-        return False, commit, exp_shader_sha
+    state: dict[str, Any] = {"outcome": None, "rules": []}
 
-    eng = resp.get("engine", {})
-    gpu = resp.get("gpu", {})
-    chrome = resp.get("chrome", "unknown")
-    for sp, i in zip(specs, missing):
-        sid = sp["id"]
+    def on_save_run(msg: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        sid = str(msg.get("id", ""))
+        if sid not in spec_idx_by_id:
+            rules = ["unexpected_run_id"]
+            _write_attempt_failed(eng_dir, None, rules)
+            state["outcome"] = "failed"
+            state["rules"] = rules
+            return 422, {"stop": True, "reason": "unexpected_run_id"}
+
+        sp, i = spec_idx_by_id[sid]
+        data = msg.get("run") or {}
+        gpu = msg.get("gpu") or {}
+        chrome = str(msg.get("chrome") or "unknown")
         out_path = eng_dir / f"run_{i}.json"
         if out_path.exists():
-            raise RuntimeError(f"Refusing to overwrite existing run file: {out_path}")
-        m_errs = _verify_engine_run_meta(sp, eng.get(sid), exp_shader_sha)
+            rules = [f"run {i}: duplicate_existing_run_file"]
+            _write_attempt_failed(eng_dir, i, rules)
+            state["outcome"] = "failed"
+            state["rules"] = rules
+            return 422, {"stop": True, "reason": "existing_file"}
+
+        if data.get("deviceLost"):
+            state["outcome"] = "not_finished"
+            state["rules"] = [f"run {i}: device_lost"]
+            return 409, {"stop": True, "reason": "device_lost"}
+
+        if data.get("externalViolation"):
+            rules = [f"run {i}: external_request"]
+            _write_attempt_failed(eng_dir, i, rules)
+            state["outcome"] = "failed"
+            state["rules"] = rules
+            return 422, {"stop": True, "reason": "external_request"}
+
+        m_errs = _verify_engine_run_meta(sp, data, exp_shader_sha, sanitize_values=True)
         if m_errs:
-            return False, commit, exp_shader_sha
-        d = eng[sid]
-        ro = _decode_run_output(d["result_b64"], d["record_b64"], bool(d.get("fillerFound")))
+            _write_attempt_failed(eng_dir, i, m_errs)
+            state["outcome"] = "failed"
+            state["rules"] = m_errs
+            return 422, {"stop": True, "reason": "meta_failed"}
+
+        try:
+            ro = _decode_run_output(data["result_b64"], data["record_b64"], bool(data.get("fillerFound")))
+        except Exception as exc:
+            rules = [f"run {i}: decode_error:{type(exc).__name__}"]
+            _write_attempt_failed(eng_dir, i, rules)
+            state["outcome"] = "failed"
+            state["rules"] = rules
+            return 422, {"stop": True, "reason": "decode_error"}
+
+        # Check all 9.2 invariants WITHOUT printing any value from the run!
         inv = check_run_invariants(ro, _spec_to_run_settings(sp), label=f"{command}_{sid}")
         if not inv.passed:
-            return False, commit, exp_shader_sha
+            rule_tags: list[str] = []
+            m_txt = inv.measured.lower()
+            for key, tag in (
+                ("deadbeef", "rule_92:filler_left"),
+                ("error words", "rule_92:error_words_nonzero"),
+                ("finished ", "rule_92:finished_mismatch"),
+                ("photon_sum", "rule_92:photon_sum_mismatch"),
+                ("endings ", "rule_92:endings_sum_mismatch"),
+                ("first_hits+no_hit", "rule_92:first_hits_no_hit_sum_mismatch"),
+                ("energy ", "rule_92:energy_conservation_mismatch"),
+                ("picture slice", "rule_92:picture_slice_sum_mismatch"),
+                ("seed ", "rule_92:seed_mismatch"),
+                ("run_number ", "rule_92:run_number_mismatch"),
+                ("photons ", "rule_92:photons_mismatch"),
+            ):
+                if key in m_txt:
+                    rule_tags.append(f"run {i}: {tag}")
+            if not rule_tags:
+                rule_tags.append(f"run {i}: rule_92:invariant_failed")
+            _write_attempt_failed(eng_dir, i, rule_tags)
+            state["outcome"] = "failed"
+            state["rules"] = rule_tags
+            return 422, {"stop": True, "reason": "rule_92_failed"}
+
         obj = _run_output_to_b1_json(
             ro,
             photons=photons,
@@ -1992,186 +2177,279 @@ def _run_missing_b1_or_hidden(
             photons_per_job=j_size,
         )
         _save_json_exclusive(out_path, obj)
-    return True, commit, exp_shader_sha
+        return 200, {"ok": True}
+
+    plan = {
+        "mode": "engine",
+        "post_each": True,
+        "table": table.tolist(),
+        "table_sha256": table_sha256(table),
+        "layout": layout,
+        "functions_wgsl": fn_wgsl,
+        "engine_wgsl": eng_wgsl,
+        "shaders": {},
+        "engine_runs": specs,
+    }
+    timeout_s = _compute_timeout_s(specs, j_size, min_s=600)
+    resp = _run_in_chrome(plan, timeout_s=timeout_s, on_run=on_save_run)
+
+    if state["outcome"] == "failed":
+        return "failed", commit, exp_shader_sha, list(state["rules"])
+    if state["outcome"] == "not_finished":
+        return "not_finished", commit, exp_shader_sha, list(state["rules"])
+    if resp.get("externalViolation"):
+        rules = ["external_request"]
+        _write_attempt_failed(eng_dir, None, rules)
+        return "failed", commit, exp_shader_sha, rules
+    if resp.get("deviceLost") or resp.get("chromeExited") or resp.get("timedOut"):
+        return "not_finished", commit, exp_shader_sha, ["device_lost_or_chrome_stopped"]
+    if not resp.get("ok"):
+        rules = ["harness_error"]
+        _write_attempt_failed(eng_dir, None, rules)
+        return "failed", commit, exp_shader_sha, rules
+
+    still_missing = [i for i in range(10) if not (eng_dir / f"run_{i}.json").exists()]
+    if still_missing:
+        return "not_finished", commit, exp_shader_sha, ["incomplete_runs"]
+    return "ok", commit, exp_shader_sha, []
+
+
+def _print_rules_only(prefix: str, rules: list[str]) -> None:
+    for r in rules[:10]:
+        print(f"{prefix}: {r}", file=sys.stderr)
 
 
 def cmd_b1(attempt_str: str) -> int:
-    _verify_lock_and_copy()
-    attempt = int(attempt_str)
-    tag = _newest_attempt_tag(attempt)
-    if tag is None:
-        print(f"b1 refused: no tag engine-v0.1-a{attempt} (or -2, -3...) found", file=sys.stderr)
-        return 1
-    r_diff = _git("diff", "--quiet", tag, "HEAD", "--", *B1_PATHS)
-    if r_diff.returncode != 0:
-        print(f"b1 refused: files differ from tag {tag}", file=sys.stderr)
-        return 1
-    r_stat = _git("status", "--porcelain", "--", *B1_PATHS)
-    if r_stat.returncode != 0 or r_stat.stdout.strip():
-        print(f"b1 refused: uncommitted changes in B1 paths:\n{r_stat.stdout.strip()}", file=sys.stderr)
-        return 1
+    try:
+        _verify_lock_and_copy()
+        attempt = int(attempt_str)
+        tag = _newest_attempt_tag(attempt)
+        if tag is None:
+            print(f"b1 refused: no tag engine-v0.1-a{attempt} (or -2, -3...) found", file=sys.stderr)
+            return 1
+        r_diff = _git("diff", "--quiet", tag, "HEAD", "--", *B1_PATHS)
+        if r_diff.returncode != 0:
+            print(f"b1 refused: files differ from tag {tag}", file=sys.stderr)
+            return 1
+        r_stat = _git("status", "--porcelain", "--", *B1_PATHS)
+        if r_stat.returncode != 0 or r_stat.stdout.strip():
+            print("b1 refused: uncommitted changes in B1 paths", file=sys.stderr)
+            return 1
 
-    g4_dir = REPO_ROOT / "results" / "b1" / "geant4" if attempt == 0 else REPO_ROOT / "results" / "b1" / "geant4" / f"attempt_{attempt}"
-    eng_dir = REPO_ROOT / "results" / "b1" / "engine" / f"attempt_{attempt}"
-    eng_dir.mkdir(parents=True, exist_ok=True)
-    g4_seeds = [1_000_000 + 100 * attempt + 50 + i for i in range(10)]
-    eng_seeds = [1_000_000 + 100 * attempt + i for i in range(10)]
+        g4_dir = REPO_ROOT / "results" / "b1" / "geant4" if attempt == 0 else REPO_ROOT / "results" / "b1" / "geant4" / f"attempt_{attempt}"
+        eng_dir = REPO_ROOT / "results" / "b1" / "engine" / f"attempt_{attempt}"
+        eng_dir.mkdir(parents=True, exist_ok=True)
+        g4_seeds = [1_000_000 + 100 * attempt + 50 + i for i in range(10)]
+        eng_seeds = [1_000_000 + 100 * attempt + i for i in range(10)]
 
-    g4_runs, g4_errs = check_geant4_folder(g4_dir, g4_seeds)
-    if g4_errs:
-        print(f"b1 refused: Geant4 check failed ({len(g4_errs)} errors)", file=sys.stderr)
-        _emit_and_save_text(f"b1_a{attempt}", "B1: FAIL\nNoise rule: FAIL\n")
-        return 1
-
-    missing = [i for i in range(10) if not (eng_dir / f"run_{i}.json").exists()]
-    commit = _current_commit()
-    shader_sha = "unknown"
-    if missing:
-        ok_run, commit, shader_sha = _run_missing_b1_or_hidden(
-            command="b1",
-            eng_dir=eng_dir,
-            missing=missing,
-            seeds=eng_seeds,
-            photons=14_000_000,
-            energy_keV=ELECTRON_MASS_KEV,
-            beam_size_cm=10.0,
-        )
-        if not ok_run:
+        # Section 11.1: if an earlier run of this attempt broke 9.2, the whole attempt stays failed forever
+        fail_marker = eng_dir / "failed.json"
+        if fail_marker.exists():
+            try:
+                fm = load_json_strict(fail_marker)
+                _print_rules_only("b1 failed", list(fm.get("rules") or ["attempt_already_failed"]))
+            except Exception:
+                print("b1 failed: attempt_already_failed", file=sys.stderr)
             _emit_and_save_text(f"b1_a{attempt}", "B1: FAIL\nNoise rule: FAIL\n")
             return 1
 
-    try:
-        eng_runs = [load_json_strict(eng_dir / f"run_{i}.json") for i in range(10)]
-    except Exception:
-        _emit_and_save_text(f"b1_a{attempt}", "B1: FAIL\nNoise rule: FAIL\n")
-        return 1
-    if shader_sha == "unknown":
-        shader_sha = str(eng_runs[0].get("shader_sha256", "unknown"))
+        g4_runs, g4_errs = check_geant4_folder(g4_dir, g4_seeds)
+        if g4_errs:
+            _print_rules_only("b1 refused (Geant4)", g4_errs)
+            _emit_and_save_text(f"b1_a{attempt}", "B1: FAIL\nNoise rule: FAIL\n")
+            return 1
 
-    res = compare_b1(
-        eng_runs,
-        g4_runs,
-        expected_engine_seeds=eng_seeds,
-        expected_g4_seeds=g4_seeds,
-        expected_photons=14_000_000,
-        expected_energy_keV=ELECTRON_MASS_KEV,
-        expected_beam_cm=10.0,
-        check_g4_beam_cm=False,
-        check_geometry=True,
-        check_92_full=True,
-    )
-    if res.get("pre_errors"):
-        # Pre-comparison failed (e.g., duplicate slice_counts, 9.2 error, metadata mismatch)
-        print("b1 pre-comparison failed: " + "; ".join(str(x) for x in res["pre_errors"][:5]), file=sys.stderr)
-        _emit_and_save_text(f"b1_a{attempt}", "B1: FAIL\nNoise rule: FAIL\n")
-        return 1
+        missing = [i for i in range(10) if not (eng_dir / f"run_{i}.json").exists()]
+        commit = _current_commit()
+        shader_sha = "unknown"
+        if missing:
+            outcome, commit, shader_sha, rules = _run_missing_b1_or_hidden(
+                command="b1",
+                eng_dir=eng_dir,
+                missing=missing,
+                seeds=eng_seeds,
+                photons=14_000_000,
+                energy_keV=ELECTRON_MASS_KEV,
+                beam_size_cm=10.0,
+            )
+            if outcome == "not_finished":
+                _emit_and_save_text(f"b1_a{attempt}", _format_not_finished(eng_dir))
+                return 1
+            if outcome != "ok":
+                _print_rules_only("b1 failed", rules)
+                _emit_and_save_text(f"b1_a{attempt}", "B1: FAIL\nNoise rule: FAIL\n")
+                return 1
 
-    comp_path = REPO_ROOT / "results" / "b1" / f"comparison_attempt_{attempt}.json"
-    if comp_path.exists():
-        print(f"b1 refused: comparison file already exists (never overwritten): {comp_path.relative_to(REPO_ROOT)}", file=sys.stderr)
-        return 1
-    comp_obj = {
-        "attempt": attempt,
-        "tag": tag,
-        "commit": commit,
-        "shader_sha256": shader_sha,
-        "date": datetime.now().isoformat(timespec="seconds"),
-        "pass": bool(res["pass"]),
-        "noise_ok": bool(res["noise_ok"]),
-        "noise_ratio": float(res["noise_ratio"]),
-        "rows": format_b1_comparison_rows(res),
-        "also_reported": res["diagnostics"],
-    }
-    _save_json_exclusive(comp_path, comp_obj)
+        eng_runs: list[dict[str, Any]] = []
+        for i in range(10):
+            try:
+                eng_runs.append(load_json_strict(eng_dir / f"run_{i}.json"))
+            except Exception as exc:
+                rules = [f"run {i}: load_error:{type(exc).__name__}"]
+                _write_attempt_failed(eng_dir, i, rules)
+                _print_rules_only("b1 failed", rules)
+                _emit_and_save_text(f"b1_a{attempt}", "B1: FAIL\nNoise rule: FAIL\n")
+                return 1
+        if shader_sha == "unknown":
+            shader_sha = str(eng_runs[0].get("shader_sha256", "unknown"))
 
-    # [Sabian] EXACTLY two lines, NO numbers on screen or in results/tests/!
-    b1_line = "PASS" if res["pass"] else "FAIL"
-    noise_line = "PASS" if res["noise_ok"] else "FAIL"
-    _emit_and_save_text(f"b1_a{attempt}", f"B1: {b1_line}\nNoise rule: {noise_line}\n")
-    return 0 if res["pass"] else 1
+        res = compare_b1(
+            eng_runs,
+            g4_runs,
+            expected_engine_seeds=eng_seeds,
+            expected_g4_seeds=g4_seeds,
+            expected_photons=14_000_000,
+            expected_energy_keV=ELECTRON_MASS_KEV,
+            expected_beam_cm=10.0,
+            check_g4_beam_cm=False,
+            check_geometry=True,
+            check_92_full=True,
+        )
+        if res.get("pre_errors"):
+            rules = [str(x) for x in res["pre_errors"]]
+            _write_attempt_failed(eng_dir, None, rules[:10])
+            _print_rules_only("b1 pre-comparison failed", rules)
+            _emit_and_save_text(f"b1_a{attempt}", "B1: FAIL\nNoise rule: FAIL\n")
+            return 1
+
+        comp_path = REPO_ROOT / "results" / "b1" / f"comparison_attempt_{attempt}.json"
+        if comp_path.exists():
+            print("b1 refused: comparison file already exists (never overwritten)", file=sys.stderr)
+            return 1
+        comp_obj = {
+            "attempt": attempt,
+            "tag": tag,
+            "commit": commit,
+            "shader_sha256": shader_sha,
+            "date": datetime.now().isoformat(timespec="seconds"),
+            "pass": bool(res["pass"]),
+            "noise_ok": bool(res["noise_ok"]),
+            "noise_ratio": float(res["noise_ratio"]),
+            "rows": format_b1_comparison_rows(res),
+            "also_reported": res["diagnostics"],
+        }
+        _save_json_exclusive(comp_path, comp_obj)
+
+        # [Sabian] EXACTLY two lines, NO numbers on screen or in results/tests/!
+        b1_line = "PASS" if res["pass"] else "FAIL"
+        noise_line = "PASS" if res["noise_ok"] else "FAIL"
+        _emit_and_save_text(f"b1_a{attempt}", f"B1: {b1_line}\nNoise rule: {noise_line}\n")
+        return 0 if res["pass"] else 1
+    except Exception as exc:
+        print(f"b1 error: {type(exc).__name__}", file=sys.stderr)
+        return 1
 
 
 def cmd_hidden(tag: str, energy_s: str, width_s: str, photons_s: str) -> int:
-    _verify_lock_and_copy()
-    r_tag = _git("rev-parse", "--verify", f"refs/tags/{tag}")
-    if r_tag.returncode != 0:
-        print(f"hidden refused: tag {tag} does not exist", file=sys.stderr)
-        return 1
-    r_diff = _git("diff", "--quiet", tag, "HEAD", "--", "engine")
-    if r_diff.returncode != 0:
-        print(f"hidden refused: engine/ differs from tag {tag}", file=sys.stderr)
-        return 1
-    r_stat = _git("status", "--porcelain", "--", "engine")
-    if r_stat.returncode != 0 or r_stat.stdout.strip():
-        print(f"hidden refused: uncommitted changes in engine/:\n{r_stat.stdout.strip()}", file=sys.stderr)
-        return 1
+    try:
+        _verify_lock_and_copy()
+        r_tag = _git("rev-parse", "--verify", f"refs/tags/{tag}")
+        if r_tag.returncode != 0:
+            print(f"hidden refused: tag {tag} does not exist", file=sys.stderr)
+            return 1
+        r_diff = _git("diff", "--quiet", tag, "HEAD", "--", "engine")
+        if r_diff.returncode != 0:
+            print(f"hidden refused: engine/ differs from tag {tag}", file=sys.stderr)
+            return 1
+        r_stat = _git("status", "--porcelain", "--", "engine")
+        if r_stat.returncode != 0 or r_stat.stdout.strip():
+            print("hidden refused: uncommitted changes in engine/", file=sys.stderr)
+            return 1
 
-    energy = float(energy_s)
-    width = float(width_s)
-    if not math.isfinite(energy) or not math.isfinite(width):
-        print("hidden refused: energy or width is not finite", file=sys.stderr)
-        return 1
-    photons_f = float(photons_s)
-    if not math.isfinite(photons_f) or not photons_f.is_integer() or int(photons_f) < 1000:
-        print(f"hidden refused: invalid photons={photons_s}", file=sys.stderr)
-        return 1
-    photons = int(photons_f)
+        try:
+            energy = float(energy_s)
+            width = float(width_s)
+            photons_f = float(photons_s)
+        except ValueError:
+            print("hidden refused: invalid numeric argument", file=sys.stderr)
+            return 1
+        if not math.isfinite(energy) or not math.isfinite(width):
+            print("hidden refused: energy or width is not finite", file=sys.stderr)
+            return 1
+        if not math.isfinite(photons_f) or not photons_f.is_integer() or int(photons_f) < 1000:
+            print("hidden refused: invalid photons argument", file=sys.stderr)
+            return 1
+        photons = int(photons_f)
 
-    g4_dir = REPO_ROOT / "results" / "hidden" / "geant4"
-    eng_dir = REPO_ROOT / "results" / "hidden" / "engine"
-    eng_dir.mkdir(parents=True, exist_ok=True)
-    g4_seeds = [3_900_050 + i for i in range(10)]
-    eng_seeds = [3_900_000 + i for i in range(10)]
+        g4_dir = REPO_ROOT / "results" / "hidden" / "geant4"
+        eng_dir = REPO_ROOT / "results" / "hidden" / "engine"
+        eng_dir.mkdir(parents=True, exist_ok=True)
+        g4_seeds = [3_900_050 + i for i in range(10)]
+        eng_seeds = [3_900_000 + i for i in range(10)]
 
-    g4_runs, g4_errs = check_geant4_folder(g4_dir, g4_seeds)
-    if g4_errs:
-        print(f"hidden refused: Geant4 check failed ({len(g4_errs)} errors)", file=sys.stderr)
-        _emit_and_save_text("hidden", "FAIL\n")
-        return 1
-
-    missing = [i for i in range(10) if not (eng_dir / f"run_{i}.json").exists()]
-    if missing:
-        ok_run, _, _ = _run_missing_b1_or_hidden(
-            command="hidden",
-            eng_dir=eng_dir,
-            missing=missing,
-            seeds=eng_seeds,
-            photons=photons,
-            energy_keV=energy,
-            beam_size_cm=width,
-        )
-        if not ok_run:
+        fail_marker = eng_dir / "failed.json"
+        if fail_marker.exists():
+            try:
+                fm = load_json_strict(fail_marker)
+                _print_rules_only("hidden failed", list(fm.get("rules") or ["attempt_already_failed"]))
+            except Exception:
+                print("hidden failed: attempt_already_failed", file=sys.stderr)
             _emit_and_save_text("hidden", "FAIL\n")
             return 1
 
-    try:
-        eng_runs = [load_json_strict(eng_dir / f"run_{i}.json") for i in range(10)]
-    except Exception:
-        _emit_and_save_text("hidden", "FAIL\n")
-        return 1
+        g4_runs, g4_errs = check_geant4_folder(g4_dir, g4_seeds)
+        if g4_errs:
+            _print_rules_only("hidden refused (Geant4)", g4_errs)
+            _emit_and_save_text("hidden", "FAIL\n")
+            return 1
 
-    res = compare_b1(
-        eng_runs,
-        g4_runs,
-        expected_engine_seeds=eng_seeds,
-        expected_g4_seeds=g4_seeds,
-        expected_photons=photons,
-        expected_energy_keV=energy,
-        expected_beam_cm=width,
-        check_geometry=True,
-        check_92_full=True,
-    )
-    if res.get("pre_errors"):
-        print("hidden pre-comparison failed: " + "; ".join(str(x) for x in res["pre_errors"][:5]), file=sys.stderr)
-        _emit_and_save_text("hidden", "FAIL\n")
-        return 1
+        missing = [i for i in range(10) if not (eng_dir / f"run_{i}.json").exists()]
+        if missing:
+            outcome, _, _, rules = _run_missing_b1_or_hidden(
+                command="hidden",
+                eng_dir=eng_dir,
+                missing=missing,
+                seeds=eng_seeds,
+                photons=photons,
+                energy_keV=energy,
+                beam_size_cm=width,
+            )
+            if outcome == "not_finished":
+                _emit_and_save_text("hidden", _format_not_finished(eng_dir))
+                return 1
+            if outcome != "ok":
+                _print_rules_only("hidden failed", rules)
+                _emit_and_save_text("hidden", "FAIL\n")
+                return 1
 
-    # Section 10 & 13: ONLY PASS or FAIL for each slice (no doses or differences!)
-    lines = ["PASS" if res["pass"] else "FAIL"]
-    for s in res.get("slices", []):
-        lines.append("PASS" if s["pass"] else "FAIL")
-    _emit_and_save_text("hidden", "\n".join(lines) + "\n")
-    return 0 if res["pass"] else 1
+        eng_runs: list[dict[str, Any]] = []
+        for i in range(10):
+            try:
+                eng_runs.append(load_json_strict(eng_dir / f"run_{i}.json"))
+            except Exception as exc:
+                rules = [f"run {i}: load_error:{type(exc).__name__}"]
+                _write_attempt_failed(eng_dir, i, rules)
+                _print_rules_only("hidden failed", rules)
+                _emit_and_save_text("hidden", "FAIL\n")
+                return 1
+
+        res = compare_b1(
+            eng_runs,
+            g4_runs,
+            expected_engine_seeds=eng_seeds,
+            expected_g4_seeds=g4_seeds,
+            expected_photons=photons,
+            expected_energy_keV=energy,
+            expected_beam_cm=width,
+            check_geometry=True,
+            check_92_full=True,
+        )
+        if res.get("pre_errors"):
+            rules = [str(x) for x in res["pre_errors"]]
+            _write_attempt_failed(eng_dir, None, rules[:10])
+            _print_rules_only("hidden pre-comparison failed", rules)
+            _emit_and_save_text("hidden", "FAIL\n")
+            return 1
+
+        # Section 10 & 13: ONLY PASS or FAIL for each slice (no doses or differences!)
+        lines = ["PASS" if res["pass"] else "FAIL"]
+        for s in res.get("slices", []):
+            lines.append("PASS" if s["pass"] else "FAIL")
+        _emit_and_save_text("hidden", "\n".join(lines) + "\n")
+        return 0 if res["pass"] else 1
+    except Exception as exc:
+        print(f"hidden error: {type(exc).__name__}", file=sys.stderr)
+        return 1
 
 
 def main(argv: list[str]) -> int:
@@ -2179,6 +2457,13 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 1
     cmd = argv[1]
+    # Section 3: inside a clean copy (no .git), EVERY command except `serve` checks LOCK.csv and commit.txt
+    if cmd != "serve" and not (REPO_ROOT / ".git").exists():
+        try:
+            _verify_lock_and_copy()
+        except Exception as exc:
+            print(f"clean copy check failed: {exc}", file=sys.stderr)
+            return 1
     if cmd == "selftest":
         return cmd_selftest()
     if cmd == "stub":

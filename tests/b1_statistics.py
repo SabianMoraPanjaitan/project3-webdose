@@ -70,20 +70,20 @@ def check_geant4_folder(
         try:
             d = load_json_strict(p)
         except Exception as exc:
-            errs.append(f"{nm}: {exc}")
+            errs.append(f"{nm}: load_error:{type(exc).__name__}")
             continue
         if d.get("seed") != exp_seed:
-            errs.append(f"{nm}: seed {d.get('seed')} != {exp_seed}")
+            errs.append(f"{nm}: seed_mismatch")
         try:
             sl = _check_finite_array(d.get("slice_keV"), SLICES, f"{nm}:slice_keV")
             if np.any(sl <= 0):
-                errs.append(f"{nm}: non-positive slice_keV")
-        except ValueError as exc:
-            errs.append(str(exc))
+                errs.append(f"{nm}: non_positive_slice_keV")
+        except ValueError:
+            errs.append(f"{nm}: invalid_slice_keV")
         runs.append(d)
 
     if len(runs) != 10:
-        errs.append(f"expected 10 Geant4 runs, got {len(runs)}")
+        errs.append("g4_run_count_mismatch")
 
     if run_check_runs_script and not errs:
         res = subprocess.run(
@@ -92,7 +92,7 @@ def check_geant4_folder(
             text=True,
         )
         if res.returncode != 0:
-            errs.append(f"check_runs.py failed: {res.stdout.strip()} {res.stderr.strip()}")
+            errs.append("g4_check_runs_py_failed")
     return runs, errs
 
 
@@ -105,23 +105,94 @@ def check_metadata_match(
     """Compare energy, cutoff, photons, and slice_mass_g between every engine and Geant4 file."""
     errs: list[str] = []
     if len(engine_runs) != 10 or len(g4_runs) != 10:
-        return [f"expected 10 engine and 10 Geant4 runs, got {len(engine_runs)} and {len(g4_runs)}"]
+        return [f"expected 10 runs each, got {len(engine_runs)} and {len(g4_runs)}"]
 
     fields = ("photon_energy_keV", "cutoff_keV", "photons", "slice_mass_g")
+    seen_field_err: set[str] = set()
     for i, er in enumerate(engine_runs):
         for j, gr in enumerate(g4_runs):
             for fld in fields:
                 ev, gv = er.get(fld), gr.get(fld)
                 if ev is None or gv is None:
-                    errs.append(f"missing {fld} in engine[{i}] or g4[{j}]")
-                elif not math.isclose(float(ev), float(gv), rel_tol=1e-9, abs_tol=1e-9):
-                    errs.append(f"mismatch {fld}: engine[{i}]={ev} != g4[{j}]={gv}")
-        if expected_beam_cm is not None:
-            for j, gr in enumerate(g4_runs):
-                gv = gr.get("beam_cm")
-                if gv is None or not math.isclose(float(gv), expected_beam_cm, rel_tol=1e-9, abs_tol=1e-9):
-                    errs.append(f"g4[{j}].beam_cm={gv} != {expected_beam_cm}")
+                    key = f"missing_{fld}"
+                    if key not in seen_field_err:
+                        seen_field_err.add(key)
+                        errs.append(f"engine[{i}]_vs_g4[{j}]: missing_field:{fld}")
+                else:
+                    try:
+                        ef, gf = float(ev), float(gv)
+                    except (TypeError, ValueError):
+                        errs.append(f"engine[{i}]_vs_g4[{j}]: invalid_field:{fld}")
+                        continue
+                    if not (math.isfinite(ef) and math.isfinite(gf)):
+                        errs.append(f"engine[{i}]_vs_g4[{j}]: non_finite_field:{fld}")
+                    elif not math.isclose(ef, gf, rel_tol=1e-9, abs_tol=1e-9):
+                        key = f"mismatch_{fld}"
+                        if key not in seen_field_err:
+                            seen_field_err.add(key)
+                            errs.append(f"engine[{i}]_vs_g4[{j}]: metadata_mismatch:{fld}")
+    if expected_beam_cm is not None:
+        for j, gr in enumerate(g4_runs):
+            gv = gr.get("beam_cm")
+            try:
+                gf = float(gv) if gv is not None else float("nan")
+            except (TypeError, ValueError):
+                gf = float("nan")
+            if gv is None or not math.isfinite(gf) or not math.isclose(gf, expected_beam_cm, rel_tol=1e-9, abs_tol=1e-9):
+                errs.append(f"g4[{j}]: metadata_mismatch:beam_cm")
     return errs
+
+
+REQUIRED_B1_SCALAR_INTS = (
+    "photons",
+    "seed",
+    "n_compton",
+    "n_photoelectric",
+    "n_cutoff",
+    "n_escaped",
+    "n_finished",
+    "n_no_hit",
+    "run_number",
+    "photons_per_job",
+)
+REQUIRED_B1_SCALAR_NUMS = (
+    "photon_energy_keV",
+    "cutoff_keV",
+    "energy_in_keV",
+    "absorbed_keV",
+    "escaped_keV",
+    "slice_mass_g",
+)
+REQUIRED_B1_COUNT_STRS = ("left_counts", "photon_sum")
+REQUIRED_B1_STRS = ("commit", "shader_sha256", "driver", "chrome")
+REQUIRED_B1_LEN30_NUMS = ("slice_keV", *PROFILE_KEYS)
+REQUIRED_B1_LEN30_INTS = ("first_hits",)
+REQUIRED_B1_LEN30_COUNT_STRS = ("slice_counts",)
+REQUIRED_B1_LEN180_COUNT_STRS = ("profile_counts",)
+REQUIRED_B1_LEN900_NUMS = ("picture_keV",)
+REQUIRED_B1_LEN900_COUNT_STRS = ("picture_counts",)
+
+
+def _is_int_strict(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _parse_count_int(v: Any) -> int | None:
+    if isinstance(v, bool) or v is None:
+        return None
+    if isinstance(v, int):
+        return v if v >= 0 else None
+    if isinstance(v, str):
+        if not v.isdigit():
+            return None
+        return int(v)
+    return None
+
+
+def _is_finite_num(v: Any) -> bool:
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return False
+    return math.isfinite(float(v))
 
 
 def check_b1_engine_92(
@@ -133,81 +204,164 @@ def check_b1_engine_92(
     expected_beam_cm: float | None = None,
     check_geometry: bool = False,
 ) -> list[str]:
-    """Check all section 9.2 invariants and section 6 geometry on a saved engine JSON run."""
+    """Check ALL required section 11.1 fields, section 9.2 invariants, and section 6 geometry.
+
+    Error strings NEVER include values from the run file (safe for b1/hidden output).
+    """
     errs: list[str] = []
-    if d.get("seed") != expected_seed:
-        errs.append(f"seed {d.get('seed')} != {expected_seed}")
+
+    # --- Require every section 11.1 field & exact lengths ---
+    for k in REQUIRED_B1_SCALAR_INTS:
+        if k not in d:
+            errs.append(f"missing_field:{k}")
+        elif not _is_int_strict(d[k]) or d[k] < 0:
+            errs.append(f"invalid_field:{k}")
+
+    for k in REQUIRED_B1_SCALAR_NUMS:
+        if k not in d:
+            errs.append(f"missing_field:{k}")
+        elif not _is_finite_num(d[k]):
+            errs.append(f"invalid_field:{k}")
+
+    for k in REQUIRED_B1_COUNT_STRS:
+        if k not in d:
+            errs.append(f"missing_field:{k}")
+        elif _parse_count_int(d[k]) is None:
+            errs.append(f"invalid_field:{k}")
+
+    for k in REQUIRED_B1_STRS:
+        if k not in d:
+            errs.append(f"missing_field:{k}")
+        elif not isinstance(d[k], str) or not d[k].strip():
+            errs.append(f"invalid_field:{k}")
+
+    if "gpu" not in d:
+        errs.append("missing_field:gpu")
+    elif not isinstance(d["gpu"], dict) or not str(d["gpu"].get("vendor", "")).strip() or not str(d["gpu"].get("architecture", "")).strip():
+        errs.append("invalid_field:gpu")
+
+    if "errors" not in d:
+        errs.append("missing_field:errors")
+    elif not isinstance(d["errors"], list) or len(d["errors"]) != 9 or not all(_is_int_strict(x) for x in d["errors"]):
+        errs.append("bad_length_or_type:errors")
+    elif any(x != 0 for x in d["errors"]):
+        errs.append("rule_92:error_words_nonzero")
+
+    for k in REQUIRED_B1_LEN30_NUMS:
+        if k not in d:
+            errs.append(f"missing_field:{k}")
+        elif not isinstance(d[k], list) or len(d[k]) != SLICES:
+            errs.append(f"bad_length:{k}")
+        elif not all(_is_finite_num(x) for x in d[k]):
+            errs.append(f"non_finite:{k}")
+
+    for k in REQUIRED_B1_LEN30_INTS:
+        if k not in d:
+            errs.append(f"missing_field:{k}")
+        elif not isinstance(d[k], list) or len(d[k]) != SLICES or not all(_is_int_strict(x) and x >= 0 for x in d[k]):
+            errs.append(f"bad_length_or_type:{k}")
+
+    for k in REQUIRED_B1_LEN30_COUNT_STRS:
+        if k not in d:
+            errs.append(f"missing_field:{k}")
+        elif not isinstance(d[k], list) or len(d[k]) != SLICES or any(_parse_count_int(x) is None for x in d[k]):
+            errs.append(f"bad_length_or_type:{k}")
+
+    for k in REQUIRED_B1_LEN180_COUNT_STRS:
+        if k not in d:
+            errs.append(f"missing_field:{k}")
+        elif not isinstance(d[k], list) or len(d[k]) != SLICES * 6 or any(_parse_count_int(x) is None for x in d[k]):
+            errs.append(f"bad_length_or_type:{k}")
+
+    for k in REQUIRED_B1_LEN900_NUMS:
+        if k not in d:
+            errs.append(f"missing_field:{k}")
+        elif not isinstance(d[k], list) or len(d[k]) != SLICES * 30 or not all(_is_finite_num(x) for x in d[k]):
+            errs.append(f"bad_length_or_type:{k}")
+
+    for k in REQUIRED_B1_LEN900_COUNT_STRS:
+        if k not in d:
+            errs.append(f"missing_field:{k}")
+        elif not isinstance(d[k], list) or len(d[k]) != SLICES * 30 or any(_parse_count_int(x) is None for x in d[k]):
+            errs.append(f"bad_length_or_type:{k}")
+
+    # Seed & photons checks
+    if _is_int_strict(d.get("seed")) and d["seed"] != expected_seed:
+        errs.append("rule_92:seed_mismatch")
     photons = d.get("photons")
-    if not isinstance(photons, int) or photons <= 0:
-        return [f"invalid photons: {photons}"]
+    if not _is_int_strict(photons) or photons <= 0:
+        if "missing_field:photons" not in errs and "invalid_field:photons" not in errs:
+            errs.append("invalid_field:photons")
+        return errs
     if expected_photons is not None and photons != expected_photons:
-        errs.append(f"photons {photons} != {expected_photons}")
-    rn = d.get("run_number")
-    if rn is not None and (not isinstance(rn, int) or rn < 0):
-        errs.append(f"invalid run_number: {rn}")
+        errs.append("rule_92:photons_mismatch")
 
-    ev = d.get("errors")
-    if not isinstance(ev, list) or len(ev) != 9 or any(x != 0 for x in ev):
-        errs.append(f"nonzero or missing errors: {ev}")
-
-    # Finished & photon sum
-    if "n_finished" in d and d["n_finished"] != photons:
-        errs.append(f"finished {d['n_finished']} != {photons}")
-    if "photon_sum" in d:
+    # Finished & photon sum (exact)
+    if _is_int_strict(d.get("n_finished")) and d["n_finished"] != photons:
+        errs.append("rule_92:finished_mismatch")
+    p_sum = _parse_count_int(d.get("photon_sum"))
+    if p_sum is not None:
         exp_sum = photons * (photons - 1) // 2
-        if int(d["photon_sum"]) != exp_sum:
-            errs.append(f"photon_sum {d['photon_sum']} != {exp_sum}")
+        if p_sum != exp_sum:
+            errs.append("rule_92:photon_sum_mismatch")
 
-    # Endings & first hits
-    if all(k in d for k in ("n_photoelectric", "n_cutoff", "n_escaped")):
-        if int(d["n_photoelectric"]) + int(d["n_cutoff"]) + int(d["n_escaped"]) != photons:
-            errs.append("n_photoelectric + n_cutoff + n_escaped != photons")
-    if "first_hits" in d and "n_no_hit" in d:
-        fh = d["first_hits"]
-        if not isinstance(fh, list) or len(fh) != SLICES or sum(int(x) for x in fh) + int(d["n_no_hit"]) != photons:
-            errs.append("sum(first_hits) + n_no_hit != photons")
+    # Endings & first hits (exact)
+    if all(_is_int_strict(d.get(k)) for k in ("n_photoelectric", "n_cutoff", "n_escaped")):
+        if d["n_photoelectric"] + d["n_cutoff"] + d["n_escaped"] != photons:
+            errs.append("rule_92:endings_sum_mismatch")
+    fh = d.get("first_hits")
+    if isinstance(fh, list) and len(fh) == SLICES and all(_is_int_strict(x) and x >= 0 for x in fh) and _is_int_strict(d.get("n_no_hit")):
+        if sum(fh) + d["n_no_hit"] != photons:
+            errs.append("rule_92:first_hits_no_hit_sum_mismatch")
 
     # Exact energy conservation via integer counts
-    e_keV = d.get("photon_energy_keV") if expected_energy_keV is None else expected_energy_keV
-    sc = d.get("slice_counts")
-    lc = d.get("left_counts")
-    if sc is not None and lc is not None and e_keV is not None:
-        if not isinstance(sc, list) or len(sc) != SLICES:
-            errs.append("slice_counts missing or wrong length")
-        else:
-            e_counts = int(counts_vec(np.array([np.float32(e_keV)], dtype=np.float32), np.float32)[0])
-            exp_e = photons * e_counts
-            got_e = sum(int(x) for x in sc) + int(lc)
-            if got_e != exp_e:
-                errs.append(f"energy counts {got_e} != {exp_e}")
-    # Picture column sums equal each slice
-    pc = d.get("picture_counts")
-    if pc is not None and isinstance(sc, list) and len(sc) == SLICES:
-        if not isinstance(pc, list) or len(pc) != SLICES * 30:
-            errs.append("picture_counts wrong length")
-        else:
-            for k in range(SLICES):
-                col_sum = sum(int(pc[30 * k + bx]) for bx in range(30))
-                if col_sum != int(sc[k]):
-                    errs.append(f"picture slice {k} sum {col_sum} != {sc[k]}")
-                    break
+    e_keV = expected_energy_keV if expected_energy_keV is not None else d.get("photon_energy_keV")
+    sc_raw = d.get("slice_counts")
+    sc_ints = [_parse_count_int(x) for x in sc_raw] if isinstance(sc_raw, list) and len(sc_raw) == SLICES else None
+    lc_int = _parse_count_int(d.get("left_counts"))
+    if sc_ints is not None and all(x is not None for x in sc_ints) and lc_int is not None and _is_finite_num(e_keV):
+        e_counts = int(counts_vec(np.array([np.float32(float(e_keV))], dtype=np.float32), np.float32)[0])
+        exp_e = photons * e_counts
+        got_e = sum(int(x) for x in sc_ints if x is not None) + lc_int
+        if got_e != exp_e:
+            errs.append("rule_92:energy_conservation_mismatch")
 
-    # Geometry vs section 6
+    # Picture column sums equal each slice
+    pc_raw = d.get("picture_counts")
+    pc_ints = [_parse_count_int(x) for x in pc_raw] if isinstance(pc_raw, list) and len(pc_raw) == SLICES * 30 else None
+    if pc_ints is not None and all(x is not None for x in pc_ints) and sc_ints is not None and all(x is not None for x in sc_ints):
+        for k in range(SLICES):
+            col_sum = sum(int(pc_ints[30 * k + bx]) for bx in range(30) if pc_ints[30 * k + bx] is not None)
+            if col_sum != int(sc_ints[k]):  # type: ignore[arg-type]
+                errs.append(f"rule_92:picture_slice_sum_mismatch:slice_{k}")
+                break
+
+    # Geometry vs section 6 (strict: require fields when check_geometry=True)
     if check_geometry:
-        if d.get("slices", SLICES) != SLICES:
-            errs.append(f"slices {d.get('slices')} != {SLICES}")
-        box = d.get("box_cm")
-        if box is not None and box != SECTION6_BOX_CM:
-            errs.append(f"box_cm {box} != {SECTION6_BOX_CM}")
-        if expected_beam_cm is not None and "beam_size_cm" in d:
-            if not math.isclose(float(d["beam_size_cm"]), expected_beam_cm, rel_tol=1e-9, abs_tol=1e-9):
-                errs.append(f"beam_size_cm {d['beam_size_cm']} != {expected_beam_cm}")
-        if "face" in d and list(d["face"]) != [0, 0, 0]:
-            errs.append(f"face {d['face']} != [0, 0, 0]")
-        if "direction" in d and list(d["direction"]) != [0, 0, 1]:
-            errs.append(f"direction {d['direction']} != [0, 0, 1]")
-        if "gap_cm" in d and not math.isclose(float(d["gap_cm"]), 0.1, rel_tol=1e-9, abs_tol=1e-9):
-            errs.append(f"gap_cm {d['gap_cm']} != 0.1")
+        if "slices" not in d:
+            errs.append("missing_field:slices")
+        elif d["slices"] != SLICES:
+            errs.append("geometry:slices_mismatch")
+        if "box_cm" not in d:
+            errs.append("missing_field:box_cm")
+        elif d["box_cm"] != SECTION6_BOX_CM:
+            errs.append("geometry:box_cm_mismatch")
+        if "beam_size_cm" not in d:
+            errs.append("missing_field:beam_size_cm")
+        elif expected_beam_cm is not None and (not _is_finite_num(d["beam_size_cm"]) or not math.isclose(float(d["beam_size_cm"]), expected_beam_cm, rel_tol=1e-9, abs_tol=1e-9)):
+            errs.append("geometry:beam_size_cm_mismatch")
+        if "face" not in d:
+            errs.append("missing_field:face")
+        elif not isinstance(d["face"], list) or list(d["face"]) != [0, 0, 0]:
+            errs.append("geometry:face_mismatch")
+        if "direction" not in d:
+            errs.append("missing_field:direction")
+        elif not isinstance(d["direction"], list) or list(d["direction"]) != [0, 0, 1]:
+            errs.append("geometry:direction_mismatch")
+        if "gap_cm" not in d:
+            errs.append("missing_field:gap_cm")
+        elif not _is_finite_num(d["gap_cm"]) or not math.isclose(float(d["gap_cm"]), 0.1, rel_tol=1e-9, abs_tol=1e-9):
+            errs.append("geometry:gap_cm_mismatch")
     return errs
 
 
@@ -227,19 +381,19 @@ def check_engine_runs_list(
     seen_counts: set[tuple[str, ...]] = set()
     for i, (d, exp_seed) in enumerate(zip(engine_runs, expected_seeds)):
         if d.get("seed") != exp_seed:
-            errs.append(f"engine[{i}]: seed {d.get('seed')} != {exp_seed}")
+            errs.append(f"engine[{i}]: seed_mismatch")
         try:
             sl = _check_finite_array(d.get("slice_keV"), SLICES, f"engine[{i}]:slice_keV")
             if np.any(sl <= 0):
-                errs.append(f"engine[{i}]: non-positive slice_keV")
+                errs.append(f"engine[{i}]: non_positive_slice_keV")
         except ValueError as exc:
             errs.append(str(exc))
         ev = d.get("errors")
         if not isinstance(ev, list) or len(ev) != 9 or any(x != 0 for x in ev):
-            errs.append(f"engine[{i}]: nonzero or missing errors: {ev}")
+            errs.append(f"engine[{i}]: error_words_nonzero_or_missing")
         sc = d.get("slice_counts")
         if not isinstance(sc, list) or len(sc) != SLICES:
-            errs.append(f"engine[{i}]: missing or invalid slice_counts")
+            errs.append(f"engine[{i}]: missing_or_invalid_slice_counts")
         else:
             key = tuple(str(x) for x in sc)
             if key in seen_counts:
@@ -438,7 +592,7 @@ def compare_b1(
     if expected_g4_seeds is not None:
         for j, (d, s) in enumerate(zip(g4_runs, expected_g4_seeds)):
             if d.get("seed") != s:
-                pre_errors.append(f"g4[{j}]: seed {d.get('seed')} != {s}")
+                pre_errors.append(f"g4[{j}]: seed_mismatch")
     pre_errors.extend(check_metadata_match(
         engine_runs,
         g4_runs,

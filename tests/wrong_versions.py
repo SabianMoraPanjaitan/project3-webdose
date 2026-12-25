@@ -17,8 +17,10 @@ import numpy as np
 from checks import (
     EXPECTED_ENGINE_CHECKS,
     CheckResult,
+    check_engine_constants,
     check_engine_wgsl_checks,
     check_run_invariants,
+    verify_engine_run_meta,
     check_test1_philox,
     check_test2_unit,
     check_test4_table,
@@ -154,6 +156,23 @@ def _clone_mut(out: RunOutput, mut: dict) -> RunOutput:
     if mut.get("record_clamp_start_tails"):
         rx = np.minimum(record[:, 1].view(np.float32), np.float32(4.9))
         record[:, 1] = rx.view(np.uint32)
+    if mut.get("record_clamp_start_y_tails"):
+        ry = np.maximum(record[:, 2].view(np.float32), np.float32(-4.9))
+        record[:, 2] = ry.view(np.uint32)
+    if mut.get("record_start_x_oob"):
+        record[0, 1] = np.float32(7.1).view(np.uint32)
+    if mut.get("record_start_y_oob"):
+        record[0, 2] = np.float32(-6.1).view(np.uint32)
+    if mut.get("record_hit_y_shift"):
+        hit_m = record[:, 8] < 30
+        y = record[hit_m, 6].view(np.float32) + np.float32(mut["record_hit_y_shift"])
+        record[hit_m, 6] = y.view(np.uint32)
+    if mut.get("t16b_slice0_plus1"):
+        counters[C_SLICE] = np.uint64(int(counters[C_SLICE]) + 1)
+        counters[C_PICTURE + 16] = np.uint64(int(counters[C_PICTURE + 16]) + 1)
+    if mut.get("t16c_pic_x_bin_wrong"):
+        counters[C_PICTURE + 16] = counters[C_PICTURE + 17]
+        counters[C_PICTURE + 17] = np.uint64(0)
     if mut.get("swap_16b_prof_x_bin"):
         for p_idx in range(3):
             base = C_PROFILE + 60 * p_idx
@@ -477,6 +496,195 @@ def _eval_t15_static() -> list[MutantOutcome]:
     dup_text = valid_text + EXPECTED_ENGINE_CHECKS[0] + "\n"
     r_dup = check_engine_wgsl_checks(dup_text)
     outcomes.append(MutantOutcome("15_static", "duplicate check W_ERRORS+0u", True, False, r_dup.passed, r_dup.limit, r_dup.measured, "FAIL"))
+    lc_text = "// " + EXPECTED_ENGINE_CHECKS[0] + "\n" + "\n".join(EXPECTED_ENGINE_CHECKS[1:]) + "\n"
+    r_lc = check_engine_wgsl_checks(lc_text)
+    outcomes.append(MutantOutcome("15_static", "line-commented check W_ERRORS+0u", True, False, r_lc.passed, r_lc.limit, r_lc.measured, "FAIL"))
+    bc_text = EXPECTED_ENGINE_CHECKS[0] + "\n/* " + EXPECTED_ENGINE_CHECKS[1] + " */\n" + "\n".join(EXPECTED_ENGINE_CHECKS[2:]) + "\n"
+    r_bc = check_engine_wgsl_checks(bc_text)
+    outcomes.append(MutantOutcome("15_static", "block-commented check W_ERRORS+1u", True, False, r_bc.passed, r_bc.limit, r_bc.measured, "FAIL"))
+    nb_text = "\n".join(EXPECTED_ENGINE_CHECKS[:2]) + "\n/* outer /* inner */ " + EXPECTED_ENGINE_CHECKS[2] + " */\n" + "\n".join(EXPECTED_ENGINE_CHECKS[3:]) + "\n"
+    r_nb = check_engine_wgsl_checks(nb_text)
+    outcomes.append(MutantOutcome("15_static", "nested-block-commented check W_ERRORS+2u", True, False, r_nb.passed, r_nb.limit, r_nb.measured, "FAIL"))
+    return outcomes
+
+
+def _eval_constants_checks() -> list[MutantOutcome]:
+    import json
+    import tempfile
+    from pathlib import Path
+
+    outcomes: list[MutantOutcome] = []
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        (d / "layout.json").write_text(json.dumps({"SLICES": 30, "W_ERRORS": 2260}), encoding="utf-8")
+        (d / "constants.csv").write_text(
+            "name,value,source\n"
+            "electron_mass,510.99891,B1_TEST.md\n"
+            "unit_scale,0x1p-23f,section 7.3\n"
+            "mask16,0xffff,section 7.3\n",
+            encoding="utf-8",
+        )
+        (d / "functions.wgsl").write_text(
+            "fn f(x: u32) -> f32 { let m = x & 0xffffu; return (f32(m) + 0.5) * 0x1p-23f; }\n",
+            encoding="utf-8",
+        )
+        (d / "engine.wgsl").write_text("const E0 = 510.99891;\n", encoding="utf-8")
+        (d / "engine.ts").write_text("export const N = 30;\n", encoding="utf-8")
+        (d / "make_table.py").write_text("# comment with 999\nMASS = 510.99891\n", encoding="utf-8")
+        (d / "page.ts").write_text("const WIDTH = 640;\nconst E = 510.99891;\n", encoding="utf-8")
+
+        # Put 0.5 in constants.csv for the right case
+        (d / "constants.csv").write_text(
+            "name,value,source\n"
+            "electron_mass,510.99891,B1_TEST.md\n"
+            "half,0.5,section 7.3\n"
+            "unit_scale,0x1p-23f,section 7.3\n"
+            "mask16,0xffff,section 7.3\n",
+            encoding="utf-8",
+        )
+        r_ok = check_engine_constants(d)
+        page_listed = (r_ok.details or {}).get("page_ts_unsourced_numbers", [])
+        ok_all = r_ok.passed and ("page.ts:640" in page_listed) and ("page.ts:510.99891" not in page_listed)
+        outcomes.append(MutantOutcome(
+            "constants", "RIGHT constants (incl make_table.py, 0xffff, 0x1p-23f, page.ts listed)",
+            True, True, ok_all, r_ok.limit, f"{r_ok.measured}; page_listed={page_listed}", "PASS",
+        ))
+
+        # Mutant 1: unsourced number in make_table.py
+        (d / "make_table.py").write_text("MASS = 510.99891\nMAGIC = 12345\n", encoding="utf-8")
+        r_mt = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "make_table.py unsourced number 12345", True, False, r_mt.passed, r_mt.limit, r_mt.measured, "FAIL"))
+        (d / "make_table.py").write_text("MASS = 510.99891\n", encoding="utf-8")
+
+        # Mutant 2: 510.9989 instead of 510.99891 (must NOT pass via 1e-6 tolerance)
+        (d / "engine.wgsl").write_text("const E0 = 510.9989;\n", encoding="utf-8")
+        r_tol = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "510.9989 instead of 510.99891", True, False, r_tol.passed, r_tol.limit, r_tol.measured, "FAIL"))
+        (d / "engine.wgsl").write_text("const E0 = 510.99891;\n", encoding="utf-8")
+
+        # Mutant 3: 0xffff (hex ending in f) unsourced
+        (d / "constants.csv").write_text(
+            "name,value,source\n"
+            "electron_mass,510.99891,B1_TEST.md\n"
+            "half,0.5,section 7.3\n"
+            "unit_scale,0x1p-23f,section 7.3\n",
+            encoding="utf-8",
+        )
+        r_hex = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "0xffff hex literal unsourced", True, False, r_hex.passed, r_hex.limit, r_hex.measured, "FAIL"))
+
+        # Mutant 4: 0x1p-23f hex float unsourced
+        (d / "constants.csv").write_text(
+            "name,value,source\n"
+            "electron_mass,510.99891,B1_TEST.md\n"
+            "half,0.5,section 7.3\n"
+            "mask16,0xffff,section 7.3\n",
+            encoding="utf-8",
+        )
+        r_hfl = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "0x1p-23f hex float unsourced", True, False, r_hfl.passed, r_hfl.limit, r_hfl.measured, "FAIL"))
+    return outcomes
+
+
+def _eval_meta_checks() -> list[MutantOutcome]:
+    import copy
+
+    outcomes: list[MutantOutcome] = []
+    sha = "a" * 64
+    spec = {
+        "id": "17_J",
+        "settings": {
+            "seed": 2001700,
+            "runNumber": 42,
+            "photons": 1_000_000,
+            "photonsPerJob": 200_000,
+            "startEnergy": 510.99891,
+            "cutoff": 10.0,
+            "beamSize": 10.0,
+            "face": [0.0, 0.0, 0.0],
+            "direction": [0.0, 0.0, 1.0],
+            "reverseJobs": False,
+        },
+    }
+    good_jobs = [
+        {"first_photon": i * 200_000, "job_photons": 200_000, "workgroups": math.ceil(200_000 / 64)}
+        for i in range(5)
+    ]
+    good_data = {
+        "deviceLost": False,
+        "fillerFound": False,
+        "shaders": [sha],
+        "jobs": good_jobs,
+        "actual_settings": dict(spec["settings"]),
+    }
+
+    def run_case(name: str, data: dict | None, exp_pass: bool, sp: dict = spec) -> None:
+        errs = verify_engine_run_meta(sp, data, sha)
+        passed = len(errs) == 0
+        outcomes.append(MutantOutcome(
+            "meta", name, True, exp_pass, passed,
+            "0 meta errors", "OK" if passed else "; ".join(errs),
+            "PASS" if exp_pass else "FAIL",
+        ))
+
+    run_case("RIGHT metadata", good_data, True)
+    run_case("missing run (None)", None, False)
+
+    d = copy.deepcopy(good_data); d["deviceLost"] = True
+    run_case("deviceLost=True", d, False)
+
+    d = copy.deepcopy(good_data); d["fillerFound"] = True
+    run_case("fillerFound=True", d, False)
+
+    d = copy.deepcopy(good_data); d["externalViolation"] = "csp:default-src:https://example.com"
+    run_case("externalViolation present", d, False)
+
+    d = copy.deepcopy(good_data); d["shaders"] = []
+    run_case("no shader created", d, False)
+
+    d = copy.deepcopy(good_data); d["shaders"] = ["b" * 64]
+    run_case("shader hash mismatch", d, False)
+
+    sp_skip = {"id": "15c", "skip_run_wrapper": True, "settings": {**spec["settings"], "photons": 20_000, "firstPhoton": 399_980_000}}
+    d_skip = {
+        "deviceLost": False,
+        "fillerFound": False,
+        "shader_sha256": "c" * 64,
+        "jobs": [{"first_photon": 399_980_000, "job_photons": 20_000, "workgroups": math.ceil(20_000 / 64)}],
+        "actual_settings": dict(sp_skip["settings"]),
+    }
+    run_case("skip_run_wrapper shader hash mismatch", d_skip, False, sp=sp_skip)
+
+    d = copy.deepcopy(good_data); d["jobs"] = []
+    run_case("no jobs submitted", d, False)
+
+    d = copy.deepcopy(good_data); d["jobs"] = good_jobs[:4]
+    run_case("wrong job count (4 instead of 5)", d, False)
+
+    d = copy.deepcopy(good_data); d["jobs"] = list(reversed(good_jobs))
+    run_case("wrong job order (reversed)", d, False)
+
+    d = copy.deepcopy(good_data); d["jobs"][2]["job_photons"] = 199_999
+    run_case("wrong photons in a job", d, False)
+
+    d = copy.deepcopy(good_data); d["jobs"][2]["workgroups"] = 3124
+    run_case("wrong workgroups count in a job", d, False)
+
+    d = copy.deepcopy(good_data); d["actual_settings"] = None
+    run_case("missing actual_settings", d, False)
+
+    for fld, bad_val, lbl in (
+        ("startEnergy", 500.0, "settings wrong energy"),
+        ("beamSize", 8.0, "settings wrong beam"),
+        ("face", [1.0, 0.0, 0.0], "settings wrong face"),
+        ("direction", [0.0, 0.6, 0.8], "settings wrong direction"),
+        ("cutoff", 20.0, "settings wrong cutoff"),
+        ("photons", 999_999, "settings wrong photon number"),
+        ("seed", 2001701, "settings wrong seed"),
+    ):
+        d = copy.deepcopy(good_data)
+        d["actual_settings"][fld] = bad_val
+        run_case(lbl, d, False)
     return outcomes
 
 
@@ -742,6 +950,12 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome]]:
     # --- Test 15 static: engine.wgsl 9 check() calls (prompt item 9) ---
     outcomes.extend(_eval_t15_static())
 
+    # --- Section 9.1 constants check (make_table.py, exact match, hex, page.ts) ---
+    outcomes.extend(_eval_constants_checks())
+
+    # --- Section 9.1 verify_engine_run_meta checks ---
+    outcomes.extend(_eval_meta_checks())
+
     # --- Test 15b: Error counters engine (3 runs from §9.3) ---
     s15b_e5 = RunSettings(seed=planned_seed(15), photons=1000, start_energy=5.0)
     s15b_t5 = RunSettings(seed=planned_seed(15), photons=1000)
@@ -779,14 +993,21 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome]]:
     add("16b", "RIGHT reference", False, True, check_test16b_point(out16b_ok))
     add("16b", "pe+cutoff != sum(first_hits)", True, False, check_test16b_point(_clone_mut(out16b_ok, {"pe_bias": 1})))
     add("16b", "left != no_hit", True, False, check_test16b_point(_clone_mut(out16b_ok, {"left_counter_bias": 1})))
+    add("16b", "slice != first_hits * 125829120", True, False, check_test16b_point(_clone_mut(out16b_ok, {"t16b_slice0_plus1": True})))
     add("16b", "x profile wrong bin", True, False, check_test16b_point(_clone_mut(out16b_ok, {"swap_16b_prof_x_bin": True})))
     add("16b", "y profile wrong bin", True, False, check_test16b_point(_clone_mut(out16b_ok, {"swap_16b_prof_y_bin": True})))
+    add("16a", "start x out of range (7.1)", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_start_x_oob": True})))
+    add("16a", "start y out of range (-6.1)", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_start_y_oob": True})))
     add("16a", "missing tails (max_x <= 5)", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_clamp_start_tails": True})))
+    add("16a", "missing tails (min_y >= -5)", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_clamp_start_y_tails": True})))
     add("16a", "first hit x out of range", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_hit_x_shift": 5.0})))
+    add("16a", "first hit y out of range", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_hit_y_shift": 5.0})))
     add("16a", "y profile one bin off", True, False, check_test16a_axes(simulate(s16a, table, "f32", mut={"profile_y_offset": 1})))
 
     s16c = RunSettings(seed=planned_seed(16, 2), photons=1_000_000, start_energy=30.0, cutoff=100.0, beam_size=0.0, face=(2.1, -2.1, 0.0))
-    add("16c", "RIGHT reference", False, True, check_test16c_point(simulate(s16c, table, "f32")))
+    out16c_ok = simulate(s16c, table, "f32")
+    add("16c", "RIGHT reference", False, True, check_test16c_point(out16c_ok))
+    add("16c", "picture in x bin 16 instead of 17", True, False, check_test16c_point(_clone_mut(out16c_ok, {"t16c_pic_x_bin_wrong": True})))
 
     def _t16_any_pass(mut: dict) -> CheckResult:
         oa = simulate(s16a, table, "f32", mut=mut)

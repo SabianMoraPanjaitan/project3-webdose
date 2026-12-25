@@ -100,9 +100,77 @@ def _norm_ws(text: str) -> str:
     return re.sub(r"\s+", "", text)
 
 
+def _strip_wgsl_comments(text: str) -> str:
+    """Strip // line comments and nesting-aware /* ... */ block comments (WGSL spec)."""
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    depth = 0
+    while i < n:
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if depth == 0 and ch == "/" and nxt == "/":
+            i += 2
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and nxt == "*":
+            depth += 1
+            i += 2
+            continue
+        if depth > 0 and ch == "*" and nxt == "/":
+            depth -= 1
+            i += 2
+            continue
+        if depth == 0:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _strip_py_comments(text: str) -> str:
+    return re.sub(r"#.*", "", text)
+
+
+_NUM_LITERAL_RE = re.compile(
+    r"(?<![\w.])(?:"
+    r"0[xX][0-9a-fA-F]+(?:\.[0-9a-fA-F]*)?[pP][+-]?\d+[fh]?"
+    r"|0[xX][0-9a-fA-F]+[ui]?"
+    r"|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?[uifh]?"
+    r")(?![\w.])"
+)
+
+
+def _parse_numeric_token(tok: str) -> float | None:
+    t = tok.strip()
+    if not t:
+        return None
+    tl = t.lower()
+    if tl.startswith("0x"):
+        if "p" in tl:
+            if tl[-1] in ("f", "h"):
+                t = t[:-1]
+            try:
+                return float.fromhex(t)
+            except ValueError:
+                return None
+        if tl[-1] in ("u", "i"):
+            t = t[:-1]
+        try:
+            return float(int(t, 16))
+        except ValueError:
+            return None
+    if tl[-1] in ("u", "i", "f", "h"):
+        t = t[:-1]
+    try:
+        return float(t)
+    except ValueError:
+        return None
+
+
 def check_engine_wgsl_checks(wgsl_text: str) -> CheckResult:
-    """Section 9.1 & 7.4: each of the 9 exact check() calls appears exactly once (whitespace ignored)."""
-    norm_text = _norm_ws(wgsl_text)
+    """Section 9.1 & 7.4: each of the 9 exact check() calls appears exactly once (comments and whitespace ignored)."""
+    norm_text = _norm_ws(_strip_wgsl_comments(wgsl_text))
     counts = {}
     bad = []
     for call in EXPECTED_ENGINE_CHECKS:
@@ -122,8 +190,21 @@ def check_engine_wgsl_checks(wgsl_text: str) -> CheckResult:
     )
 
 
+def _find_unsourced_literals(text: str, fname: str, allowed: set[float], *, is_python: bool = False) -> list[str]:
+    stripped = _strip_py_comments(text) if is_python else _strip_wgsl_comments(text)
+    found: list[str] = []
+    for m in _NUM_LITERAL_RE.finditer(stripped):
+        raw = m.group(0)
+        val = _parse_numeric_token(raw)
+        if val is None:
+            continue
+        if val not in allowed:
+            found.append(f"{fname}:{raw}")
+    return found
+
+
 def check_engine_constants(engine_dir: Path) -> CheckResult:
-    """Section 9.1: every numeric literal in engine/ (except 0,1,2 and page.ts UI) must be in constants.csv or layout.json."""
+    """Section 9.1: every numeric literal in engine/ (except 0,1,2 and page.ts UI) must match constants.csv or layout.json exactly."""
     constants_csv = engine_dir / "constants.csv"
     layout_json = engine_dir / "layout.json"
     if not constants_csv.exists() or not layout_json.exists():
@@ -146,39 +227,134 @@ def check_engine_constants(engine_dir: Path) -> CheckResult:
             val_s = (row.get("value") or "").strip()
             if not val_s:
                 continue
-            try:
-                if val_s.lower().startswith("0x"):
-                    allowed.add(float(int(val_s, 16)))
-                else:
-                    allowed.add(float(val_s))
-            except ValueError:
-                pass
+            parsed = _parse_numeric_token(val_s)
+            if parsed is not None:
+                allowed.add(parsed)
     bad: list[str] = []
-    num_re = re.compile(r"\b(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)(?:u|i|f)?\b")
-    for fname in ("functions.wgsl", "engine.wgsl", "engine.ts"):
+    for fname in ("functions.wgsl", "engine.wgsl", "engine.ts", "make_table.py"):
         p = engine_dir / fname
         if not p.exists():
             continue
         text = p.read_text(encoding="utf-8")
-        # Strip line comments and block comments
-        text = re.sub(r"//.*", "", text)
-        text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-        for m in num_re.finditer(text):
-            tok = m.group(0).rstrip("uif")
-            try:
-                val = float(int(tok, 16)) if tok.lower().startswith("0x") else float(tok)
-            except ValueError:
-                continue
-            if val not in allowed and not any(math.isclose(val, a, rel_tol=1e-6, abs_tol=1e-12) for a in allowed):
-                bad.append(f"{fname}:{tok}")
+        bad.extend(_find_unsourced_literals(text, fname, allowed, is_python=fname.endswith(".py")))
+
+    # [Sabian] page.ts: list unsourced numbers in result file WITHOUT PASS or FAIL (checker judges in step 8)
+    page_unsourced: list[str] = []
+    page_ts = engine_dir / "page.ts"
+    if page_ts.exists():
+        page_unsourced = _find_unsourced_literals(page_ts.read_text(encoding="utf-8"), "page.ts", allowed, is_python=False)
+
     return CheckResult(
         test="constants",
         name="engine constants check",
         passed=len(bad) == 0,
-        limit="only 0, 1, 2, layout.json, constants.csv",
+        limit="only 0, 1, 2, layout.json, constants.csv (exact match)",
         measured=f"{len(bad)} unsourced" + (f" ({', '.join(bad[:10])})" if bad else ""),
         expected="0 unsourced",
+        details={"page_ts_unsourced_numbers": page_unsourced},
     )
+
+
+def spec_to_run_settings(spec: dict[str, Any]) -> RunSettings:
+    st = spec["settings"]
+    return RunSettings(
+        seed=int(st["seed"]),
+        photons=int(st["photons"]),
+        start_energy=float(st["startEnergy"]),
+        cutoff=float(st["cutoff"]),
+        beam_size=float(st["beamSize"]),
+        face=tuple(float(x) for x in st["face"]),
+        direction=tuple(float(x) for x in st["direction"]),
+        run_number=int(st["runNumber"]),
+        photons_per_job=int(st["photonsPerJob"]),
+        first_photon=int(st.get("firstPhoton", 0)),
+        reverse_jobs=bool(st.get("reverseJobs", False)),
+    )
+
+
+def expected_jobs_for_spec(spec: dict[str, Any]) -> list[tuple[int, int, int]]:
+    st = spec["settings"]
+    photons = int(st["photons"])
+    first0 = int(st.get("firstPhoton", 0))
+    if spec.get("skip_run_wrapper"):
+        return [(first0, photons, math.ceil(photons / 64))]
+    j_size = max(1, int(st["photonsPerJob"]))
+    wg = int(st.get("workgroupSize", 64))
+    jobs: list[tuple[int, int, int]] = []
+    pos = 0
+    while pos < photons:
+        sz = min(j_size, photons - pos)
+        jobs.append((first0 + pos, sz, math.ceil(sz / wg)))
+        pos += sz
+    if st.get("reverseJobs"):
+        jobs.reverse()
+    return jobs
+
+
+def verify_engine_run_meta(
+    spec: dict[str, Any],
+    data: dict[str, Any] | None,
+    expected_shader_sha256: str,
+    *,
+    sanitize_values: bool = False,
+) -> list[str]:
+    """Section 9.1: verify presence, deviceLost, filler, shader hash, jobs/workgroups, and settings BEFORE dose."""
+    sid = spec["id"]
+    if data is None:
+        return [f"{sid}: missing_run"]
+    errs: list[str] = []
+    if data.get("deviceLost"):
+        errs.append(f"{sid}: device_lost")
+    if data.get("fillerFound"):
+        errs.append(f"{sid}: filler_deadbeef_left")
+    if data.get("externalViolation"):
+        errs.append(f"{sid}: external_request")
+
+    # Shader hash check
+    if spec.get("skip_run_wrapper"):
+        got_sha = data.get("shader_sha256")
+        if got_sha != expected_shader_sha256:
+            errs.append(f"{sid}: shader_hash_mismatch" if sanitize_values else f"{sid}: shader hash mismatch ({got_sha} != {expected_shader_sha256})")
+    else:
+        sh_list = data.get("shaders")
+        if not isinstance(sh_list, list) or len(sh_list) == 0:
+            errs.append(f"{sid}: no_shader")
+        elif any(h != expected_shader_sha256 for h in sh_list):
+            errs.append(f"{sid}: shader_hash_mismatch" if sanitize_values else f"{sid}: shader hash mismatch ({sh_list} != {expected_shader_sha256})")
+
+    # Jobs & workgroups check
+    jobs = data.get("jobs")
+    exp_jobs = expected_jobs_for_spec(spec)
+    if not isinstance(jobs, list) or len(jobs) == 0:
+        errs.append(f"{sid}: no_jobs")
+    elif len(jobs) != len(exp_jobs):
+        errs.append(f"{sid}: job_count_mismatch" if sanitize_values else f"{sid}: job count {len(jobs)} != {len(exp_jobs)}")
+    else:
+        for i, (g, (ef, ec, ew)) in enumerate(zip(jobs, exp_jobs)):
+            if g.get("first_photon") != ef:
+                errs.append(f"{sid}: job_order_mismatch" if sanitize_values else f"{sid}: job[{i}] first_photon mismatch got={g.get('first_photon')} exp={ef}")
+                break
+            if g.get("job_photons") != ec:
+                errs.append(f"{sid}: job_photons_mismatch" if sanitize_values else f"{sid}: job[{i}] job_photons mismatch got={g.get('job_photons')} exp={ec}")
+                break
+            if g.get("workgroups") != ew:
+                errs.append(f"{sid}: job_workgroups_mismatch" if sanitize_values else f"{sid}: job[{i}] workgroups mismatch got={g.get('workgroups')} exp={ew}")
+                break
+
+    # Settings match plan BEFORE inspecting any dose
+    actual_settings = data.get("actual_settings")
+    if not isinstance(actual_settings, dict):
+        errs.append(f"{sid}: missing_actual_settings")
+    else:
+        exp_rs = spec_to_run_settings(spec)
+        sr = check_settings_match_plan(actual_settings, exp_rs)
+        if not sr.passed:
+            if sanitize_values:
+                fields = [part.split(":", 1)[0] for part in sr.measured.split("; ")]
+                errs.append(f"{sid}: settings_mismatch({','.join(fields)})")
+            else:
+                errs.append(f"{sid}: settings mismatch ({sr.measured})")
+    return errs
 
 
 def check_settings_match_plan(actual: dict[str, Any], expected: RunSettings) -> CheckResult:
