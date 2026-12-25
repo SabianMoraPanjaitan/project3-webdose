@@ -1,6 +1,6 @@
 # Methodology
 
-**Project 3: a photon dose engine in the browser, checked against Geant4** · Written 25 Dec 2026 · **Status: DRAFT. Not approved by Sabian yet, so nobody builds anything.**
+**Project 3: a photon dose engine in the browser, checked against Geant4** · Written 25 Dec 2026 · **Status: DRAFT. Not approved by Sabian yet, so nobody builds anything.** When he says OK, this line changes to "approved" with the date, and step 0 of section 10 may start.
 
 This page tells an AI exactly how to build and test version 0.1. You should never have to guess. If you do, that's a mistake in this page: stop and ask.
 
@@ -51,7 +51,7 @@ The builder's own report never counts, only the file that the test program write
 
 **Prompts** (chosen by Sabian on 23 Dec 2026): for each step in section 10, one AI writes the prompt, a second one checks it against this page, and Sabian gives it to the AI that does the step. A bad prompt goes back.
 
-**Clean copy:** a new folder that only gets `engine/`, `tests/`, `geant4-reference/tables/water.csv`, `environment.yml`, `package.json`, `package-lock.json`, `tsconfig.json`, `.gitattributes`, `node_modules/` (installed before), B1_TEST.md and this page. `tsc` writes to `build/`, which isn't in git. No `.git`, no `results/`. Because `.git` is missing, `tests/run.py copy <folder>` in the repo makes it: it first checks `LOCK.csv` and the tags, then writes the commit and the SHA-256 of every copied file into `commit.txt`. Inside the copy, `run.py` checks all files against `LOCK.csv` and `commit.txt`. Afterwards the checker copies `results/tests/` from the copy into the repo and commits it. The web server sends `Content-Security-Policy: default-src 'self'`, and a request to any other address is a FAIL.
+**Clean copy:** a new folder that only gets `engine/`, `tests/`, `geant4-reference/tables/water.csv`, `environment.yml`, `package.json`, `package-lock.json`, `tsconfig.json`, `.gitattributes`, `node_modules/` (installed before), B1_TEST.md and this page. `tsc` writes to `build/`, which isn't in git. No `.git`, no `results/`. Because `.git` is missing, `tests/run.py copy <folder>` in the repo makes it: it first checks `LOCK.csv`, the tags, and that `git status --porcelain` shows nothing for the files it copies, then writes the commit and the SHA-256 of every copied file (never `__pycache__/`) into `commit.txt`. Inside the copy, `run.py` checks all files against `LOCK.csv` and `commit.txt`. Afterwards the checker copies `results/tests/` from the copy into the repo and commits it. The web server sends `Content-Security-Policy: default-src 'self'`, and a request to any other address is a FAIL.
 
 ## 4. The computer and the tools
 
@@ -96,7 +96,7 @@ tests/                       tester, locked by Sabian (two locks, section 10)
   reference.py               the small reference in numpy
   wrong_versions.py          section 9.4
   shaders/                   small test shaders
-  stub/                      the tester's own functions.wgsl, only to try the shaders
+  stub/                      the tester's own functions.wgsl and a small run(), only to try the tests
   harness.ts, harness.html   makes the GPU device, reads the results
   device_test.ts             test 3, the page uses this same file
   checks.py                  all pass rules of section 9
@@ -109,6 +109,9 @@ results/
   b1/engine/attempt_0/       run_0.json to run_9.json
   b1/geant4/                 run_50.json to run_59.json, finished 23 Dec 2026
   b1/geant4/attempt_1/       only after a failed attempt
+  hidden/engine/             run_0.json to run_9.json
+  hidden/geant4/             run_49.json (test run), run_50.json to run_59.json
+b1_status.json               for the page, only Sabian changes it
 package.json, package-lock.json, tsconfig.json, environment.yml, .gitattributes
 ```
 
@@ -278,7 +281,20 @@ One invocation follows one photon. `id` = `global_invocation_id.x`, and a job ha
 
 - **deposit(n):** `add64(k, n)`, then `add64(210 + 30k + bx, n)`. If k is 5, 15 or 25: with |p.y| < 2 also the x profile at bx, and with |p.x| < 2 also the y profile at by.
 - **finish:** finished + 1, `add64(1111, photon)`, end.
-- **error, stop:** `check` adds 1 to that one word, then end. No dose, not finished.
+- **error, stop:** `check` adds 1 to that one word, then end. No dose, not finished. The nine calls are written exactly like this, with these names, because `run.py` looks for them:
+
+```
+check(in_range(E, 10.0, 512.0), W_ERRORS + 0u)
+check(in_range(m.x + m.y, 0.09, 6.0), W_ERRORS + 1u)
+check(in_range(path, 0.0, 1000.0), W_ERRORS + 2u)
+check(k >= 0 && k <= 29 && bx >= 0 && bx <= 29 && by >= 0 && by <= 29, W_ERRORS + 3u)
+check(s.ok, W_ERRORS + 4u)
+check(in_range(s.energy, 1.0, E), W_ERRORS + 5u)
+check(in_range(t.w, 0.99, 1.01), W_ERRORS + 6u)
+check(in_range(dot(t.xyz, t.xyz), 0.9999, 1.0001), W_ERRORS + 7u)
+check(false, W_ERRORS + 8u)
+```
+
 - **Record** (photon below 1,000): start in line 2, path and place after line 8, slice and type in line 10 to 13, cosine and direction after line 15, only for step 1. Words 14 and 15 when the photon ends.
 - After a scatter the energy is at least 9.6 keV, so 1 keV in line 14 is only there to catch broken numbers.
 - **Known and harmless:** a photon whose first path is almost 0 counts as inside on the side z = 0, but as outside on the other five, because of rounding and `<`. That's fewer than 10 in 14 million photons.
@@ -297,7 +313,7 @@ function run(device: GPUDevice, table: Float32Array, s: Settings): Promise<{ res
 | Step | Rule |
 |---|---|
 | Device | the caller makes it. Default limits are enough: 8 storage buffers, 128 MiB, 65,535 workgroups |
-| Refuse | energy not from 10 to 512 keV, cutoff below 10, photons below 1,000 or above 400 million, photons per job below 1 or more than 65,535 workgroups in a job, wrong table hash, `face` not on exactly one side of the box, a direction that doesn't point into the box, a beam size above 0 if the entry face isn't a z face, a direction whose length is more than 0.00001 away from 1 |
+| Refuse | energy not from 10 to 512 keV, cutoff below 10, photons below 1,000 or above 400 million, photons per job below 1 or more than 65,535 workgroups in a job, wrong table hash, `face` not on exactly one side of the box, a direction that doesn't point into the box, a beam size above 0 if the entry face isn't a z face, a direction whose length is more than 0.00001 away from 1, a device that is already lost |
 | Run number | the caller picks it with `crypto.getRandomValues`, a new one for every call |
 | Start | new buffers for every run, all 0. A counter that is never set to 0 can pass tests by luck [F1628](research/R4.md#f1628) |
 | Each job | write the settings, then one submit with ceil(job photons / workgroup size) workgroups, normally 64. **One submit per job:** with several writes before one submit, every job sees the last one [G322](research/R8.md#g322) |
@@ -307,7 +323,7 @@ function run(device: GPUDevice, table: Float32Array, s: Settings): Promise<{ res
 | Reading back | once, after the last job, by the caller: fill the reading buffer with `0xDEADBEEF`, copy over it, then `mapAsync`. No filler left, and seed, run number and photons are right. "Work done" alone proves nothing [G310](research/R8.md#g310), [F953](research/R4.md#f953) |
 | 64-bit | `BigInt(high) * 4294967296n + BigInt(low)`. Save as text. Turn into keV only at the very end |
 
-**The page** first runs test 3 on the visitor's card, with `tests/device_test.ts`. If it fails: no dose. It has a run button, the depth curve, the dose picture, vendor and architecture of the card, photons and time. It starts with the B1 settings, 14 million photons and seed 2000900. Both can be changed, but seeds of B1 are refused. Next to the result it says how sure it is. For `nvidia` `ampere`, once B1 has passed (the page reads that from `b1_status.json` in the main folder, which only Sabian changes): "B1 passed on an RTX 3050 Laptop. Your card: nvidia ampere, maybe not the same one." In all other cases: "not checked on this graphics card". No dose if any check of section 9.2 fails. A button saves all 1,112 counters as text, the seed and the photon number in a file. The page also runs on other cards. Only the test program insists on `nvidia`.
+**The page** first runs test 3 on the visitor's card, with `tests/device_test.ts`. If it fails: no dose. It has a run button, the depth curve, the dose picture, vendor and architecture of the card, photons and time. It starts with the B1 settings, 14 million photons and seed 2000900. Both can be changed, but seeds of B1 are refused. Next to the result it says how sure it is. For `nvidia` `ampere`, once B1 has passed (the page reads that from `b1_status.json` in the main folder, which only Sabian changes: `{"passed": true, "attempt": 0, "shader_sha256": "..."}`. File missing, or the hash isn't that of its own shader: not passed): "B1 passed on an RTX 3050 Laptop. Your card: nvidia ampere, maybe not the same one." In all other cases: "not checked on this graphics card". No dose if any check of section 9.2 fails. A button saves `dose.json`: `{"seed": 2000900, "photons": 14000000, "counters": [1,112 numbers as text, counter 0 to 1111]}`. The page also runs on other cards. Only the test program insists on `nvidia`.
 
 ### 7.6 Names
 
@@ -353,13 +369,13 @@ In all 15 wrong engines of the first simulation, the energy added up perfectly. 
 - Expected values come from outside the engine: formulas, published answers, Geant4, 64-bit Python [F1721](research/R6.md#f1721). Never from a fit to the engine's own result [F2223](research/R6.md#f2223).
 - Secret seeds: `run.py` draws one from 4,000,000 to 4,294,967,295 at test time and saves it in the result file.
 - A number in the code of `engine/` that isn't in `constants.csv` or `layout.json` is a FAIL. Only 0, 1 and 2 are free, and the places and sizes of sections 7.1 to 7.3 count as sourced once they are in the list.
-- Every command that starts Chrome first deletes `build/` and runs `tsc`. Any error stops it. In the repo it also stops if `git status --porcelain -- engine tests` shows anything. The SHA-256 of the built `engine.js` is saved with every run.
-- `run.py` also reads `engine.wgsl`: each of the nine error words is used exactly once, in a call of `check`, with the limits of 7.4. Otherwise FAIL.
+- Every command that starts Chrome first deletes `build/engine` and `build/tests` (never `build/geant4-reference`, that's the Geant4 program) and runs `tsc`. Any error stops it. In the repo it also stops if `git status --porcelain -- engine tests` shows anything. The SHA-256 of the built `engine.js` is saved with every run.
+- From `quick` on, `run.py` also reads `engine.wgsl`: each of the nine calls of `check` from 7.4 is there exactly once, spaces aside. Otherwise FAIL.
 - The harness makes the device, gives it to `run()`, notes every shader and job, and copies the buffers itself. For that it wraps `createShaderModule`, `createCommandEncoder` and `queue.submit` of the device. So `run()` uses only the device it gets, calls these directly, and keeps nothing between two calls. No job, or a shader whose hash doesn't fit the committed files: FAIL.
 
 ### 9.2 In every single run
 
-| Must be exactly true |
+| Must be exactly true, except in test 15 b) |
 |---|
 | All nine error words are 0 |
 | Finished = photons. Sum of photon numbers = n (n - 1) / 2. For 14 million: 97,999,993,000,000 |
@@ -387,8 +403,8 @@ In all 15 wrong engines of the first simulation, the energy added up perfectly. 
 | 11 | Direction | a) small, with `turn`. b) one engine run | a) 1 million, with cosine from -1 to 1 and turn angle pi (2 `unit` - 1) evenly random, for each of nine directions: tilted by 30° to x, to y and to both (0.353553, 0.353553, 0.866025), and all six axes. Plus 100,000 close to -z (sideways part 0.0000001 to 0.1, evenly spread in its logarithm, any angle around z). Also cosine exactly -1 and 1. The inputs come from Python. Old · new = cosine within 0.0005, and each part of the new direction within 0.001 of 64-bit Python (this also checks `sqrt`). Turn angle around the old direction is even: 36 bins, chi-square below 89.9. b) 200,000 photons, `beam_size` 0, tilted by 30° to x: the same 0.0005 for the photons in the record that scattered |
 | 12 | Hit counts | engine, 14 million | Compton 4.3004 per photon within 0.12%. Photoelectric 0.11343 within 0.4%. Energy that leaves 188.382 keV within 0.11%. From the 10 Geant4 runs |
 | 13 | Cutoff | engine, 14 million, cutoff 100 keV | share that ends at the cutoff: 0.306993 within 0.8%. From a Geant4 run of 1 million photons with this cutoff, so nearly all of the 0.8% is Geant4's own noise |
-| 14 | Energy | engine | 9.2 holds in every engine run of the other tests. Gets its own line in the result file |
-| 15 | Error counters | a) small, with `check`, `in_range` and the limits of 7.4. b) the final shader, started by the harness without `run()` | a) a list of good and bad inputs, also NaN, infinity and values right on each limit: the counters go up by exactly the right number, tried with `check` for all nine words. NaN and infinity come in as bit patterns from a buffer. The values on a limit are made in the shader from the same constant as the check, because rounding may differ. WGSL doesn't promise that any check notices NaN, so this only measures this card. If only NaN or infinity fails: stop, ask Sabian. b) 1,000 photons with a start energy of 5 keV: word 2260 = 1,000, finished = 0, no dose. 1,000 photons with a table where every number is 5: word 2261 = 1,000, finished = 0, no dose. The other seven can't be caused from outside, so the checker compares them with 7.4 one by one, also that the photon really stops |
+| 14 | Energy | engine | 9.2 holds in every engine run of the other tests, except 15 b). Gets its own line in the result file |
+| 15 | Error counters | a) small, with `check`, `in_range` and the limits of 7.4. b) the final shader, started by the harness without `run()` | a) a list of good and bad inputs, also NaN, infinity and values right on each limit: the counters go up by exactly the right number, tried with `check` for all nine words. NaN and infinity come in as bit patterns from a buffer. The values on a limit are made in the shader from the same constant as the check, because rounding may differ. WGSL doesn't promise that any check notices NaN, so this only measures this card. If only NaN or infinity fails: stop, ask Sabian. b) 1,000 photons with a start energy of 5 keV: word 2260 = 1,000, finished = 0, no dose. 1,000 photons with a table where every number is 5: word 2261 = 1,000, finished = 0, no dose. 1,000 photons with direction (0, 0, 1.2): word 2266 from 700 to 950, and finished + word 2266 = 1,000. The other six can't be caused from outside, so the checker compares them with 7.4 one by one, also that the photon really stops |
 | 16 | Axes | engine | **a)** 200,000 photons, beam centre at x = 2, y = -1 cm. In the record: starts and first hits have x from -3 to 7 and y from -6 to 4, at least one x above 5 and one y below -5. In all three side slices the average place, weighted by dose, with bin centre = bin - 14.5 cm, is 1 to 2.6 cm along x and -1.6 to -0.3 cm along y. **b)** 1 million photons, 30 keV, cutoff 100 keV, one point at x = 1.9, y = -1.9: every photon ends at its first hit. Every slice = its first hits x 125,829,120. Each side profile adds up to its own slice (p = 0 and 1: slice 5, 2 and 3: slice 15, 4 and 5: slice 25). In the side profiles everything is in x bin 16 and y bin 13, and in the dose picture in x bin 16. **c)** the same at x = 2.1, y = -2.1: all six side profiles are exactly 0, and in the dose picture everything is in x bin 17. **d)** the run of a) against 64-bit Python with the same seed. Add up the absolute differences in a group of counters and divide by Python's sum of that group: 30 slices at most 0.1%, 180 side-profile counters at most 0.5%, 900 picture counters at most 0.5% (a right engine: at most 0.03%, 0.25% and 0.19%) |
 | 17 | Same bits | engine | **short:** 1 million photons in jobs of J, J / 2 and 65,536, with J = `photons_per_job`, normally 200,000. **full:** 14 million, the same three sizes, jobs in reverse order, and once more after a new start of Chrome with a new profile. All counters and the record are equal, only the run number may differ. Workgroup size 32 and 128: reported apart, not pass or fail |
 | 18 | Random beam | engine, 14 million | see below |
@@ -410,7 +426,7 @@ The tester writes the reference in numpy from section 7, and these wrong version
 | 1 | 7 rounds instead of 10. The two key steps swapped |
 | 2 | without the + 0.5 |
 | 3 | `log` with a relative error of 0.00001. Sine wrong by 0.001 |
-| 4 | row number not kept to 254 (only the 512 keV check sees it). Photoelectric x 1.5. No straight line between rows. Klein-Nishina formula instead of the table |
+| 4 | row number not kept to 254, tried with a `log` that is 2 ULP too high (test 3 allows 3) and 0 for a number outside the table, only the 512 keV check sees it. Photoelectric x 1.5. No straight line between rows. Klein-Nishina formula instead of the table |
 | 5 | no carry to the high word |
 | 6 | the end of a job isn't checked, so photons run twice |
 | 7 | beam 10.2 cm wide. x and y from the same word |
@@ -436,20 +452,20 @@ Each step ends with a commit, a log line and the tests in the last column. No ne
 
 | Step | Who | What | Done when |
 |---|---|---|---|
-| 0 | builder | `environment.yml`, `package.json` with lock file, `tsconfig.json`, `.gitattributes`, folders, `layout.json` from 7.6. `engine/engine.ts` with `Settings`, and with `run()` and `shaderText()` that only throw "not built yet", because the harness needs the file. An argument for `run_b1.sh`: the attempt (Geant4 seeds = 1000000 + 100 x attempt + run, **run 50 to 59**, own folder, old files never touched) | versions written down, attempt 0 files unchanged |
+| 0 | builder | `environment.yml`, `package.json` with lock file, `tsconfig.json`, `.gitattributes`, `__pycache__/` and `build/` in `.gitignore`, folders, `layout.json` from 7.6. `engine/engine.ts` with `Settings`, and with `run()` and `shaderText()` that only throw "not built yet", because the harness needs the file. An argument for `run_b1.sh`: the attempt (Geant4 seeds = 1000000 + 100 x attempt + run, **run 50 to 59**, own folder, old files never touched) | versions written down, attempt 0 files unchanged |
 | 1 | tester | `tests/` with reference, wrong versions, test program, statistics. All small shaders and the harness run once in Chrome with the tester's own `tests/stub/functions.wgsl` (`run.py stub`) | everything in 9.4 behaves as listed, `b1_statistics.py` passes 11.2, everything compiles |
 | 2 | checker | compares `tests/` with sections 7, 9 and 11, line by line | no difference left |
-| 3 | **Sabian** | changes the status line of this page to approved. First lock: `python tests/run.py lock 1` writes `LOCK.csv` with the hash of every locked file, also of this page, B1_TEST.md and `water.csv`, but not of itself. He commits and sets the tag `tests-locked`. Locked now: everything in `tests/` except `harness.ts`, `harness.html`, `device_test.ts` and `shaders/`, because those only get a real test once the engine runs | tag exists |
+| 3 | **Sabian** | first lock: `python tests/run.py lock 1` writes `LOCK.csv` with the hash of every locked file, also of this page, B1_TEST.md and `water.csv`, but not of itself. He commits and sets the tag `tests-locked`. Locked now: everything in `tests/` except `harness.ts`, `harness.html`, `device_test.ts` and `shaders/`, because those only get a real test once the engine runs | tag exists |
 | 4 | builder | `make_table.py`, `functions.wgsl` | `small` passes |
 | 5 | builder | `engine.wgsl`, `engine.ts` | `quick` passes |
-| 5b | **Sabian** | second lock: `python tests/run.py lock 2` first checks that every file of the first lock still fits, then only adds the rest of `tests/` to `LOCK.csv`. Tag `harness-locked`. `LOCK.csv` has to equal the one in the newest lock tag. If Sabian changes a locked test later (section 12), he locks again with the tag `tests-locked-2`, `-3` and so on. Until then only the tester may fix these files, never a limit, and every change is logged | tag exists |
+| 5b | **Sabian** | second lock: `python tests/run.py lock 2` first checks that every file of the first lock still fits, then only adds the rest of `tests/` to `LOCK.csv`. Tag `harness-locked`. `LOCK.csv` has to equal the one in the newest lock tag. If Sabian changes a locked test later (section 12), he runs `lock 1`, then also `lock 2` if `harness-locked` exists, commits once, and sets the tag `tests-locked-2`, `-3` and so on. The newest lock tag is the one on the newest commit. Until then only the tester may fix these files, never a limit, and every change is logged | tag exists |
 | 6 | builder | bigger runs, job time measured | `big` passes |
 | 7 | builder | the page | `page` passes: all 1112 counters equal those of test 9 for seed 2000900 |
-| 8 | checker | clean copy: `full`, and the code against section 7, line by line. Also by hand on the page: a B1 seed is refused, and no dose appears if test 3 fails | all pass |
-| 9 | **Sabian** | approves, sets the tag `engine-v0.1-a0` (a0 = attempt 0) | tag exists |
+| 8 | checker | clean copy: `full`, and the code against section 7, line by line. Also by hand on the page: a B1 seed is refused. And in a second copy that is thrown away afterwards, the checker sets the `log` limit in `device_test.ts` to 0 and sees that the page shows no dose | all pass |
+| 9 | **Sabian** | approves. Sets the tag `engine-v0.1-a0` (a0 = attempt 0) | tag exists |
 | 10 | **Sabian** | starts B1 | section 11 |
 
-After every change in the shader or in how jobs are sent: all small tests and 17 short again [F481](research/B6.md#f481). After step 8, any change in `engine/` means step 8 again.
+From step 5 on, after every change in the shader or in how jobs are sent: all small tests and 17 short again [F481](research/B6.md#f481). After step 8, any change in `engine/` means step 8 again.
 
 | `tests/run.py` | Runs |
 |---|---|
@@ -461,7 +477,8 @@ After every change in the shader or in how jobs are sent: all small tests and 17
 | `big` | 9, 12, 13, 18, 20 |
 | `full` | everything, with 17 full |
 | `again <result file>` | the same test with the seed and inputs from that file. If it passes and the inputs were random, also once with new ones |
-| `page <file>` | compares the file saved by the page with test 9 |
+| `serve` | starts the web server and Chrome from section 4 with the page |
+| `page <file>` | compares the `dose.json` saved there with test 9 |
 | `b1 <attempt>` | section 11 |
 | `hidden <energy> <width> <photons>` | section 13 |
 
@@ -471,14 +488,14 @@ Each command prints the same text on the screen as in the file. Except for `self
 
 ### 11.1 The runs
 
-- 10 runs, 14 million photons each, seeds 1000000 + 100 x attempt + run, run 0 to 9. All 10 in one Chrome start, only from committed code. `b1 <attempt>` stops unless the tag `engine-v0.1-a<attempt>` is on the current commit. A tag is never moved.
+- 10 runs, 14 million photons each, seeds 1000000 + 100 x attempt + run, run 0 to 9. All 10 in one Chrome start, only from committed code. `b1 <attempt>` stops unless the tag `engine-v0.1-a<attempt>` exists and `git diff --quiet <tag> HEAD -- engine tests tsconfig.json package.json package-lock.json environment.yml geant4-reference/tables/water.csv` finds no difference. So log commits are fine. A tag is never moved.
 - Saved as `results/b1/engine/attempt_0/run_0.json` and so on, never overwritten. Field names as in the Geant4 files where both have them: `photons`, `seed`, `photon_energy_keV`, `cutoff_keV`, `energy_in_keV`, `absorbed_keV`, `escaped_keV`, `n_compton`, `n_photoelectric`, `n_cutoff`, `n_escaped`, `slice_keV`, `first_hits`, `profile_x_5cm`, `profile_y_5cm`, `profile_x_15cm`, `profile_y_15cm`, `profile_x_25cm`, `profile_y_25cm`, `slice_mass_g`. Plus: `picture_keV`, the exact counts as text in `slice_counts`, `profile_counts`, `picture_counts`, `left_counts` and `photon_sum`, then `errors` (nine numbers), `run_number`, `commit`, `shader_sha256`, `gpu`, `driver`, `chrome`, `photons_per_job`.
-- The card is lost or Chrome stops: no dose from that run. Log it, start it again with the same seed. A finished run is never repeated.
+- The card is lost or Chrome stops: no dose from that run. Run `b1` again: it only does the runs that aren't finished, with the same seeds, in a new Chrome start. Log it after the 10 runs. A finished run is never repeated.
 - One check of 9.2 fails: the whole attempt has failed.
 
 **Before the comparison:** every Geant4 file has to pass `geant4-reference/check_runs.py` (locked rule in B1_TEST.md). Then `b1_statistics.py` compares energy, cutoff, photon number and slice mass of every file of ours with every Geant4 file. Any difference: FAIL, before a dose is read. `photon_energy_keV` and `cutoff_keV` are the numbers given to `run()` (510.99891 and 10, like in the Geant4 files), and `energy_in_keV` = photons x counts(start energy) / 4194304. That differs from Geant4's by 0.000002%, because the card uses 32-bit, so it isn't compared. Box, beam and slices aren't in the Geant4 files. They are fixed in `b1ref.cc`, so there the program compares ours with section 6.
 
-Our runs also have to pass: 9.2, the planned seeds, and the slice counts of any two runs differ. And the noise fits: add up the variance of ln(dose) over the 30 slices, for us and for Geant4. Ours divided by Geant4's is between 0.5 and 2 (our own extra rule, not in B1_TEST.md). A right engine fails this at most about 3 times in 10,000, calculated from 30 real runs.
+Our runs also have to pass: 9.2, the planned seeds, and the slice counts of any two runs differ. And the noise fits: add up the variance of ln(dose) over the 30 slices, for us and for Geant4. Ours divided by Geant4's is between 0.5 and 2 (our own extra rule, not in B1_TEST.md). Outside that, B1 hasn't failed, but nobody says anything about the result before the cause is found. A right engine fails this at most about 3 times in 10,000, calculated from 30 real runs.
 
 ### 11.2 The statistics
 
@@ -506,11 +523,11 @@ The difference in a slice is always divided by the dose of that same slice, neve
 
 ### 11.4 What counts as an attempt
 
-Every comparison of our slice doses with Geant4's. The test program writes each one down. While building, nobody makes any comparison with Geant4's slice doses. Not an attempt: the tests of section 9, the hidden case, runs with planted bugs. The hit counts (test 12) also show the total dose, so every run of that test is written down too.
+Every comparison of our slice doses with Geant4's. The test program writes each one down. `b1` writes runs and comparison only in `results/b1/`. `results/tests/` and `LOG.md` only get PASS or FAIL, so the builder never sees slice doses. While building, nobody makes any comparison with Geant4's slice doses. Not an attempt: the tests of section 9, the hidden case, runs with planted bugs. The hit counts (test 12) also show the total dose, so every run of that test is written down too.
 
 An engine that is really 1% off in the last slice passes one try in 40. With 30 tries, it passes about half the time. That's why attempts are counted.
 
-**After a failed attempt:** write the result down, find the cause, commit the fix, step 8 again. Then a new tag for attempt 1, with 10 new runs from us **and** 10 new Geant4 runs. The limits never change. Every attempt stays in the repo and in the report.
+**After a failed attempt:** write the result down. The checker looks for the cause and logs it without slice numbers. The builder fixes it, then step 8 again. Sabian runs `run_b1.sh 1` and commits the new Geant4 files. Then a new tag for attempt 1, with 10 new runs from us **and** 10 new Geant4 runs. The limits never change. Every attempt stays in the repo and in the report.
 
 ## 12. When something goes wrong
 
@@ -526,7 +543,7 @@ An engine that is really 1% off in the last slice passes one try in 40. With 30 
 
 ## 13. After B1
 
-- **Hidden case.** First B1 passes, with the engine under its tag. The builder first adds two arguments to `b1ref.cc`, energy and width, and writes one script `run_hidden.sh` that asks for both numbers and does everything else. The checker checks it. Only then Sabian picks an energy from 50 to 511 keV and a beam width from 1 to 28 cm, not the direction, types them in himself, and tells no AI. No AI session is open while it runs. Check for the change in `b1ref.cc`: seed 1000050 without the new arguments gives the old file again, except for the time (allowed, although that seed belongs to B1). A Geant4 test run (seed 3900049, 14 million photons) finds the photon number for 0.07% noise in every slice: relative variance per photon = photons x `slice_keV2` / `slice_keV`² - 1. At 50 keV that is about 165 million per run for a 10 cm beam and 190 million for a 28 cm beam. Then 10 runs each, our seeds 3900000 to 3900009, Geant4's 3900050 to 3900059, the same statistics, the same ±1%. The program shows only pass or fail for each slice.
+- **Hidden case.** First B1 passes, with the engine under its tag. The builder first adds two arguments to `b1ref.cc`, energy and width, and writes one script `run_hidden.sh`. It asks for both numbers, does the Geant4 test run, works out the photons per run, does Geant4 runs 50 to 59 in `results/hidden/geant4/`, and starts `run.py hidden`, which does our 10 runs and writes only pass or fail. `engine/` has to be the same as under the tag that passed B1. The checker checks it. Only then Sabian picks an energy from 50 to 511 keV and a beam width from 1 to 28 cm, not the direction, types them in himself, and tells no AI. No AI session is open while it runs. Check for the change in `b1ref.cc`: seed 1000050 without the new arguments gives the old file again, except for the time (allowed, although that seed belongs to B1). A Geant4 test run (seed 3900049, 14 million photons) finds the photon number for 0.07% noise in every slice: relative variance per photon = photons x `slice_keV2` / `slice_keV`² - 1. Photons per run = the largest of the 30 / (10 x 0.0007²), because 0.07% is for the average of 10 runs. At 50 keV that is about 165 million per run for a 10 cm beam and 210 million for a 28 cm beam. Then 10 runs each, our seeds 3900000 to 3900009, Geant4's 3900050 to 3900059, the same statistics, the same ±1%. The program shows only pass or fail for each slice.
 - **Lean proofs,** after B1: the slice number stays in bounds, and the counter carries correctly and can't overflow. Lean never sees the WGSL, so it also writes 10,000 test cases for the real shader. Next to every proof: what it assumes, one example that meets the assumptions, and what it doesn't cover [F2182](research/R5.md#f2182), [F1475](research/R5.md#f1475).
 - **Then, in spare time:** B4, B2, B6, B3, B5, B7. Their rules are in section 6 of the [build rules](research/BUILD_RULES.md). Each one gets its own plan before it starts.
 
@@ -561,7 +578,7 @@ Their lists are in `research/audit/methodology_*.csv`. The full history is in se
 **Not checked:**
 
 - **Nothing of the engine has run on a graphics card.** We don't know yet if the RTX 3050 passes test 3, or how long a job takes.
-- The fixes after the last two reviews were put in by Claude, and no other AI has read them yet.
+- After those two reviews, two more new AIs checked the fixes and the build order (29 points, fixed). Only those last fixes haven't been read by another AI.
 - Almost all checkers are the same kind of AI (Claude), so they can share a blind spot.
 - 165 papers that fit the topic were never read in full, most of them locked or not downloadable.
 - No human compared the findings with the papers.
