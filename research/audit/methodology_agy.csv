@@ -1,0 +1,18 @@
+point,right,what,what_we_did
+1,yes,two number ranges for secret seeds,fixed
+2,yes,entry face was taken from the direction,"fixed, now from the point on the box"
+3,yes,who checks for a lost device,fixed
+4,yes,start energy in 32 and 64 bit,fixed
+5,partly,"0.07% was already explained in 11.3 and decided by Sabian on 24 Dec. The variance rule is ours, not in B1_TEST","said so in the text, rule stays"
+6,yes,"record word 15 could be read in two ways, word 0 had no line",fixed
+7,yes,id and job size not defined,fixed
+8,yes,two locks without two commands,fixed
+9,yes,how the harness watches run(),fixed
+10,yes,job size locked in the test list,fixed
+11,no,"claimed 6.2% false alarms, assuming 30 degrees of freedom","calculated from 10 Geant4 runs and 20 trial engine runs: slices hardly depend on each other, false alarm 0.0005% to 0.03%"
+12,partly,"true, but fewer than 10 of 14 million photons","written down as harmless, the 1 mm start is locked in B1_TEST"
+13,partly,rounded constant and f slightly below 0. Tiny effect,fixed anyway
+14,yes,nothing tested 10 and 512 keV,"fixed, test 4"
+15,partly,sqrt only used in turn(). Sabian decided on 24 Dec that it gets no limit of its own,"test 11 now compares the whole direction, that covers it"
+16,yes,error checks in the real shader were never tried,"fixed, test 15 b)"
+17,yes,refusals were never tested,"fixed, new test 22"

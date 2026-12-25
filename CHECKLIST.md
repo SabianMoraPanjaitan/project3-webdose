@@ -41,7 +41,8 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Key points and build rules updated with them (25 Dec)
 - [x] Last check of the 20 newest fixes in the build rules: 8 problems, all fixed (25 Dec)
 - [x] The newest rules (marked KP) checked together with the methodology, by four new agents (25 Dec)
-- [ ] Final text of `METHODOLOGY.md` read by an outside AI (neon or agy)
+- [x] Final text of `METHODOLOGY.md` reviewed by agy and by a new Claude Opus agent (25 Dec), 34 points checked
+- [ ] One new agent reads only what changed after those two reviews
 - [ ] Sabian says OK to `METHODOLOGY.md`
 - [ ] When the research is done: a short list for Sabian of what to learn for this project, in order, tied to the parts of the engine (he is learning linear algebra now)
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers

@@ -97,6 +97,7 @@ Written 24 Dec 2026, last update 25 Dec 2026. Nobody checked their own work: eve
 | 13. Guess list (25 Dec) | an agent played the building AI, with only our documents | 34 places where it would have to guess, for `METHODOLOGY.md` | [guess_list.csv](audit/guess_list.csv) |
 | 14. Own calculations | the claims that matter most, repeated by Claude in small simulations. They fit our Geant4 results | see the scripts | [agy_check.py](audit/agy_check.py), [gaps_check.py](audit/gaps_check.py) |
 | 15. Test of the methodology (25 Dec) | `METHODOLOGY.md`, by four new AIs: one built a trial engine from it, one wrote the tests and planted bugs, one compared it with all other documents, one checked WGSL and WebGPU against the standards | the engine passed all six big tests. 94 points, all handled. 3 kinds of mistakes were caught by nothing before, now they are | [builder](audit/methodology_builder.csv), [tester](audit/methodology_tester.csv), [reader](audit/methodology_contradictions.csv), [WebGPU](audit/methodology_wgsl.csv) |
+| 16. Two reviews of the finished methodology (25 Dec) | the whole text, by agy and by a new Claude Opus agent with its own trial engine | 34 points: 29 right, 4 partly, 1 wrong. No wrong physics or constant. One more mistake that no test before B1 caught, now test 16 d) | [agy](audit/methodology_agy.csv), [Opus](audit/methodology_opus.csv), [check of agy's wrong point](audit/agy_methodology_check.py) |
 
 **The checks were wrong sometimes too**, and those mistakes are written down in [AI_MISTAKES.md](../AI_MISTAKES.md).
 
