@@ -500,6 +500,9 @@ The other corrected rows of the key points went in too. Those only make our clai
   - One source, copied to the five folders by a script that also checks they're equal. Codex and agy were asked what they see in their folder: their rules and exactly the right skills.
   - All of it is on Sabian's laptop, not in the repo. No real step has gone through the loop yet.
 
+- **16:24: Sabian only passes things on** ("my job is literally a human API"). In the protocol he gives one usage number at the start and one at the end. The AIs read the clock, work out minutes and cost and write the log. No number: "unknown", and nobody waits. The prompt maker puts the protocol command on top of the finished prompt, so it's one paste.
+- The three Claude folders were asked for their role: all three named the right job, model and skills, and all three stop while the methodology is a draft.
+
 ## START HERE (25 Dec 2026, 15:54)
 
 1. Sabian pushes.
