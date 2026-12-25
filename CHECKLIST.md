@@ -69,8 +69,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 
 **4. Build** our engine, following that methodology
 - How we work, chosen by Sabian (23 Dec 2026): one AI writes a full prompt per step, a second AI checks it against `METHODOLOGY.md` and reads the research when unsure, a bad prompt goes back and is checked again, Sabian pastes a good one into the building agent, and the test result goes back to the first AI. Details: `LOG.md`, 23 Dec. Full draft with the graph: `ORCHESTRATOR_DRAFT.md`, only on Sabian's laptop
-- [x] Folder for the prompt maker (Claude Opus 5.6, medium), with its rules, a template and a history. Only on Sabian's laptop (25 Dec)
-- [ ] The same for the prompt checker
+- [x] Two folders for the prompt loop, only on Sabian's laptop (25 Dec): the orchestrator (Claude Opus 5.6, high) pulls the results from GitHub and writes the prompt, the prompt maker (Claude Opus 5.6, medium) checks it against the methodology. Not tried yet
 - [ ] Before step 0: `LOG.md` and `AI_MISTAKES.md` get one home, the repo. Now `publish.py` copies them from the Windows folder and would overwrite what the builder logs
 
 **5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)

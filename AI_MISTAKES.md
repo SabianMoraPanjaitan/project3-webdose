@@ -72,3 +72,4 @@ Every real mistake AI makes in this project goes here. The code ones become our 
 | 25 Dec 2026 | Claude | The new refusal of a beam that sticks out was only tested along x, so an engine that forgets y would have passed | Review by another model (codex) | yes: a check on one axis only |
 | 25 Dec 2026 | Claude | A beam almost parallel to the surface was allowed, and rounding moves its start by up to 14 cm | Review by another model (codex), recalculated by Claude | yes: rounding with a huge number |
 | 25 Dec 2026 | codex | Its fix (start on the surface) goes against the locked B1 test, which says 1 mm before the water in both codes | Claude, by comparing with `B1_TEST.md` | no |
+| 25 Dec 2026 | Claude | Mixed up the orchestrator and the prompt maker, made one folder with the wrong job, and logged a decision Sabian never made. It worked from its own summary instead of his words | Sabian | no |

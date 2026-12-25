@@ -483,6 +483,9 @@ The other corrected rows of the key points went in too. Those only make our clai
 - **16:04: folder for the prompt maker** (Sabian's wish), the AI that writes one prompt per build step. **Decided by Sabian: Claude Opus 5.6 on medium effort**, before it was high. In the folder: its rules, a template and a history. It only repeats what the methodology says, marks gaps as open, and may not open the B1 results or the tester's own code, so it can't give them away to the builder. Not tried yet.
 - **Found on the way:** once the builder writes in the repo's log, `publish.py` would overwrite it with the version from the Windows folder. Has to be solved before step 0.
 
+- **16:06: correction to the prompt maker line above.** Claude mixed up the two agents. Sabian's plan from 23 Dec, looked up in his own words and his drawing: the **orchestrator** (Opus high) reads the results and writes the prompt, the **prompt maker** (Opus medium, "prompify" back then) checks it against `METHODOLOGY.md`. Good goes to Sabian, bad goes back, unsure means reading the research first. So the effort levels haven't changed, and there are two folders now.
+- Results reach the orchestrator through `git pull` (Sabian): the builder writes its report in this log and commits it, Sabian pushes. Each of the two has its own copy from GitHub, without the B1 results and the tester's own shaders, because the builder may not know those. The copies pull fine. The loop itself hasn't been tried.
+
 ## START HERE (25 Dec 2026, 15:54)
 
 1. Sabian pushes.
