@@ -1,6 +1,6 @@
 # Key points so far
 
-**Project 3, research** · [All documents](README.md) · Written 23 Dec 2026, corrected after the audit on 24 Dec 2026, last papers added on 25 Dec 2026, 300 papers read
+**Project 3, research** · [All documents](README.md) · Written 23 Dec 2026, corrected after the audit on 24 Dec 2026, last papers added on 25 Dec 2026, 304 papers read
 
 The master sheet: the most important points from **all** papers read so far, for writing `METHODOLOGY.md`. Every line links to its finding, and the finding has the quote. The right column is Claude's suggestion. Rows marked "decided" have Sabian's OK (24 Dec 2026): "point" is from the first outside review, "agy point" from the second. The rest is decided together with the methodology.
 
@@ -99,6 +99,10 @@ The full answers per question are in R1 to R7, B3 and B6 (updated after the audi
 | Every locked check has to be able to pass. One study locked a check that could never pass [F2138](R6.md#f2138) | Try every check on a run that is known to be right, before locking |
 | A proof whose assumptions can never happen proves nothing [F2182](R5.md#f2182), and neither does one that is true by definition [F2187](R5.md#f2187) | Next to every Lean proof: one example that meets its assumptions, and a line on what it doesn't cover |
 | A checking tool reported none of four real data races in GPU code [F2172](R6.md#f2172). For 40 of 52 other bugs, comparing with an independent reference would have worked, but the tests missed the case [F2173](R6.md#f2173) | A clean run doesn't prove that there is no race. Expected values come from outside, and tests cover edge cases |
+| An audit of an AI-written program: all 53 goals were marked as passed, but the tests never ran the real program [F2219](R6.md#f2219). 20 checks could never fail [F2220](R6.md#f2220) | Every test runs the real shader. One wrong version for every line that can pass, and it has to fail there |
+| Before a missed bug counted as missed, they showed that the bug really changed the output [F2222](R6.md#f2222) | Same in B5: first show that each planted bug is active |
+| A fitted curve looked perfect, although the decay was twice as fast as it should be. Only the comparison with the expected value showed it [F2223](R6.md#f2223) | Compare the free path with exp(-mu z) from our table, never with a fitted value |
+| A constant was copied wrong, 10^-9 instead of 0.1, and it only showed after a long run [F2212](R6.md#f2212). Now they quote file, line and value for every constant [F2213](R6.md#f2213) | Same in our list of constants |
 
 ## Random numbers and the same dose everywhere (B6)
 

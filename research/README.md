@@ -2,7 +2,7 @@
 
 One document per question. Read these instead of old chats.
 
-**Status (25 Dec 2026, morning): almost final.** Every question has a document, all findings we use were compared with their papers, and all conclusions were checked one last time. 300 papers are read. All of the closest ones are read, except three that nobody could open. Still open: the last search results, updating the key points and build rules, a last check of the newest fixes, and Sabian's OK. Nothing gets built until this is final ([checklist](../CHECKLIST.md)).
+**Status (25 Dec 2026, morning): almost final.** Every question has a document, all findings we use were compared with their papers, and all conclusions were checked one last time. 304 papers are read. All of the closest ones are read, except three that nobody could open. Still open: the last search results, updating the key points and build rules, a last check of the newest fixes, and Sabian's OK. Nothing gets built until this is final ([checklist](../CHECKLIST.md)).
 
 ## The answers so far
 
@@ -28,18 +28,18 @@ One document per question. Read these instead of old chats.
 | Document | Kept | Need a full read | Read | Open, not read | Sabian has to download | Saved, not read | No access | Findings |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | [R1](R1.md) | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 5 |
-| [R2](R2.md) | 147 | 73 | 37 | 15 | 19 | 0 | 2 | 254 |
-| [R3](R3.md) | 285 | 87 | 56 | 14 | 16 | 0 | 0 | 556 |
-| [R4](R4.md) | 211 | 57 | 37 | 18 | 2 | 0 | 0 | 195 |
+| [R2](R2.md) | 147 | 73 | 38 | 14 | 19 | 0 | 2 | 254 |
+| [R3](R3.md) | 285 | 87 | 56 | 14 | 16 | 0 | 0 | 560 |
+| [R4](R4.md) | 211 | 57 | 37 | 18 | 2 | 0 | 0 | 201 |
 | [R5](R5.md) | 161 | 65 | 44 | 17 | 4 | 0 | 0 | 194 |
-| [R6](R6.md) | 168 | 54 | 37 | 14 | 3 | 0 | 0 | 480 |
+| [R6](R6.md) | 168 | 54 | 39 | 12 | 3 | 0 | 0 | 494 |
 | [R7](R7.md) | 167 | 47 | 26 | 14 | 7 | 0 | 0 | 166 |
 | [B3](B3.md) | 19 | 7 | 5 | 1 | 0 | 0 | 1 | 66 |
-| [B6](B6.md) | 113 | 73 | 52 | 14 | 7 | 0 | 0 | 285 |
-| **Total** | **1,275** | **464** | **295** | **107** | **58** | **0** | **3** | **2,201** |
+| [B6](B6.md) | 113 | 73 | 53 | 13 | 7 | 0 | 0 | 286 |
+| **Total** | **1,275** | **464** | **299** | **103** | **58** | **0** | **3** | **2,226** |
 <!-- END -->
 
-"Need a full read" = closeness 2 or 3. One background paper and three papers we already knew are read too, and NMdose from the last search, so 300 in total. The list per paper: [reading_list.csv](reading_list.csv).
+"Need a full read" = closeness 2 or 3. One background paper and three papers we already knew are read too, and NMdose from the last search, so 304 in total. The list per paper: [reading_list.csv](reading_list.csv).
 
 ## Final means
 

@@ -398,3 +398,5 @@ The other corrected rows of the key points went in too. Those only make our clai
   5. Add the counters for a dose picture (30 x 30, seen from the side) before B1, because adding them later means doing B1 again. Its columns have to add up exactly to the slice doses
   6. A second agent writes the test program, not the one that builds the engine. Sabian locks it
   7. In the hidden case he can change energy and beam width, not the direction
+- **Unread papers gone through** (`research/audit/unread_picks.csv`): from the 169, an agent picked the 12 that could still change something and could open 4 (Opticks, GPUHarbor, FESOM port, brain model audit). No answer or rule has to change. New for B5: show that each planted bug really changes something, and one wrong version for every pass line. The findings are being checked by another agent (`C7.csv`) before they're merged. The file `papers/2-S31.pdf` turned out to be another paper. It was never read or used.
+- **The four last papers are checked and merged:** 24 findings right, 1 corrected (`research/audit/C7.csv`). F2202 to F2226, 304 papers read, 165 close ones unread. Four new rows in the key points.

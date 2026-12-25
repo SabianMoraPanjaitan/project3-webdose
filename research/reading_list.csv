@@ -28,7 +28,6 @@ id,document,closeness,status,open_access,year,title,doi,type
 2-S374,R2,2,locked,closed,2024,Individualized dose calculation for internal exposure on radionuclide intake: GPU acceleration approach,10.1088/1361-6560/ad69fa,article
 2-S377,R2,2,open,hybrid,2025,Fast personalized CT dose calculations with GPUMCD,10.1016/j.ejmp.2025.105693,article
 2-S381,R2,2,locked,closed,2026,A fast dosimetric optimization method of intensity modulated brachytherapy (IMBT) treatment plans for cervical cancer,10.1088/1361-6560/ae63a2,article
-2-S807,R2,2,open,diamond,2019,Opticks : GPU Optical Photon Simulation for Particle Physics using NVIDIA® OptiXTM,10.1051/epjconf/201921402027,conference-paper
 2-S809,R2,2,open,diamond,2024,Opticks: GPU Optical Photon Simulation via NVIDIA OptiX,10.1051/epjconf/202429511014,conference-paper
 2-S859,R2,2,open,green,2025,Single Photon Imaging Simulation with GPU Acceleration-Validation and Evaluation,10.31219/osf.io/x6q2u_v1,preprint
 2-S874,R2,2,locked,closed,2025,Comparison of 3-D Scatter Correction Methods for a Long Axial Field of View PET Scanner,10.1109/trpms.2025.3553436,article
@@ -113,7 +112,6 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-1399,R6,2,open,gold,2025,Automating Monte Carlo simulations in nuclear engineering with domain knowledge-embedded large language model agents,10.1016/j.egyai.2025.100555,article
 1-1409,R6,2,locked,closed,2026,Can Large Language Models Write Geodynamic Simulation Code? A Round-Trip Benchmark for ASPECT Parameter Files,10.5281/zenodo.24963782,dataset
 1-1462,R6,2,open,green,2026,From Runnable to Behaviorally Reliable Models: A Multi-Agent Large Language Model Framework for Automated Modelica Modeling and Repair,10.2139/ssrn.7231715,preprint
-1-1465,R6,2,open,green,2026,Data Sheet 1 — Green lights that could not turn red: a credibility audit of a brain simulation written by a large language model,10.5281/zenodo.24706644,dataset
 1-1483,R6,2,locked,closed,2025,LLM-Driven Fortran-to-C/C++ Portability for Parallel Scientific Codes,10.1109/escience65000.2025.00083,conference-paper
 1-1485,R6,2,locked,closed,2025,Towards Automated Reasoning Chains for Verification of LLM-Generated Scientific Code,10.1109/hpec67600.2025.11196666,conference-paper
 1-1646,R6,2,open,green,2026,"PASCIT: evidence package for ""The AI Suggests, PASCIT Verifies"" (PASC27)",10.5281/zenodo.24943020,dataset
@@ -125,7 +123,6 @@ id,document,closeness,status,open_access,year,title,doi,type
 2-S1216,R6,2,open,gold,2026,Evaluating Claude Code’s Coding and Test Automation for GPU Acceleration ofa Legacy Fortran Application: A GeoFEM Case Study,10.1145/3784828.3785335,conference-paper
 2-S1219,R6,2,open,hybrid,2026,Veta and Pola: Two GPU-resident high-performance DNS solvers developed mainly by AI agents,10.1016/j.compfluid.2026.107375,article
 2-S1266,R6,2,open,hybrid,2025,Enhancing ChatPORT with CUDA-to-SYCL Kernel Translation Capability,10.1145/3731599.3767398,conference-paper
-2-S25,R6,2,open,green,2026,"fesom_kokkos at the revisions measured in ""FESOM2.8 in single precision: climate fidelity over six decades and performance on CPUs and GPUs""",10.5281/zenodo.23141734,software
 1-114,R7,2,open,hybrid,2026,Multi-model study of fast VMAT segment dose calculation with deep learning,10.1088/1361-6560/ae6413,article
 1-1752,R7,2,open,green,2021,Denoising proton therapy Monte Carlo dose distributions in multiple tumor sites: A comparative neural networks architecture study,10.1016/j.ejmp.2021.07.022,article
 1-1754,R7,2,open,bronze,2021,DeepMC: a deep learning method for efficient Monte Carlo beamlet dose calculation by predictive denoising in magnetic resonance-guided radiotherapy,10.1088/1361-6560/abca01,article
@@ -153,7 +150,6 @@ id,document,closeness,status,open_access,year,title,doi,type
 2-S1218,B6,2,open,hybrid,2020,GPU acceleration of MPAS microphysics WSM6 using OpenACC directives: Performance and verification,10.1016/j.cageo.2020.104627,article
 2-S1269,B6,2,locked,closed,2025,LLM-Guided Differential Fuzzing for Detecting Platform-Specific Bugs in Scientific Applications,10.1109/aixse64906.2025.00015,conference-paper
 2-S1346,B6,2,open,hybrid,2021,Test-case reduction and deduplication almost for free with transformation-based compiler testing,10.1145/3453483.3454092,conference-paper
-2-S1353,B6,2,open,hybrid,2023,GPUHarbor: Testing GPU Memory Consistency at Large (Experience Paper),10.1145/3597926.3598095,conference-paper
 2-S164,B6,2,open,green,2026,Batch-Dependent Non-Determinism in Text-to-Image Models: Images and Viewer,10.5281/zenodo.24444739,dataset
 2-S17,B6,2,open,green,2026,"Bit-Reproducible Batched Eigenvalues of Small Nonsymmetric Matrices on Gpus, With A Certified Ehrlich–Aberth Solver for Diagonal-Plus-Rank-One Matrices",10.2139/ssrn.7790279,preprint
 2-S2,B6,2,open,green,2026,batched-dgeev-cuda: GPU-Accelerated Batched Eigenvalue Solver for Small Nonsymmetric Matrices with Bitwise Reproducibility,10.5281/zenodo.24731234,software
@@ -244,6 +240,7 @@ id,document,closeness,status,open_access,year,title,doi,type
 2-S459,R2,2,read,green,2021,Fast Monte Carlo codes for occupational dosimetry in interventional radiology,10.1016/j.ejmp.2021.05.012,article
 2-S460,R2,2,read,hybrid,2022,GPU accelerated Monte Carlo scoring of positron emitting isotopes produced during proton therapy for PET verification,10.1088/1361-6560/aca515,article
 2-S806,R2,2,read,gold,2026,Accelerating mesh-based Monte Carlo simulations using contemporary graphics ray-tracing hardware,10.1117/1.jbo.31.3.035002,article
+2-S807,R2,2,read,diamond,2019,Opticks : GPU Optical Photon Simulation for Particle Physics using NVIDIA® OptiXTM,10.1051/epjconf/201921402027,conference-paper
 2-S845,R2,2,read,hybrid,2024,UMC-PET: a fast and flexible Monte Carlo PET simulator,10.1088/1361-6560/ad1cf9,article
 2-S854,R2,2,read,hybrid,2022,Computational scatter correction in near real-time with a fast Monte Carlo photon transport model for high-resolution flat-panel CT,10.1007/s11554-022-01247-7,article
 2-S860,R2,2,read,green,2026,Extending gPET for Multi-Layer PET Simulation,10.48550/arxiv.2603.07327,preprint
@@ -373,6 +370,7 @@ id,document,closeness,status,open_access,year,title,doi,type
 1-1405,R6,2,read,green,2026,Simulation Code Generation for Fluid Systems using Large Language Models: Benchmarking Models and Prompting Strategies,10.48550/arxiv.2607.29389,preprint
 1-1427,R6,2,read,green,2026,Multi-Agent Large Language Model Architecture for Tensor Network Simulation of Quantum Dynamics,10.1021/acs.jctc.6c02206,article
 1-1440,R6,2,read,diamond,2026,-Bench: Evaluating Large Language Models for Physics-Aware Verification of Spin-Dynamics Simulations,10.32604/cmc.2026.092488,article
+1-1465,R6,2,read,green,2026,Data Sheet 1 — Green lights that could not turn red: a credibility audit of a brain simulation written by a large language model,10.5281/zenodo.24706644,dataset
 1-1488,R6,2,read,green,2026,SciCodePile: A 128GB Corpus and Executable Benchmark for Challenging Scientific Code Generation,10.48550/arxiv.2607.19104,preprint
 1-1490,R6,2,read,green,2026,Chain of Unit-Physics: A Primitive-Centric Approach to Scientific Code Synthesis,10.2139/ssrn.6385314,preprint
 1-1497,R6,2,read,green,2026,"A Deterministic Validation Loop for LLM-Generated Scientific Code: Framework, Implementation, and Empirical Validation",10.5281/zenodo.19217023,preprint
@@ -393,6 +391,7 @@ id,document,closeness,status,open_access,year,title,doi,type
 2-S1236,R6,2,read,green,2026,MDOBench: A Coding Benchmark for Multidisciplinary Design Optimization,10.48550/arxiv.2612.27619,preprint
 2-S1309,R6,2,read,green,2026,Can large language models implement agent-based models? An ODD-based replication study,10.1016/j.ecolmodel.2026.111624,article
 2-S1315,R6,2,read,green,2026,Beyond Executable Models: The Pufibara Agent Harness and the Modelica Agent Workflow Benchmark for Physical System Modeling,10.48550/arxiv.2608.23653,preprint
+2-S25,R6,2,read,green,2026,"fesom_kokkos at the revisions measured in ""FESOM2.8 in single precision: climate fidelity over six decades and performance on CPUs and GPUs""",10.5281/zenodo.23141734,software
 2-S60,R6,2,read,green,2026,Evaluating LLMs for Translating Legacy Fortran Atmospheric Physics to GPU-Accelerated JAX,10.48550/arxiv.2610.12662,preprint
 1-119,R7,2,read,hybrid,2022,"Small beams, fast predictions: a comparison of machine learning dose prediction models for proton minibeam therapy",10.1002/mp.16066,article
 1-170,R7,2,read,hybrid,2021,DeepDose: a robust deep learning-based dose engine for abdominal tumours in a 1.5 T MRI radiotherapy system,10.1088/1361-6560/abe3d1,article
@@ -432,6 +431,7 @@ id,document,closeness,status,open_access,year,title,doi,type
 2-S121,B6,2,read,green,2026,NeuroPack: Advanced Learnable Packaging Toolkit Towards Ultra-High Compression Ratio for Volumetric Neuroimaging,10.64898/2026.10.29.762731,preprint
 2-S125,B6,2,read,green,2026,Self-Verifying Measurement Records: Hash-Linked Evidence Graphs for Hardware Benchmarking,10.48550/arxiv.2606.27934,preprint
 2-S127,B6,2,read,green,2026,BitExact LLM: Cross-Hardware Bit-Identical BF16 Inference with Cryptographic Execution Receipts,10.48550/arxiv.2612.14014,preprint
+2-S1353,B6,2,read,hybrid,2023,GPUHarbor: Testing GPU Memory Consistency at Large (Experience Paper),10.1145/3597926.3598095,conference-paper
 2-S148,B6,2,read,green,2026,ScaleRLT: Exact Log-Probabilities and Fast Deferred Rollouts for Reinforcement Learning on Looped Transformers,10.48550/arxiv.2610.34427,preprint
 2-S15,B6,2,read,green,2018,"Reproducibility, accuracy and performance of the Feltor code and library on parallel computer architectures",10.1016/j.cpc.2018.12.006,article
 2-S16,B6,2,read,green,2026,"Same Seed, Different Top Prediction: Cross-Platform Reproducibility of AlphaFold 3 Inference on TPUs, GPUs, and CPUs",10.48550/arxiv.2611.34462,preprint

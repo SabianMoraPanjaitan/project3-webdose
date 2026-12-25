@@ -1,0 +1,26 @@
+id,n,verdict,problem,better_finding,better_use,place
+U1-1,2-S807,right,,,,Abstract; Section 4
+U1-2,2-S807,right,,,,Section 4
+U1-3,2-S807,right,,,,Section 4; Section 2.2
+U1-4,2-S807,right,,,,Abstract; Section 4; Section 5
+U1-5,2-S1353,right,,,,Section 2 (Our Target MCS)
+U1-6,2-S1353,right,,,,Section 4.1; Figures 5-6
+U1-7,2-S1353,right,,,,Section 5.1
+U1-8,2-S1353,too strong,"The paper does not show that bugs appear mainly under stress. It only correlates violation rate with reordering rate across 150 stress setups, on three Vulkan mobile GPUs.","On three mobile GPUs (Vulkan), across 150 stress setups, coherence violations tracked reordering (correlation 0.732 to 0.832). The authors conclude that setups tuned on reordering help reveal bugs.","One clean counter run is weak evidence; repeat it under several memory-stress and workgroup setups, not only many threads on one slot.",Section 5.1
+U1-9,2-S1353,right,,,,Section 5.3; Table 5
+U1-10,2-S1353,right,,,,"Title page; Sections 4.1, 5.1, 7"
+U1-11,2-S25,right,,,,Section 7.1
+U1-12,2-S25,right,,,,Section 4.2
+U1-13,2-S25,right,,,,Section 7.1; Appendix B
+U1-14,2-S25,right,,,,Section 7.2
+U1-15,2-S25,right,,,,Section 4.2; end of Appendix (simplifications)
+U1-16,2-S25,right,,,,Section 5.2
+U1-17,2-S25,right,,,,Section 7.3
+U1-18,1-1465,right,,,,"Sections 2.2, 3.1"
+U1-19,1-1465,right,,,,Section 3.3
+U1-20,1-1465,right,,,,Section 2.4
+U1-21,1-1465,right,,,,Section 2.7
+U1-22,1-1465,right,,,,Section 3.8
+U1-23,1-1465,right,,,,Section 3.5
+U1-24,1-1465,right,,,,Section 3.6
+U1-25,1-1465,right,,,,Section 4.5

@@ -8,7 +8,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
 - [x] Geant4 results written down: `B1_RESULTS.md`
-- [x] Both search rounds: 3,318 papers screened, 1,275 kept with key facts, 299 read, plus NMdose from the last search
+- [x] Both search rounds: 3,318 papers screened, 1,275 kept with key facts, 304 read
 
 **Fixed order (Sabian, 23 Dec 2026, late evening): research final -> all conclusions one last time -> `METHODOLOGY.md` -> build. The paper version comes after the methodology.** No engine code before Sabian said OK to the research and the methodology.
 
