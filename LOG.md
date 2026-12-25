@@ -417,3 +417,12 @@ The other corrected rows of the key points went in too. Those only make our clai
 - **Reader agent is back** (`research/audit/methodology_contradictions.csv`, `_guess_rows.csv`, `_citations.csv`): 25 points, 21 of the 34 guesses fully answered, 13 partly, 35 citations with none wrong and 11 that only support a part. Claude read them and fixed them in the source. The worst: the clean copy could never pass its own check (no `.git`), and new Geant4 runs could have got the same seeds as ours.
 - Claude's own choices in these fixes, Sabian can still say no: a second lock for the files that need a graphics card, because they can't be tried before an engine exists, and the page tests every visitor's card before it shows a dose.
 - **Builder agent is back** (`research/audit/methodology_builder.csv`): its trial engine in Python, built only from the page, passed 9.2 in 140 runs and tests 9, 12, 13, 16, 18 and 20. No limit is too tight. 33 gaps in the text, 14 would have stopped a step. All handled in the source. The worst: side profiles from the wrong slice passed every test, and cutting the lowest bit of a deposit changes nothing, so that planted bug could never be caught.
+- **Tester agent is back** (`research/audit/methodology_tester.csv`, `methodology_tester_results.csv`): a perfect engine passes B1 in 20,000 of 20,000 simulated tries. But 4 wrong versions slipped through their own test, and 3 kinds of new mistakes were caught by nothing, not even by B1: the same random word for type and turn angle only from the second hit on, side profiles 3 cm wide instead of 2, and energy missing in the profiles. Tests 8 and 16 catch them now (tried by the agent: 419 or more of 1,000 photons differ, a right engine has at most 1).
+- Claude read the whole final text once and fixed four slips. **`METHODOLOGY.md` is ready for an outside review (neon, agy) and Sabian's OK.** Still true: nothing of the engine has run on a graphics card.
+
+## START HERE (25 Dec 2026, noon)
+
+1. Sabian pushes, then clicks the usage reset before 15:00.
+2. neon or agy reads `METHODOLOGY.md`. Claude checks every point they find.
+3. Sabian says OK. Then step 0 of section 10. No engine code before that.
+4. Claude makes the learning list (linear algebra and the rest, tied to the parts of the engine).

@@ -1,0 +1,295 @@
+test,version,value,limit,expected,got
+1,right,official words wrong = 0,0,PASS,PASS
+1,right,random words wrong = 0,0,PASS,PASS
+1,rounds7,official words wrong = 12,0,FAIL,FAIL
+1,rounds7,random words wrong = 16384,0,FAIL,FAIL
+1,swap_steps,official words wrong = 12,0,FAIL,FAIL
+1,swap_steps,random words wrong = 16384,0,FAIL,FAIL
+2,right,unit(0) = 5.960464477539063e-08,5.960464477539063e-08,PASS,PASS
+2,right,unit(max) = 0.9999999403953552,0.9999999403953552,PASS,PASS
+2,no_half,unit(0) = 0.0,5.960464477539063e-08,FAIL,FAIL
+2,no_half,unit(max) = 0.9999998807907104,0.9999999403953552,FAIL,FAIL
+3,right,log unit abs = 8.805404716483167e-08,4.76837158203125e-07,PASS,PASS
+3,right,log unit ulp = 1.8706942573189735,3,PASS,PASS
+3,right,log energy ulp = 0.7858667969703674,3,PASS,PASS
+3,right,exp share of limit = 0.5983241303596724,1,PASS,PASS
+3,right,sin = 6.171740485338972e-08,0.00048828125,PASS,PASS
+3,right,cos = 7.061070295133476e-08,0.00048828125,PASS,PASS
+3,right,inverseSqrt = 1.4903489593416452,2,PASS,PASS
+3,log1e-5,log unit abs = 6.94624627783913e-06,4.76837158203125e-07,FAIL,FAIL
+3,log1e-5,log unit ulp = 169.6442998982966,3,FAIL,FAIL
+3,log1e-5,log energy ulp = 168.63869436085224,3,FAIL,FAIL
+3,sin0.001,sin = 0.001000076577964526,0.00048828125,FAIL,FAIL
+4,right,halfway compton = 2.4846648072340827e-07,2e-05,PASS,PASS
+4,right,halfway photo = 1.502857604140928e-06,2e-05,PASS,PASS
+4,pe15,halfway photo = 0.5000021865322759,2e-05,FAIL,FAIL
+4,no_line,halfway compton = 0.0031457282009386134,2e-05,FAIL,FAIL
+4,no_line,halfway photo = 0.03236006244400347,2e-05,FAIL,FAIL
+4,kn_table,halfway compton = 0.451130958267411,2e-05,FAIL,FAIL
+5,right,ffffffff+1 = 0,0,PASS,PASS
+5,right,0+0 = 0,0,PASS,PASS
+5,right,3 x start = 0,0,PASS,PASS
+5,right,2^26 values = 0,0,PASS,PASS
+5,no_carry,ffffffff+1 = -4294967296,0,FAIL,FAIL
+5,no_carry,3 x start = -4294967296,0,FAIL,FAIL
+5,no_carry,2^26 values = -71912578762145792,0,FAIL,FAIL
+6,right,counters not 1 = 0,0,PASS,PASS
+6,job_end_unchecked,counters not 1 = 1312,0,FAIL,FAIL
+7,right,outside = 0,0,PASS,PASS
+7,right,chi2 99 = 114.8594,180.8,PASS,PASS
+7,beam102,outside = 38820,0,FAIL,FAIL
+7,beam102,chi2 99 = 1609.1786,180.8,FAIL,FAIL
+7,xy_same,chi2 99 = 9000189.7248,180.8,FAIL,FAIL
+8,right,start wrong 511 keV = 0,0,PASS,PASS
+8,right,path wrong 511 keV = 0,0,PASS,PASS
+8,right,slice wrong 511 keV = 0,0,PASS,PASS
+8,right,type wrong 511 keV = 0,0,PASS,PASS
+8,right,cos wrong 511 keV = 0,0,PASS,PASS
+8,right,dir wrong 511 keV = 0,0,PASS,PASS
+8,right,start wrong 30 keV = 0,0,PASS,PASS
+8,right,path wrong 30 keV = 0,0,PASS,PASS
+8,right,slice wrong 30 keV = 0,0,PASS,PASS
+8,right,type wrong 30 keV = 0,0,PASS,PASS
+8,right,cos wrong 30 keV = 0,0,PASS,PASS
+8,right,dir wrong 30 keV = 0,0,PASS,PASS
+8,path_type,type wrong 30 keV = 513,0,FAIL,FAIL
+8,path_type,cos wrong 30 keV = 513,0,FAIL,FAIL
+8,path_type,dir wrong 30 keV = 513,0,FAIL,FAIL
+8,type_turn,dir wrong 511 keV = 953,0,FAIL,FAIL
+8,type_turn,dir wrong 30 keV = 572,0,FAIL,FAIL
+8,path_turn,dir wrong 511 keV = 953,0,FAIL,FAIL
+8,path_turn,dir wrong 30 keV = 572,0,FAIL,FAIL
+8,vacuum,start wrong 511 keV = 1000,0,FAIL,FAIL
+8,vacuum,slice wrong 511 keV = 88,0,FAIL,FAIL
+8,vacuum,type wrong 511 keV = 9,0,FAIL,FAIL
+8,vacuum,cos wrong 511 keV = 9,0,FAIL,FAIL
+8,vacuum,dir wrong 511 keV = 9,0,FAIL,FAIL
+8,vacuum,start wrong 30 keV = 1000,0,FAIL,FAIL
+8,vacuum,slice wrong 30 keV = 135,0,FAIL,FAIL
+8,vacuum,type wrong 30 keV = 32,0,FAIL,FAIL
+8,vacuum,cos wrong 30 keV = 21,0,FAIL,FAIL
+8,vacuum,dir wrong 30 keV = 21,0,FAIL,FAIL
+9,right,chi2 30 = 31.919256475210588,82.0,PASS,PASS
+9,right,no hit = 0.00040819251331414286,0.0055,PASS,PASS
+9,vacuum,chi2 30 = 21837.920036400606,82.0,FAIL,FAIL
+9,vacuum,no hit = 0.16229427225288995,0.0055,FAIL,FAIL
+9,vacuum_lost,chi2 30 = 1315.2173729284805,82.0,FAIL,FAIL
+9,vacuum_lost,no hit = -0.009026300905701223,0.0055,FAIL,FAIL
+9,vacuum_lost,9.2 finished = -133886,0,FAIL,FAIL
+9,vacuum_lost,9.2 number sum = -936103510097,0,FAIL,FAIL
+9,vacuum_lost,9.2 endings = -133886,0,FAIL,FAIL
+9,vacuum_lost,9.2 first hits = -133886,0,FAIL,FAIL
+9,vacuum_lost,9.2 energy = -286955820164096,0,FAIL,FAIL
+10,right,chi2 49 511 keV = 55.33795,111.1,PASS,PASS
+10,right,energy 511 = 1.610673231455806e-07,5e-06,PASS,PASS
+10,right,chi2 49 200 keV = 61.344525000000004,111.1,PASS,PASS
+10,right,energy 200 = 1.6374079514491768e-07,5e-06,PASS,PASS
+10,right,chi2 49 60 keV = 43.025850000000005,111.1,PASS,PASS
+10,right,energy 60 = 1.3194179315778598e-07,5e-06,PASS,PASS
+10,right,chi2 49 20 keV = 46.995124999999994,111.1,PASS,PASS
+10,right,energy 20 = 1.4469862774646458e-07,5e-06,PASS,PASS
+10,u1u2,chi2 49 511 keV = 30944860.1536,111.1,FAIL,FAIL
+10,u1u2,chi2 49 200 keV = 13533249.5877,111.1,FAIL,FAIL
+10,u1u2,chi2 49 60 keV = 6747131.742225001,111.1,FAIL,FAIL
+10,u1u2,chi2 49 20 keV = 5016346.659074999,111.1,FAIL,FAIL
+10,give_up8,chi2 49 511 keV = 869650.004575,111.1,FAIL,FAIL
+10,give_up8,chi2 49 200 keV = 45160.361575,111.1,FAIL,FAIL
+10,give_up8,chi2 49 60 keV = 652.5341,111.1,FAIL,FAIL
+11,right,old.new nine dirs = 5.891275179914501e-07,0.0005,PASS,PASS
+11,right,chi2 35 worst dir = 49.770655999999995,89.9,PASS,PASS
+11,right,old.new near -z = 1.8595472461857554e-07,0.0005,PASS,PASS
+11,right,engine old.new = 1.298611522759785e-07,0.0005,PASS,PASS
+11,along_z,old.new nine dirs = 1.9999995231628418,0.0005,FAIL,FAIL
+11,along_z,old.new near -z = 1.9999998813156885,0.0005,FAIL,FAIL
+11,along_z,engine old.new = 0.5168055613459295,0.0005,FAIL,FAIL
+11,g1,old.new nine dirs = 0.9999997615814209,0.0005,FAIL,FAIL
+11,g1,chi2 35 worst dir = 34999999.99999999,89.9,FAIL,FAIL
+11,g1,old.new near -z = 0.9999999403953552,0.0005,FAIL,FAIL
+11,half_turn,old.new nine dirs = 5.891275179914501e-07,0.0005,FAIL,PASS
+11,half_turn,chi2 35 worst dir = 49.770655999999995,89.9,FAIL,PASS
+11,half_turn,old.new near -z = 1.8595472461857554e-07,0.0005,FAIL,PASS
+11,half_turn,engine old.new = 1.2805796223425148e-07,0.0005,FAIL,PASS
+12,right,compton = -0.00020503076125799602,0.0012,PASS,PASS
+12,right,photo = -0.000138537298018937,0.004,PASS,PASS
+12,right,left = 0.00019143958778378156,0.0011,PASS,PASS
+12,pe15,compton = -0.023709621696320626,0.0012,FAIL,FAIL
+12,pe15,photo = 0.19575949925063907,0.004,FAIL,FAIL
+12,pe15,left = -0.007190842454986801,0.0011,FAIL,FAIL
+12,path_type,compton = 0.049477905709767844,0.0012,FAIL,FAIL
+12,path_type,photo = -0.21272968854296548,0.004,FAIL,FAIL
+12,path_type,left = 0.008172765921040881,0.0011,FAIL,FAIL
+12,type_turn,compton = -0.00013467185776727675,0.0012,own extra,PASS
+12,type_turn,photo = -0.00161773781186636,0.004,own extra,PASS
+12,type_turn,left = 0.00016277278355181224,0.0011,own extra,PASS
+12,path_turn,compton = -0.02085340898521071,0.0012,own extra,FAIL
+12,path_turn,photo = -0.05050880971272398,0.004,own extra,FAIL
+12,path_turn,left = 0.010785170346257589,0.0011,own extra,FAIL
+12,half_turn,compton = -0.002782482028249822,0.0012,own extra,FAIL
+12,half_turn,photo = 0.06808604425636955,0.004,own extra,FAIL
+12,half_turn,left = 0.010305233921187096,0.0011,own extra,FAIL
+12,kn_table,compton = 0.012025193669692014,0.0012,own extra,FAIL
+12,kn_table,photo = 0.033143789121043765,0.004,own extra,FAIL
+12,kn_table,left = -0.0023970793660051948,0.0011,own extra,FAIL
+12,scatter_step1,compton = -0.10822822129502896,0.0012,own extra,FAIL
+12,scatter_step1,photo = -0.011397841337010939,0.004,own extra,FAIL
+12,scatter_step1,left = 0.24886687230439275,0.0011,own extra,FAIL
+12,path_step1,compton = 1.1129140810821583,0.0012,own extra,FAIL
+12,path_step1,photo = 1.3715866298913113,0.004,own extra,FAIL
+12,path_step1,left = -0.21934656982284317,0.0011,own extra,FAIL
+12,turn_from_start,compton = 0.08602452263576832,0.0012,own extra,FAIL
+12,turn_from_start,photo = 0.12173902091913202,0.004,own extra,FAIL
+12,turn_from_start,left = -0.054113569949933105,0.0011,own extra,FAIL
+12,type_turn_late,compton = -0.0003879705542341183,0.0012,own extra,PASS
+12,type_turn_late,photo = -0.0014124507248020057,0.004,own extra,PASS
+12,type_turn_late,left = 0.00026211926538688424,0.0011,own extra,PASS
+12,mu_start,compton = -0.2624669964255817,0.0012,own extra,FAIL
+12,mu_start,photo = -0.995020213851211,0.004,own extra,FAIL
+12,mu_start,left = 0.14529396750408186,0.0011,own extra,FAIL
+12,scatter_E0,compton = -0.20359908380615754,0.0012,own extra,FAIL
+12,scatter_E0,photo = 1.5166723341015853,0.004,own extra,FAIL
+12,scatter_E0,left = -0.14622630854023766,0.0011,own extra,FAIL
+12,block0,compton = 0.11043260095406415,0.0012,own extra,FAIL
+12,block0,photo = 0.1435888716766789,0.004,own extra,FAIL
+12,block0,left = -0.035614134953142584,0.0011,own extra,FAIL
+12,mc511,compton = -0.00020513041976155666,0.0012,own extra,PASS
+12,mc511,photo = -0.0001410561579828773,0.004,own extra,PASS
+12,mc511,left = 0.00019254758099873648,0.0011,own extra,PASS
+12,low_bit,compton = -0.00020503076125799602,0.0012,own extra,PASS
+12,low_bit,photo = -0.000138537298018937,0.004,own extra,PASS
+12,low_bit,left = 0.00019143958778378156,0.0011,own extra,PASS
+12,window3,compton = -0.00020503076125799602,0.0012,own extra,PASS
+12,window3,photo = -0.000138537298018937,0.004,own extra,PASS
+12,window3,left = 0.00019143958778378156,0.0011,own extra,PASS
+12,no_line,compton = 0.001535106368842909,0.0012,own extra,FAIL
+12,no_line,photo = 0.01618178612360044,0.004,own extra,FAIL
+12,no_line,left = -0.0036115789793230713,0.0011,own extra,FAIL
+13,right,cutoff share = 0.0005830751841247039,0.008,PASS,PASS
+13,cut10,cutoff share = -1.0,0.008,FAIL,FAIL
+13,cut105,cutoff share = 0.05614925607889609,0.008,FAIL,FAIL
+14,"low_bit(1M,f32)",compton = -0.0006894707469071726,0.0012,FAIL,PASS
+14,"low_bit(1M,f32)",photo = -0.0017191219254165668,0.004,FAIL,PASS
+14,"low_bit(1M,f32)",left = 0.0008171452259142509,0.0011,FAIL,PASS
+14,pic_off,9.2 energy = 91169547544,0,FAIL,FAIL
+14,pic_off,9.2 picture = 73764541960,0,FAIL,FAIL
+15,right,E counter = 5,5,PASS,PASS
+15,right,mu counter = 5,5,PASS,PASS
+15,right,path counter = 5,5,PASS,PASS
+15,right,slice counter = 5,5,PASS,PASS
+15,right,w counter = 5,5,PASS,PASS
+15,right,len counter = 5,5,PASS,PASS
+15,dead_counter,path counter = 0,5,FAIL,FAIL
+15,nan_passes,E counter = 4,5,FAIL,FAIL
+15,nan_passes,mu counter = 4,5,FAIL,FAIL
+15,nan_passes,path counter = 4,5,FAIL,FAIL
+15,nan_passes,slice counter = 4,5,FAIL,FAIL
+15,nan_passes,w counter = 4,5,FAIL,FAIL
+15,nan_passes,len counter = 4,5,FAIL,FAIL
+16,right,"a starts, first hits = 1",1,PASS,PASS
+16,right,a max x = 6.999923229217529,5,PASS,PASS
+16,right,a min y = -5.997048854827881,-5,PASS,PASS
+16,right,"a mean x (3) = [1.954, 1.723, 1.933]",1..2.6,PASS,PASS
+16,right,"a mean y (3) = [-0.979, -0.957, -0.846]",-1.6..-0.3,PASS,PASS
+16,right,b slice = first hits x counts = 0,0,PASS,PASS
+16,right,b profile outside bin 16/13 = 0,0,PASS,PASS
+16,right,b picture outside bin 16 = 0,0,PASS,PASS
+16,swap_xy,"a mean x (3) = [-0.012, 0.016, -0.024]",1..2.6,FAIL,FAIL
+16,swap_xy,"a mean y (3) = [0.017, 0.042, 0.029]",-1.6..-0.3,FAIL,FAIL
+16,swap_xy,b profile outside bin 16/13 = 14426056949760,0,FAIL,FAIL
+16,mirror_x,"a mean x (3) = [-1.954, -1.723, -1.933]",1..2.6,FAIL,FAIL
+16,mirror_x,b profile outside bin 16/13 = 7213028474880,0,FAIL,FAIL
+16,mirror_x,b picture outside bin 16 = 125819808645120,0,FAIL,FAIL
+16,deep,"a mean x (3) = [-3.627, 1.723, 1.933]",1..2.6,FAIL,FAIL
+16,deep,a 9.2 energy = -2628108126912,0,FAIL,FAIL
+16,deep,a 9.2 picture = 16210806278648,0,FAIL,FAIL
+16,deep,b 9.2 energy = -3900702720,0,FAIL,FAIL
+16,deep,b 9.2 picture = 34578093834240,0,FAIL,FAIL
+16,deep,b slice = first hits x counts = 34578093834240,0,FAIL,FAIL
+16,deep,b profile outside bin 16/13 = 3900702720,0,FAIL,FAIL
+16,xprof_off,"a mean x (3) = [2.952, 2.72, 2.926]",1..2.6,FAIL,FAIL
+16,xprof_off,b profile outside bin 16/13 = 7213028474880,0,FAIL,FAIL
+16,prof_next,"a starts, first hits = 1",1,FAIL,PASS
+16,prof_next,a max x = 6.999923229217529,5,FAIL,PASS
+16,prof_next,a min y = -5.997048854827881,-5,FAIL,PASS
+16,prof_next,"a mean x (3) = [1.952, 1.885, 1.695]",1..2.6,FAIL,PASS
+16,prof_next,"a mean y (3) = [-0.959, -0.864, -0.837]",-1.6..-0.3,FAIL,PASS
+16,prof_next,b slice = first hits x counts = 0,0,FAIL,PASS
+16,prof_next,b profile outside bin 16/13 = 0,0,FAIL,PASS
+16,prof_next,b picture outside bin 16 = 0,0,FAIL,PASS
+17,right,counters that differ = 0,0,PASS,PASS
+17,f32sum,counters that differ = 17,0,FAIL,FAIL
+17,job_in_key,counters that differ = 1145,0,FAIL,FAIL
+18,right 0,stray = 0,0,PASS,PASS
+18,right 0,"chi2 1 E=294 d=[-0.981, 0.195, 0.004] = 0.5478859084775406",23.928126976934827,PASS,PASS
+18,right 1,stray = 0,0,PASS,PASS
+18,right 1,"chi2 15 E=346 d=[-0.744, 0.163, 0.648] = 14.189713126507549",56.49344249977338,PASS,PASS
+18,right 2,stray = 0,0,PASS,PASS
+18,right 2,"chi2 18 E=483 d=[-0.611, 0.311, -0.728] = 16.103419795680853",61.914226716255804,PASS,PASS
+18,right 3,stray = 0,0,PASS,PASS
+18,right 3,"chi2 3 E=241 d=[-0.066, -0.995, -0.075] = 2.1659676997822213",30.664849706213598,PASS,PASS
+20,right,"(0.0, 0.0, -1.0) compton = 4.29148451264183e-05",0.0017,PASS,PASS
+20,right,"(0.0, 0.0, -1.0) photo = 0.0005752849430114004",0.006,PASS,PASS
+20,right,"(0.0, 0.0, -1.0) left = -0.00027644504149337834",0.0017,PASS,PASS
+20,right,"(1.0, 0.0, 0.0) compton = 0.00032448364169890276",0.0017,PASS,PASS
+20,right,"(1.0, 0.0, 0.0) photo = 0.0002687462507497962",0.006,PASS,PASS
+20,right,"(1.0, 0.0, 0.0) left = -0.00020526140105858737",0.0017,PASS,PASS
+20,right,"(-1.0, 0.0, 0.0) compton = -0.00021577577634801504",0.0017,PASS,PASS
+20,right,"(-1.0, 0.0, 0.0) photo = -0.00021595680863839561",0.006,PASS,PASS
+20,right,"(-1.0, 0.0, 0.0) left = 7.387803832004103e-05",0.0017,PASS,PASS
+20,right,"(0.0, 1.0, 0.0) compton = -0.00018520118180631595",0.0017,PASS,PASS
+20,right,"(0.0, 1.0, 0.0) photo = 0.0001811637672466393",0.006,PASS,PASS
+20,right,"(0.0, 1.0, 0.0) left = -5.230054780103188e-05",0.0017,PASS,PASS
+20,right,"(0.0, -1.0, 0.0) compton = -0.0001478394494430768",0.0017,PASS,PASS
+20,right,"(0.0, -1.0, 0.0) photo = 0.00022315536892603127",0.006,PASS,PASS
+20,right,"(0.0, -1.0, 0.0) left = 0.00014047185980192722",0.0017,PASS,PASS
+20,x14,"(1.0, 0.0, 0.0) compton = -0.006047891287579543",0.0017,FAIL,FAIL
+20,x14,"(1.0, 0.0, 0.0) left = 0.013715244977187124",0.0017,FAIL,FAIL
+20,x14,"(-1.0, 0.0, 0.0) compton = -0.097492032525753",0.0017,FAIL,FAIL
+20,x14,"(-1.0, 0.0, 0.0) photo = -0.09315603361644242",0.006,FAIL,FAIL
+20,x14,"(-1.0, 0.0, 0.0) left = 0.17145499313957613",0.0017,FAIL,FAIL
+14,"right, 64-bit reference, 200k photons",9.2 energy off by 7200000 counts,0,PASS,FAIL
+14,"right, 64-bit, start energy rounded to 32-bit",9.2 energy off by 0,0,PASS,PASS
+14,"low_bit, 64-bit reference, start energy 32-bit",9.2 energy off by -439710,0,FAIL,FAIL
+8,"right, 1000 tries of 1000 photons at each energy",tries that fail = 0,1 in a million per test,PASS,PASS
+8 + my history rule,right,"photons that differ: at most 1 per 1000 (400 tries), at most 4 with the worst sine allowed by test 3",20 (proposed),PASS,PASS
+8 + my history rule,type_turn_late,photons that differ: 419 to 440,20 (proposed),FAIL,FAIL
+18,along_z_dist,"not caught in 0.19% of 4000 random picks (expected size of the effect, not run)",,FAIL,FAIL in 99.8% of picks
+11,"right, sine and cosine wrong by the allowed 2^-11","old.new 0.000266, chi2 66.1",0.0005 and 89.9,PASS,PASS
+4,"right, read as ""against the half-way rows of water.csv""",photoelectric 0.47%,0.002%,PASS,FAIL
+10,"give_up8, tries that gave up are left out","chi2 50.6, 60.3, 42.8, 47.3",111.1,FAIL,PASS
+11.2,equal runs,passes,,PASS,PASS
+11.2,last slice 1.2% off,fails,,FAIL,FAIL
+11.2,"29 slices, 9 runs, empty file, NaN",all four fail,,FAIL,FAIL
+11.2,"divided by the largest dose, last slice 1.2% off","passes, so it can be told apart",,PASS,PASS
+11.2,"perfect engine, 20000 tries",passes B1 in 100%,,PASS,PASS
+11.1,"perfect engine, noise ratio",outside 0.5 to 2 in 0 of 20000,,PASS,PASS
+11.3,"perfect engine, noise above 0.07% / 0.12% in some slice",77% / 0.2%,page: about 75%,,
+11.3,"perfect engine, average |t| > 3",0.7%,,,
+11.3,"perfect engine, spread outside 0.71 to 1.53",1.0%,,,
+11.3,"perfect engine, a side bin above 6.35","0.1% (18 degrees of freedom, calculated)",,,
+11.4,last slice 1% off,"passes 2.3% of tries, 51% in 30 tries","page: 1 in 40, about half",,
+12 (1M),"OWN scatter_step1: scatter() called with step 1 at every step, so each scatter reuses the first one's random words",compton = -0.10784066598455955,0.0012,FAIL,FAIL
+12 (1M),"OWN path_step1: draws(photon, 1, 0) at every step: same path, type and turn numbers at each hit",compton = 1.1110568784299133,0.0012,FAIL,FAIL
+12 (1M),"OWN turn_from_start: turn() gets the beam direction instead of the current direction, wrong from the 2nd hit",compton = 0.08585364152171882,0.0012,FAIL,FAIL
+12 (1M),OWN dir_not_updated: the loop forgets d = t.xyz,compton = -0.16452911357083067,0.0012,FAIL,FAIL
+12 (1M),OWN mu_start: mu(start_energy) at every step,compton = -0.26267463491768206,0.0012,FAIL,FAIL
+12 (1M),OWN scatter_E0: scatter angle and energy share taken at the start energy at every step,compton = -0.20422890893870338,0.0012,FAIL,FAIL
+"4, 8, 9.2, 10, 11, 12, 16",OWN type_turn_late: turn angle uses the type word from step 2 on,all inside the limits,,FAIL,PASS
+8,"OWN block0: scatter tries start at block 0, so the first try uses the path and type words",cos wrong 511 keV = 283,0,FAIL,FAIL
+12 (1M),"OWN block0: scatter tries start at block 0, so the first try uses the path and type words",compton = 0.10922030508789882,0.0012,FAIL,FAIL
+8,OWN no_q2: accept limit with q instead of q squared,cos wrong 511 keV = 438,0,FAIL,FAIL
+12 (1M),OWN no_q2: accept limit with q instead of q squared,compton = 0.005675983629430004,0.0012,FAIL,FAIL
+10,OWN no_q2: accept limit with q instead of q squared,chi2 49 511 keV = 493203.171225,111.1,FAIL,FAIL
+4,OWN linear_mu: straight line in mu instead of ln mu,halfway photo = 0.0005081682440608581,2e-05,FAIL,FAIL
+"4, 8, 9.2, 10, 11, 12, 16",OWN mc511: 511 instead of 510.99891 in scatter(),all inside the limits,,FAIL,PASS
+11 engine,OWN count_diff: deposit(counts(E - new)) instead of counts(E) - counts(new),9.2 energy = 4736,0,FAIL,FAIL
+16,OWN count_diff: deposit(counts(E - new)) instead of counts(E) - counts(new),a 9.2 energy = 8608,0,FAIL,FAIL
+12 (1M),OWN count_diff: deposit(counts(E - new)) instead of counts(E) - counts(new),9.2 energy = 23968,0,FAIL,FAIL
+16,OWN cut_lost: rest energy at the cutoff is not deposited,b 9.2 energy = -67753398646016,0,FAIL,FAIL
+"4, 8, 9.2, 10, 11, 12, 16","OWN window3: side profiles use |x|, |y| < 3 instead of < 2",all inside the limits,,FAIL,PASS
+"4, 8, 9.2, 10, 11, 12, 16",OWN no_profile_photo: photoelectric energy missing in the side profiles,all inside the limits,,FAIL,PASS
+"4, 8, 9.2, 10, 11, 12, 16",OWN prof_no_cut: rest energy at the cutoff missing in the side profiles,all inside the limits,,FAIL,PASS
+16,"OWN pic_off_clamp: dose picture one bin off, last bin clamped",b picture outside bin 16 = 125819808645120,0,FAIL,FAIL
+16,OWN pic_y: dose picture filled with the y bin,b picture outside bin 16 = 125819808645120,0,FAIL,FAIL
+11 engine,OWN low8: lowest 8 bits of every deposit cut off (replacement for low_bit),9.2 energy = -77413824,0,FAIL,FAIL
+16,OWN low8: lowest 8 bits of every deposit cut off (replacement for low_bit),a 9.2 energy = -84495888,0,FAIL,FAIL
+12 (1M),OWN low8: lowest 8 bits of every deposit cut off (replacement for low_bit),9.2 energy = -426894152,0,FAIL,FAIL

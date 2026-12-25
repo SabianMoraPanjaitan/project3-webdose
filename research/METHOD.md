@@ -96,6 +96,7 @@ Written 24 Dec 2026, last update 25 Dec 2026. Nobody checked their own work: eve
 | 12. The changed texts (25 Dec) | R1, R3, R4, B6 and the overview with their sources | 24 problems, all fixed | [C5.csv](audit/C5.csv), [C6.csv](audit/C6.csv) |
 | 13. Guess list (25 Dec) | an agent played the building AI, with only our documents | 34 places where it would have to guess, for `METHODOLOGY.md` | [guess_list.csv](audit/guess_list.csv) |
 | 14. Own calculations | the claims that matter most, repeated by Claude in small simulations. They fit our Geant4 results | see the scripts | [agy_check.py](audit/agy_check.py), [gaps_check.py](audit/gaps_check.py) |
+| 15. Test of the methodology (25 Dec) | `METHODOLOGY.md`, by four new AIs: one built a trial engine from it, one wrote the tests and planted bugs, one compared it with all other documents, one checked WGSL and WebGPU against the standards | the engine passed all six big tests. 94 points, all handled. 3 kinds of mistakes were caught by nothing before, now they are | [builder](audit/methodology_builder.csv), [tester](audit/methodology_tester.csv), [reader](audit/methodology_contradictions.csv), [WebGPU](audit/methodology_wgsl.csv) |
 
 **The checks were wrong sometimes too**, and those mistakes are written down in [AI_MISTAKES.md](../AI_MISTAKES.md).
 
