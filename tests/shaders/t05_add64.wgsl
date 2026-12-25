@@ -26,9 +26,9 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     return;
   }
   let thread = photon_number(id);
-  let target = select(0u, thread % 30u, settings.run_number == 2u);
+  let ctr = select(0u, thread % 30u, settings.run_number == 2u);
   for (var b: u32 = 0u; b < 64u; b = b + 1u) {
     let w = draws(thread, 1u, b);
-    add64(target, w.x % 2143284737u);
+    add64(ctr, w.x % 2143284737u);
   }
 }
