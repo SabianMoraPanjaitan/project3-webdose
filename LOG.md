@@ -486,6 +486,13 @@ The other corrected rows of the key points went in too. Those only make our clai
 - **16:06: correction to the prompt maker line above.** Claude mixed up the two agents. Sabian's plan from 23 Dec, looked up in his own words and his drawing: the **orchestrator** (Opus high) reads the results and writes the prompt, the **prompt maker** (Opus medium, "prompify" back then) checks it against `METHODOLOGY.md`. Good goes to Sabian, bad goes back, unsure means reading the research first. So the effort levels haven't changed, and there are two folders now.
 - Results reach the orchestrator through `git pull` (Sabian): the builder writes its report in this log and commits it, Sabian pushes. Each of the two has its own copy from GitHub, without the B1 results and the tester's own shaders, because the builder may not know those. The copies pull fine. The loop itself hasn't been tried.
 
+- **16:16: who does what in the build, decided by Sabian:** builder = Claude Opus 5.6 on low effort, tester = Gemini Helium on high, checker = GPT Astra in Codex. Three different companies, and nobody checks their own work. Claude's advice, not decided: if the builder fails the same way twice, one effort level higher.
+- **Metrics and a scoreboard** (Sabian's wish, after the system of an earlier project of his): four gates first (the numbers are within the limits, only the right files changed, no limit or lock touched, committed and logged), then a score out of 100. Over a limit or below 80 points: the step goes back with a fix prompt. A good score never makes up for a failed gate.
+  - 51 limits, each with its exact words from `METHODOLOGY.md`. The script stops if one of them is no longer in there. Tried with 14 made-up cases (over the limit, missing number, NaN, no result file and so on), all 14 judged right.
+  - One job may take 500 ms (methodology). Sabian's goal of about 100 ms is written next to it, but missing it doesn't send a step back.
+  - The AIs never see their score, only what has to be fixed. B1 and the hidden case never get numbers there.
+- It's all on Sabian's laptop for now, not in the repo.
+
 ## START HERE (25 Dec 2026, 15:54)
 
 1. Sabian pushes.
