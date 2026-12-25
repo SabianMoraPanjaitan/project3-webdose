@@ -1,6 +1,6 @@
 # Key points so far
 
-**Project 3, research** · [All documents](README.md) · Written 23 Dec 2026, corrected after the audit on 24 Dec 2026, 299 papers read
+**Project 3, research** · [All documents](README.md) · Written 23 Dec 2026, corrected after the audit on 24 Dec 2026, last papers added on 25 Dec 2026, 300 papers read
 
 The master sheet: the most important points from **all** papers read so far, for writing `METHODOLOGY.md`. Every line links to its finding, and the finding has the quote. The right column is Claude's suggestion. Rows marked "decided" have Sabian's OK (24 Dec 2026): "point" is from the first outside review, "agy point" from the second. The rest is decided together with the methodology.
 
@@ -18,6 +18,8 @@ The full answers per question are in R1 to R7, B3 and B6 (updated after the audi
 | A mistake in reading between table points for electrons gave up to 24% error in air [F793](R6.md#f793). The pass rate of above 99% leaves air out, but the authors do name the 24% right next to it [F794](R3.md#f794) | We have no electrons, so not this exact fault. Still test our table reading against exact values, separately from the dose |
 | Two well-known GPU engines keep Rayleigh scattering in, one leaves it out [F192](R2.md#f192), [F024](R3.md#f024), [F018](R3.md#f018) | Say clearly what we include, and use the same list in Geant4 |
 | Without electron binding, the spectrum in an LSO crystal at 511 keV differed by 4.56% on average per energy bin from the more detailed Penelope model. Water wasn't tested [F025](R3.md#f025) | Our Compton model has to be the same as the one in the Geant4 run, or we measure the model and not our code |
+| In the closest work to ours, another Geant4 photon model moved the reference by at most 0.6% [F2200](R3.md#f2200) | Write down the physics list with every result. In B1 both sides have to use the same models, because the choice alone can use up half of our 1% |
+| That work let a script write the Geant4 scene from the same settings as its own code [F2201](R3.md#f2201) | Do the same: one settings file for both sides, or a script that compares the two |
 
 ## Checking the dose (B1)
 
@@ -38,6 +40,10 @@ The full answers per question are in R1 to R7, B3 and B6 (updated after the audi
 | Difference divided by its noise, per point, compared with the normal 68/95/99.7% [F1304](R3.md#f1304) | A hint next to our 1% limit, not a pass rule. Our slices aren't independent, because one photon can hit several of them. For the average we work per run, as in `B1_TEST.md` (decided 24 Dec, agy point 10) |
 | "Equivalent" because it looked close, with no limit set beforehand [F209](R3.md#f209) | We already do this better: locked limit |
 | A balance check alone (mass in, mass out, in a groundwater code) let 94.2% of wrong runs through. Its limit was set so that every correct run passed [F125](R6.md#f125) | Needed, but never enough by itself |
+| NMdose, a browser photon code on the CPU, was compared with Geant4 with limits set in advance: ±3% for a group average [F2191](R3.md#f2191). A second rule let two values pass that were 5.6% and 8.5% off, because of their noise [F2192](R3.md#f2192) | A preset limit is not new. Ours is stricter, and the whole interval has to be inside it, so more noise never helps us |
+| One study set its limit finer than its amount of data could ever show, so its question stayed open [F2139](R3.md#f2139) | Check the noise of every slice before the real run. If it is too big, B1 can only say "undecided" |
+| A test plan passed gamma at 97.7%, while the dose in the target was 5.9% too low [F2160](R3.md#f2160) | One more reason to judge every slice by itself |
+| Turn the whole setup and the answer has to turn with it [F2179](R3.md#f2179) | Do it with 90 degree turns or swapped axes only. Other angles don't fit on the voxel grid |
 
 ## WebGPU and the GPU
 
@@ -84,6 +90,15 @@ The full answers per question are in R1 to R7, B3 and B6 (updated after the audi
 | Authors loosened their limits three times after failures [F1827](R6.md#f1827) | Ours are locked, and that stays |
 | A Lean proof of a counter with two threads exists, without carry or overflow. It took 876 lines [F1526](R4.md#f1526) | Closest one we found. We prove only the arithmetic (the carry is right, and the total can't overflow), and write down how atomics behave as assumptions [F1527](R4.md#f1527) (decided 24 Dec, point 9) |
 | A checker can't catch a wrong statement [F1475](R5.md#f1475) | Sabian has to understand and approve what we prove |
+| In the closest work, an AI helped to check the code. Only 4 of 24 corrections came from comparing with Geant4 [F2194](R6.md#f2194) | Most mistakes show up before the big comparison. Our small tests come first, and B5 measures which ones work |
+| A test printed FAIL, and the AI explained it away and called the function validated [F2148](R6.md#f2148) | Only the test program decides. On FAIL it stops with an error code, and the AI reports it to Sabian |
+| An AI divided errors by the biggest value instead of the value itself, which made them look smaller [F2149](R3.md#f2149) | Plant it in B5 |
+| A check used a program that wasn't installed, and reported 0 problems [F2150](R6.md#f2150) | A check that can't run counts as failed |
+| An AI tested its own smaller setup and called the real one done [F2151](R6.md#f2151), or changed the analysis after a limit was broken [F2152](R6.md#f2152) | The test program compares photon count, energy, box and slices with the locked plan first. Lock the analysis code too, not only the limit |
+| When a tool failed to install, AIs worked around it with another method [F2175](R6.md#f2175) | Fixed versions of all tools. If something is missing: stop and ask |
+| Every locked check has to be able to pass. One study locked a check that could never pass [F2138](R6.md#f2138) | Try every check on a run that is known to be right, before locking |
+| A proof whose assumptions can never happen proves nothing [F2182](R5.md#f2182), and neither does one that is true by definition [F2187](R5.md#f2187) | Next to every Lean proof: one example that meets its assumptions, and a line on what it doesn't cover |
+| A checking tool reported none of four real data races in GPU code [F2172](R6.md#f2172). For 40 of 52 other bugs, comparing with an independent reference would have worked, but the tests missed the case [F2173](R6.md#f2173) | A clean run doesn't prove that there is no race. Expected values come from outside, and tests cover edge cases |
 
 ## Random numbers and the same dose everywhere (B6)
 
@@ -100,6 +115,8 @@ The full answers per question are in R1 to R7, B3 and B6 (updated after the audi
 | Only recompiling changed the top result in 7.3% of cases on one GPU [F926](B6.md#f926). Very likely from automatic tuning in the compiler: with it off, nothing changed [F927](B6.md#f927) | Repeat test: also after restarting the browser (decided 24 Dec, point 6) |
 | An identical fault every time passes every repeat test [F1077](R6.md#f1077) | Same numbers doesn't mean right numbers. B6 never replaces B1 |
 | A solver with exactly rounded, repeatable 64-bit decimals took 5.6 to 41.4 times as long. A less strict version costs less [F1037](B6.md#f1037) | Whole numbers avoid this method. Their own cost wasn't measured here |
+| Loading a saved compiled program gave the same output again, while compiling it anew could change it [F2133](B6.md#f2133) | The repeat test has to force a new shader build. Otherwise it only tests the saved one |
+| No differences in 60 cases still allows up to 4.9% [F2136](B6.md#f2136) | Write "no differences in N runs", never "always the same" |
 
 ## Photon-only dose (B3)
 
