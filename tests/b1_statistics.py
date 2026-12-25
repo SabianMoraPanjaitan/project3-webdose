@@ -11,10 +11,19 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
-from reference import SLICE_MASS_G, SLICES
+from reference import COUNTS_PER_KEV, SLICE_MASS_G, SLICES, counts_vec
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 CHECK_RUNS_PY = _REPO_ROOT / "geant4-reference" / "check_runs.py"
+SECTION6_BOX_CM = {"x": [-15.0, 15.0], "y": [-15.0, 15.0], "z": [0.0, 30.0]}
+PROFILE_KEYS = (
+    "profile_x_5cm",
+    "profile_y_5cm",
+    "profile_x_15cm",
+    "profile_y_15cm",
+    "profile_x_25cm",
+    "profile_y_25cm",
+)
 
 
 def _reject_nan_constant(token: str) -> Any:
@@ -115,7 +124,103 @@ def check_metadata_match(
     return errs
 
 
-def check_engine_runs_list(engine_runs: list[dict[str, Any]], expected_seeds: list[int]) -> list[str]:
+def check_b1_engine_92(
+    d: dict[str, Any],
+    expected_seed: int,
+    *,
+    expected_photons: int | None = None,
+    expected_energy_keV: float | None = None,
+    expected_beam_cm: float | None = None,
+    check_geometry: bool = False,
+) -> list[str]:
+    """Check all section 9.2 invariants and section 6 geometry on a saved engine JSON run."""
+    errs: list[str] = []
+    if d.get("seed") != expected_seed:
+        errs.append(f"seed {d.get('seed')} != {expected_seed}")
+    photons = d.get("photons")
+    if not isinstance(photons, int) or photons <= 0:
+        return [f"invalid photons: {photons}"]
+    if expected_photons is not None and photons != expected_photons:
+        errs.append(f"photons {photons} != {expected_photons}")
+    rn = d.get("run_number")
+    if rn is not None and (not isinstance(rn, int) or rn < 0):
+        errs.append(f"invalid run_number: {rn}")
+
+    ev = d.get("errors")
+    if not isinstance(ev, list) or len(ev) != 9 or any(x != 0 for x in ev):
+        errs.append(f"nonzero or missing errors: {ev}")
+
+    # Finished & photon sum
+    if "n_finished" in d and d["n_finished"] != photons:
+        errs.append(f"finished {d['n_finished']} != {photons}")
+    if "photon_sum" in d:
+        exp_sum = photons * (photons - 1) // 2
+        if int(d["photon_sum"]) != exp_sum:
+            errs.append(f"photon_sum {d['photon_sum']} != {exp_sum}")
+
+    # Endings & first hits
+    if all(k in d for k in ("n_photoelectric", "n_cutoff", "n_escaped")):
+        if int(d["n_photoelectric"]) + int(d["n_cutoff"]) + int(d["n_escaped"]) != photons:
+            errs.append("n_photoelectric + n_cutoff + n_escaped != photons")
+    if "first_hits" in d and "n_no_hit" in d:
+        fh = d["first_hits"]
+        if not isinstance(fh, list) or len(fh) != SLICES or sum(int(x) for x in fh) + int(d["n_no_hit"]) != photons:
+            errs.append("sum(first_hits) + n_no_hit != photons")
+
+    # Exact energy conservation via integer counts
+    e_keV = d.get("photon_energy_keV") if expected_energy_keV is None else expected_energy_keV
+    sc = d.get("slice_counts")
+    lc = d.get("left_counts")
+    if sc is not None and lc is not None and e_keV is not None:
+        if not isinstance(sc, list) or len(sc) != SLICES:
+            errs.append("slice_counts missing or wrong length")
+        else:
+            e_counts = int(counts_vec(np.array([np.float32(e_keV)], dtype=np.float32), np.float32)[0])
+            exp_e = photons * e_counts
+            got_e = sum(int(x) for x in sc) + int(lc)
+            if got_e != exp_e:
+                errs.append(f"energy counts {got_e} != {exp_e}")
+    # Picture column sums equal each slice
+    pc = d.get("picture_counts")
+    if pc is not None and isinstance(sc, list) and len(sc) == SLICES:
+        if not isinstance(pc, list) or len(pc) != SLICES * 30:
+            errs.append("picture_counts wrong length")
+        else:
+            for k in range(SLICES):
+                col_sum = sum(int(pc[30 * k + bx]) for bx in range(30))
+                if col_sum != int(sc[k]):
+                    errs.append(f"picture slice {k} sum {col_sum} != {sc[k]}")
+                    break
+
+    # Geometry vs section 6
+    if check_geometry:
+        if d.get("slices", SLICES) != SLICES:
+            errs.append(f"slices {d.get('slices')} != {SLICES}")
+        box = d.get("box_cm")
+        if box is not None and box != SECTION6_BOX_CM:
+            errs.append(f"box_cm {box} != {SECTION6_BOX_CM}")
+        if expected_beam_cm is not None and "beam_size_cm" in d:
+            if not math.isclose(float(d["beam_size_cm"]), expected_beam_cm, rel_tol=1e-9, abs_tol=1e-9):
+                errs.append(f"beam_size_cm {d['beam_size_cm']} != {expected_beam_cm}")
+        if "face" in d and list(d["face"]) != [0, 0, 0]:
+            errs.append(f"face {d['face']} != [0, 0, 0]")
+        if "direction" in d and list(d["direction"]) != [0, 0, 1]:
+            errs.append(f"direction {d['direction']} != [0, 0, 1]")
+        if "gap_cm" in d and not math.isclose(float(d["gap_cm"]), 0.1, rel_tol=1e-9, abs_tol=1e-9):
+            errs.append(f"gap_cm {d['gap_cm']} != 0.1")
+    return errs
+
+
+def check_engine_runs_list(
+    engine_runs: list[dict[str, Any]],
+    expected_seeds: list[int],
+    *,
+    expected_photons: int | None = None,
+    expected_energy_keV: float | None = None,
+    expected_beam_cm: float | None = None,
+    check_geometry: bool = False,
+    check_92_full: bool = False,
+) -> list[str]:
     errs: list[str] = []
     if len(engine_runs) != 10:
         return [f"expected 10 engine runs, got {len(engine_runs)}"]
@@ -133,11 +238,23 @@ def check_engine_runs_list(engine_runs: list[dict[str, Any]], expected_seeds: li
         if not isinstance(ev, list) or len(ev) != 9 or any(x != 0 for x in ev):
             errs.append(f"engine[{i}]: nonzero or missing errors: {ev}")
         sc = d.get("slice_counts")
-        if isinstance(sc, list) and len(sc) == SLICES:
+        if not isinstance(sc, list) or len(sc) != SLICES:
+            errs.append(f"engine[{i}]: missing or invalid slice_counts")
+        else:
             key = tuple(str(x) for x in sc)
             if key in seen_counts:
                 errs.append(f"engine[{i}]: duplicate slice_counts")
             seen_counts.add(key)
+        if check_92_full:
+            e92 = check_b1_engine_92(
+                d,
+                exp_seed,
+                expected_photons=expected_photons,
+                expected_energy_keV=expected_energy_keV,
+                expected_beam_cm=expected_beam_cm,
+                check_geometry=check_geometry,
+            )
+            errs.extend(f"engine[{i}]: {x}" for x in e92)
     return errs
 
 
@@ -193,25 +310,140 @@ def _doses_matrix(runs: list[dict[str, Any]]) -> np.ndarray:
     return mat
 
 
+def _half_max_edges(prof: np.ndarray) -> dict[str, float | None]:
+    """Find left and right positions (cm, bin centre = bin - 14.5) where profile falls to half max."""
+    if prof.size != 30 or float(np.max(prof)) <= 0.0:
+        return {"low_cm": None, "high_cm": None}
+    centers = np.arange(30, dtype=np.float64) - 14.5
+    half = 0.5 * float(np.mean(prof[13:17]))
+    if half <= 0.0:
+        half = 0.5 * float(np.max(prof))
+    low_cm: float | None = None
+    for i in range(14):
+        if prof[i] <= half <= prof[i + 1] and prof[i + 1] != prof[i]:
+            frac = (half - prof[i]) / (prof[i + 1] - prof[i])
+            low_cm = float(centers[i] + frac)
+            break
+    high_cm: float | None = None
+    for i in range(15, 29):
+        if prof[i] >= half >= prof[i + 1] and prof[i] != prof[i + 1]:
+            frac = (prof[i] - half) / (prof[i] - prof[i + 1])
+            high_cm = float(centers[i] + frac)
+            break
+    return {"low_cm": low_cm, "high_cm": high_cm}
+
+
+def _compute_profile_diagnostics(
+    engine_runs: list[dict[str, Any]],
+    g4_runs: list[dict[str, Any]],
+) -> dict[str, Any]:
+    if not all(all(k in r for k in PROFILE_KEYS) for r in engine_runs + g4_runs):
+        return {"status": "not_present"}
+    per_bin_t: dict[str, list[float]] = {}
+    flagged: list[dict[str, Any]] = []
+    max_abs_t = 0.0
+    for key in PROFILE_KEYS:
+        a = np.asarray([r[key] for r in engine_runs], dtype=np.float64)
+        b = np.asarray([r[key] for r in g4_runs], dtype=np.float64)
+        ts: list[float] = []
+        for idx in range(30):
+            va = float(np.var(a[:, idx], ddof=1) / 10.0)
+            vb = float(np.var(b[:, idx], ddof=1) / 10.0)
+            se = math.sqrt(va + vb)
+            tv = float((np.mean(a[:, idx]) - np.mean(b[:, idx])) / se) if se > 0 else 0.0
+            ts.append(tv)
+            if abs(tv) > max_abs_t:
+                max_abs_t = abs(tv)
+            if abs(tv) > 6.35:
+                flagged.append({"profile": key, "bin": idx, "t": tv})
+        per_bin_t[key] = ts
+
+    by_slice: dict[str, Any] = {}
+    for z_cm in (5, 15, 25):
+        kx, ky = f"profile_x_{z_cm}cm", f"profile_y_{z_cm}cm"
+        ex = np.mean(np.asarray([r[kx] for r in engine_runs], dtype=np.float64), axis=0)
+        ey = np.mean(np.asarray([r[ky] for r in engine_runs], dtype=np.float64), axis=0)
+        gx = np.mean(np.asarray([r[kx] for r in g4_runs], dtype=np.float64), axis=0)
+        gy = np.mean(np.asarray([r[ky] for r in g4_runs], dtype=np.float64), axis=0)
+        def _sym(v: np.ndarray) -> dict[str, float | None]:
+            lo, hi = float(np.sum(v[:15])), float(np.sum(v[15:]))
+            return {"neg": lo, "pos": hi, "ratio": (hi / lo) if lo > 0 else None}
+        tx, ty = float(np.sum(ex)), float(np.sum(ey))
+        g_tx, g_ty = float(np.sum(gx)), float(np.sum(gy))
+        by_slice[f"{z_cm}cm"] = {
+            "engine_left_right": _sym(ex),
+            "g4_left_right": _sym(gx),
+            "engine_down_up": _sym(ey),
+            "g4_down_up": _sym(gy),
+            "engine_x_vs_y_ratio": (tx / ty) if ty > 0 else None,
+            "g4_x_vs_y_ratio": (g_tx / g_ty) if g_ty > 0 else None,
+            "engine_x_half_max": _half_max_edges(ex),
+            "engine_y_half_max": _half_max_edges(ey),
+            "g4_x_half_max": _half_max_edges(gx),
+            "g4_y_half_max": _half_max_edges(gy),
+        }
+    return {
+        "max_abs_profile_t": max_abs_t,
+        "flagged_bins_gt_6_35": flagged,
+        "per_bin_t": per_bin_t,
+        "by_slice": by_slice,
+    }
+
+
+def _compute_hit_diagnostics(
+    engine_runs: list[dict[str, Any]],
+    g4_runs: list[dict[str, Any]],
+) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for label, runs in (("engine", engine_runs), ("g4", g4_runs)):
+        entry: dict[str, Any] = {}
+        if all("first_hits" in r and "photons" in r for r in runs):
+            shares = [1.0 - float(np.sum(r["first_hits"])) / float(r["photons"]) for r in runs]
+            entry["no_hit_share"] = float(np.mean(shares))
+        if all(k in r for r in runs for k in ("n_compton", "n_photoelectric", "escaped_keV", "photons")):
+            entry["compton_per_photon"] = float(np.mean([float(r["n_compton"]) / float(r["photons"]) for r in runs]))
+            entry["photoelectric_per_photon"] = float(np.mean([float(r["n_photoelectric"]) / float(r["photons"]) for r in runs]))
+            entry["escaped_keV_per_photon"] = float(np.mean([float(r["escaped_keV"]) / float(r["photons"]) for r in runs]))
+        out[label] = entry
+    return out
+
+
 def compare_b1(
     engine_runs: list[dict[str, Any]],
     g4_runs: list[dict[str, Any]],
     *,
     expected_engine_seeds: list[int] | None = None,
     expected_g4_seeds: list[int] | None = None,
+    expected_photons: int | None = None,
+    expected_energy_keV: float | None = None,
     expected_beam_cm: float | None = None,
+    check_g4_beam_cm: bool = True,
+    check_geometry: bool = False,
+    check_92_full: bool = False,
 ) -> dict[str, Any]:
     """Compare 10 engine runs vs 10 Geant4 runs using section 11.1–11.3."""
     pre_errors: list[str] = []
     if len(engine_runs) != 10 or len(g4_runs) != 10:
         return {"pass": False, "pre_errors": [f"expected 10 runs each, got {len(engine_runs)} and {len(g4_runs)}"]}
     if expected_engine_seeds is not None:
-        pre_errors.extend(check_engine_runs_list(engine_runs, expected_engine_seeds))
+        pre_errors.extend(check_engine_runs_list(
+            engine_runs,
+            expected_engine_seeds,
+            expected_photons=expected_photons,
+            expected_energy_keV=expected_energy_keV,
+            expected_beam_cm=expected_beam_cm,
+            check_geometry=check_geometry,
+            check_92_full=check_92_full,
+        ))
     if expected_g4_seeds is not None:
         for j, (d, s) in enumerate(zip(g4_runs, expected_g4_seeds)):
             if d.get("seed") != s:
                 pre_errors.append(f"g4[{j}]: seed {d.get('seed')} != {s}")
-    pre_errors.extend(check_metadata_match(engine_runs, g4_runs, expected_beam_cm=expected_beam_cm))
+    pre_errors.extend(check_metadata_match(
+        engine_runs,
+        g4_runs,
+        expected_beam_cm=expected_beam_cm if check_g4_beam_cm else None,
+    ))
     if pre_errors:
         return {"pass": False, "pre_errors": pre_errors}
 
@@ -258,8 +490,37 @@ def compare_b1(
             "avg_diff": math.exp(d_avg) - 1.0,
             "avg_t": avg_t,
             "slice_t_sd": spread_sd,
+            "side_profiles": _compute_profile_diagnostics(engine_runs, g4_runs),
+            "hits_and_no_hit": _compute_hit_diagnostics(engine_runs, g4_runs),
         },
     }
+
+
+def format_b1_comparison_rows(res: dict[str, Any]) -> list[dict[str, Any]]:
+    """Build the 31 rows of section 11.2 (total + slices 0..29)."""
+    rows: list[dict[str, Any]] = []
+    if "total" in res:
+        t = res["total"]
+        rows.append({
+            "name": "total",
+            "our_dose": t["mean_a"],
+            "g4_dose": t["mean_b"],
+            "diff": t["diff"],
+            "low": t["low"],
+            "high": t["high"],
+            "pass": bool(t["pass"]),
+        })
+    for k, c in enumerate(res.get("slices", [])):
+        rows.append({
+            "name": f"slice_{k}",
+            "our_dose": c["mean_a"],
+            "g4_dose": c["mean_b"],
+            "diff": c["diff"],
+            "low": c["low"],
+            "high": c["high"],
+            "pass": bool(c["pass"]),
+        })
+    return rows
 
 
 def wrong_compare_by_max(engine_runs: list[dict[str, Any]], g4_runs: list[dict[str, Any]]) -> dict[str, Any]:
@@ -375,6 +636,22 @@ def run_selftest(tmp_dir: Path | None = None) -> tuple[int, list[dict[str, Any]]
         except Exception:
             empty_passed = False
     record("empty_file", False, empty_passed, "load_json_strict must reject empty file")
+
+    # Ten times the same run, only the seeds differ (section 11.1, section 8)
+    same_10 = []
+    for i in range(10):
+        c = dict(eng_eq[0])
+        c["seed"] = 1_000_000 + i
+        c["slice_keV"] = list(eng_eq[0]["slice_keV"])
+        c["slice_counts"] = list(eng_eq[0]["slice_counts"])
+        same_10.append(c)
+    r_same = compare_b1(
+        same_10,
+        g4,
+        expected_engine_seeds=[1_000_000 + i for i in range(10)],
+        expected_g4_seeds=[1_000_050 + i for i in range(10)],
+    )
+    record("same_run_ten_times", False, bool(r_same["pass"]), str(r_same.get("pre_errors", [])[:2]))
 
     # Wrong compare dividing by largest dose MUST disagree with right one on last_slice_1.2pct_off
     r_wrong = wrong_compare_by_max(eng_last12, g4)

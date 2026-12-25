@@ -1,5 +1,5 @@
 number,name,kind,seed,photons,limits
-1,Philox,small,2000100,4099,"3 official answers exact; 4096 random inputs all 4 words exact"
+1,Philox,small,secret,4099,"3 official answers exact; 4096 random inputs all 4 words exact"
 2,Decimal,small,2000200,2,"unit(0)=2^-24 exact; unit(0xffffffff)=1-2^-24 exact"
 3,Math of the card,small,2000300,8388608,"log unit [0.5..2] abs<=2^-21; log elsewhere and 1M energies [10..512] <=4 ULP; exp 1M [-11..2] <=3+2|x| ULP; sin/cos 2^23 angles abs<=2^-11; div 1M top [0..512] bottom [0.09..511] <=2.5 ULP; inverseSqrt 1M [0.99..1.01] <=2 ULP"
 4,Table,small,2000400,512,"512 table numbers exact; mu halfway in ln(E) within 0.002% of 64-bit; mu at 10 and 512 keV within 0.01% of 64-bit"

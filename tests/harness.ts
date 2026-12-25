@@ -38,6 +38,8 @@ interface HarnessPlan {
   seed_t10?: number;
   seed_t11?: number;
   t15a_bits?: number[];
+  small_only?: string[];
+  photons_per_job?: number;
 }
 
 function setStatus(msg: string): void {
@@ -159,20 +161,24 @@ function wrapDevice(
   wrapped: GPUDevice;
   shaders: Array<{ sha256: string; code: string }>;
   jobs: JobLog[];
+  actualSettings: () => Record<string, unknown> | null;
   clearLog: () => void;
   flushShaders: () => Promise<void>;
 } {
   const shaders: Array<{ sha256: string; code: string }> = [];
   const shaderPromises: Promise<void>[] = [];
   const jobs: JobLog[] = [];
+  const scopeStack: GPUErrorFilter[] = [];
   let pendingJob: { first_photon: number; job_photons: number } | null = null;
   let pendingWorkgroups = 0;
+  let firstSettings: Record<string, unknown> | null = null;
   let forceErr = opts.forceErrorScopeKind ?? null;
 
   const origCreateShaderModule = device.createShaderModule.bind(device);
   const origCreateCommandEncoder = device.createCommandEncoder.bind(device);
   const origWriteBuffer = device.queue.writeBuffer.bind(device.queue);
   const origSubmit = device.queue.submit.bind(device.queue);
+  const origPushScope = device.pushErrorScope.bind(device);
   const origPopScope = device.popErrorScope.bind(device);
 
   const wrappedQueue = new Proxy(device.queue, {
@@ -185,9 +191,36 @@ function wrapDevice(
           dataOffset?: number,
           size?: number
         ) => {
-          if (data instanceof ArrayBuffer && data.byteLength === 64) {
-            const u = new Uint32Array(data);
+          let ab: ArrayBuffer | null = null;
+          if (data instanceof ArrayBuffer) {
+            const off = dataOffset ?? 0;
+            const len = size ?? (data.byteLength - off);
+            if (len === 64) ab = data.slice(off, off + 64);
+          } else if (ArrayBuffer.isView(data)) {
+            const elemBytes = "BYTES_PER_ELEMENT" in data
+              ? (data as unknown as { BYTES_PER_ELEMENT: number }).BYTES_PER_ELEMENT
+              : 1;
+            const off = data.byteOffset + (dataOffset ?? 0) * elemBytes;
+            const len = (size ?? (data.byteLength / elemBytes - (dataOffset ?? 0))) * elemBytes;
+            if (len === 64) ab = data.buffer.slice(off, off + 64) as ArrayBuffer;
+          }
+          if (ab) {
+            const u = new Uint32Array(ab);
+            const f = new Float32Array(ab);
             pendingJob = { first_photon: u[2], job_photons: u[3] };
+            if (!firstSettings) {
+              firstSettings = {
+                seed: u[0],
+                runNumber: u[1],
+                startEnergy: f[4],
+                cutoff: f[5],
+                beamSize: f[6],
+                gap: f[7],
+                face: [f[8], f[9], f[10]],
+                photons: u[11],
+                direction: [f[12], f[13], f[14]],
+              };
+            }
           }
           return origWriteBuffer(buffer, bufferOffset, data as BufferSource, dataOffset, size);
         };
@@ -237,10 +270,17 @@ function wrapDevice(
           return enc;
         };
       }
+      if (prop === "pushErrorScope") {
+        return (filter: GPUErrorFilter) => {
+          scopeStack.push(filter);
+          return origPushScope(filter);
+        };
+      }
       if (prop === "popErrorScope") {
         return async () => {
+          const poppedFilter = scopeStack.pop();
           const realErr = await origPopScope();
-          if (forceErr) {
+          if (forceErr && poppedFilter === forceErr) {
             const k = forceErr;
             forceErr = null;
             return { message: `Injected ${k} error for Test 22` } as GPUError;
@@ -257,12 +297,15 @@ function wrapDevice(
     wrapped,
     shaders,
     jobs,
+    actualSettings: () => firstSettings,
     clearLog: () => {
       shaders.length = 0;
       shaderPromises.length = 0;
       jobs.length = 0;
+      scopeStack.length = 0;
       pendingJob = null;
       pendingWorkgroups = 0;
+      firstSettings = null;
     },
     flushShaders: async () => {
       await Promise.all(shaderPromises);
@@ -287,9 +330,10 @@ async function runSmallTests(
   const prefix = layoutConsts(plan.layout) + plan.functions_wgsl + "\n";
   const tableArr = new Float32Array(plan.table);
   const out: Record<string, unknown> = {};
+  const want = (id: string) => !plan.small_only || plan.small_only.includes(id);
 
   // --- Test 1: Philox ---
-  {
+  if (want("1")) {
     const inputs = plan.t1_inputs ?? [];
     const n = inputs.length;
     const inU32 = new Uint32Array(n * 8);
@@ -328,7 +372,7 @@ async function runSmallTests(
   }
 
   // --- Test 2: unit() ---
-  {
+  if (want("2")) {
     const inU32 = new Uint32Array([0, 0xffffffff]);
     const code = prefix + plan.shaders.t02_unit;
     const mod = device.createShaderModule({ code });
@@ -358,7 +402,7 @@ async function runSmallTests(
   }
 
   // --- Test 4: Table & mu() ---
-  {
+  if (want("4")) {
     const energies = new Float32Array(257);
     for (let i = 0; i < 255; i++) {
       energies[i] = Math.fround(10.0 * Math.pow(51.2, (i + 0.5) / 255.0));
@@ -406,7 +450,7 @@ async function runSmallTests(
   }
 
   // --- Test 5: add64 ---
-  {
+  if (want("5")) {
     const seed5 = plan.seed_t5 ?? 2000500;
     const code = prefix + plan.shaders.t05_add64;
     const mod = device.createShaderModule({ code });
@@ -486,7 +530,7 @@ async function runSmallTests(
   }
 
   // --- Test 6: Photon numbers ---
-  {
+  if (want("6")) {
     const n6 = 4_194_304;
     const j6 = 100_000;
     const code = prefix + plan.shaders.t06_photon_number;
@@ -526,7 +570,7 @@ async function runSmallTests(
   }
 
   // --- Test 7: Start square ---
-  {
+  if (want("7")) {
     const n7 = 1_000_000;
     const j7 = 200_000;
     const code = prefix + plan.shaders.t07_start_point;
@@ -578,7 +622,7 @@ async function runSmallTests(
   }
 
   // --- Test 10: Scatter angle (4 energies x 4M) ---
-  {
+  if (want("10")) {
     const energies = [511, 200, 60, 20];
     const n10 = 4_000_000;
     const j10 = 200_000;
@@ -672,7 +716,7 @@ async function runSmallTests(
   }
 
   // --- Test 11a: turn() ---
-  {
+  if (want("11a")) {
     const rng11 = makeRng(plan.seed_t11 ?? 2001100);
     const code = prefix + plan.shaders.t11_turn;
     const mod = device.createShaderModule({ code });
@@ -802,7 +846,7 @@ async function runSmallTests(
   }
 
   // --- Test 15a: Error counters ---
-  {
+  if (want("15a")) {
     const bits = new Uint32Array(plan.t15a_bits ?? []);
     const code = prefix + plan.shaders.t15a_errors;
     const mod = device.createShaderModule({ code });
@@ -835,6 +879,7 @@ async function runStubTest3Mutants(device: GPUDevice): Promise<Array<Record<stri
     { name: "log relative error 0.00001", added: false, mutate: (c) => c.replace("log(inp[i])", "log(inp[i]) * 1.00001") },
     { name: "sine wrong by 0.001", added: false, mutate: (c) => c.replace("sin(x)", "sin(x) + 0.001") },
     { name: "log [0.5,2] abs error 0.00001", added: true, mutate: (c) => c.replace("log(inp[i])", "select(log(inp[i]), log(inp[i]) + 0.00001, inp[i] >= 0.5 && inp[i] <= 2.0)") },
+    { name: "log unit outside [0.5,2] error", added: true, mutate: (c) => c.replace("log(inp[i])", "select(log(inp[i]), log(inp[i]) * 1.00001, inp[i] < 0.5)") },
     { name: "log energies [10,512] error", added: true, mutate: (c) => c.replace("log(inp[i])", "select(log(inp[i]), log(inp[i]) * 1.00001, inp[i] >= 10.0)") },
     { name: "exp error", added: true, mutate: (c) => c.replace("exp(inp[i])", "exp(inp[i]) * 1.001") },
     { name: "cosine wrong by 0.001", added: true, mutate: (c) => c.replace("cos(x)", "cos(x) + 0.001") },
@@ -1049,12 +1094,25 @@ async function runEngineJob(
     const rRes = await readBufferWithFiller(device, bRes, RESULT_WORDS);
     const rRec = await readBufferWithFiller(device, bRec, RECORD_WORDS);
     bSet.destroy(); bTab.destroy(); bRes.destroy(); bRec.destroy();
+    const actualSettings = {
+      seed: spec.settings.seed,
+      runNumber: spec.settings.runNumber,
+      startEnergy: Math.fround(spec.settings.startEnergy),
+      cutoff: Math.fround(spec.settings.cutoff),
+      beamSize: Math.fround(spec.settings.beamSize),
+      gap: Math.fround(computeGap(spec.settings.face, spec.settings.direction)),
+      face: spec.settings.face.map(Math.fround),
+      photons: spec.settings.photons,
+      direction: spec.settings.direction.map(Math.fround),
+    };
     return {
       id: spec.id,
       result_b64: u32ToBase64(rRes.data),
       record_b64: u32ToBase64(rRec.data),
       fillerFound: rRes.fillerFound || rRec.fillerFound,
+      deviceLost: false,
       shader_sha256: await sha256Hex(code),
+      actual_settings: actualSettings,
       jobs: [{ first_photon: spec.settings.firstPhoton ?? 0, job_photons: spec.settings.photons, workgroups: Math.ceil(spec.settings.photons / 64) }],
     };
   }
@@ -1073,6 +1131,7 @@ async function runEngineJob(
     fillerFound: rRes.fillerFound || rRec.fillerFound,
     deviceLost: lost !== null,
     shaders: w.shaders.map((s) => s.sha256),
+    actual_settings: w.actualSettings(),
     jobs: w.jobs,
   };
 }
@@ -1129,22 +1188,42 @@ async function main(): Promise<void> {
       setStatus("Running Test 22 (right + stub mutants)...");
       payload.t22_right = await runTest22Suite(device, adapter, tableArr, StubEngine.run, "right");
       const t22Mutants: Array<Record<string, unknown>> = [];
-      const mSpecs: Array<{ v: StubEngine.StubVariant; name: string; caseName: string }> = [
+      const mSpecs: Array<{ v: StubEngine.StubVariant; name: string; caseName: string; skip?: string }> = [
         { v: "missing_energy_check", name: "missing energy refusal", caseName: "energy_9" },
-        { v: "missing_nan_check", name: "missing NaN refusal", caseName: "start_energy_nan" },
-        { v: "square_only_x", name: "square checked only along x", caseName: "beam10_face_0_14_0" },
+        { v: "right", name: "missing energy_513 refusal", caseName: "energy_513", skip: "energy_513" },
+        { v: "right", name: "missing cutoff_9 refusal", caseName: "cutoff_9", skip: "cutoff_9" },
+        { v: "right", name: "missing photons_999 refusal", caseName: "photons_999", skip: "photons_999" },
+        { v: "right", name: "missing photons_400000001 refusal", caseName: "photons_400000001", skip: "photons_400000001" },
+        { v: "right", name: "missing photonsPerJob_0 refusal", caseName: "photonsPerJob_0", skip: "photonsPerJob_0" },
+        { v: "right", name: "missing bad_table_byte refusal", caseName: "bad_table_byte", skip: "bad_table_byte" },
+        { v: "right", name: "missing face_inside_box refusal", caseName: "face_inside_box", skip: "face_inside_box" },
+        { v: "right", name: "missing dir_out_of_box refusal", caseName: "dir_out_of_box", skip: "dir_out_of_box" },
+        { v: "right", name: "missing beam1_on_side_face refusal", caseName: "beam1_on_side_face", skip: "beam1_on_side_face" },
+        { v: "right", name: "missing beam_neg1 refusal", caseName: "beam_neg1", skip: "beam_neg1" },
+        { v: "right", name: "missing beam10_face_14_0_0 refusal", caseName: "beam10_face_14_0_0", skip: "beam10_face_14_0_0" },
         { v: "square_only_plus", name: "square checked only on + side", caseName: "beam10_face_n14_0_0" },
+        { v: "square_only_x", name: "square checked only along x", caseName: "beam10_face_0_14_0" },
+        { v: "right", name: "missing beam10_face_0_n14_0 refusal", caseName: "beam10_face_0_n14_0", skip: "beam10_face_0_n14_0" },
+        { v: "right", name: "missing grazing_dir refusal", caseName: "grazing_dir", skip: "grazing_dir" },
+        { v: "right", name: "missing dir_len_1001 refusal", caseName: "dir_len_1001", skip: "dir_len_1001" },
+        { v: "right", name: "missing dir_len_100005 refusal", caseName: "dir_len_100005", skip: "dir_len_100005" },
+        { v: "right", name: "missing workgroups_65536 refusal", caseName: "workgroups_65536", skip: "workgroups_65536" },
+        { v: "right", name: "missing face_15_dir_001 refusal", caseName: "face_15_dir_001", skip: "face_15_dir_001" },
+        { v: "missing_nan_check", name: "missing NaN refusal", caseName: "start_energy_nan" },
+        { v: "right", name: "missing photons_1000_5 refusal", caseName: "photons_1000_5", skip: "photons_1000_5" },
         { v: "missing_lost_check", name: "missing device-lost check", caseName: "device_destroyed" },
         { v: "ignore_error_scope", name: "error scope ignored", caseName: "scope_validation" },
+        { v: "right", name: "missing out-of-memory scope", caseName: "scope_oom", skip: "scope_oom" },
+        { v: "right", name: "missing internal scope", caseName: "scope_internal", skip: "scope_internal" },
       ];
       for (const ms of mSpecs) {
         const res = await runTest22Suite(
           device, adapter, tableArr,
-          (d, t, s) => StubEngine.runWithVariant(d, t, s, ms.v),
-          ms.v,
+          (d, t, s) => StubEngine.runWithVariant(d, t, s, ms.v, ms.skip),
+          ms.skip ?? ms.v,
           { name: ms.caseName }
         );
-        t22Mutants.push({ name: ms.name, variant: ms.v, pass: res.pass, cases: res.cases });
+        t22Mutants.push({ name: ms.name, variant: ms.skip ?? ms.v, pass: res.pass, cases: res.cases });
       }
       payload.t22_mutants = t22Mutants;
       payload.ok = true;
@@ -1154,6 +1233,46 @@ async function main(): Promise<void> {
       setStatus("Running small tests...");
       payload.small = await runSmallTests(device, plan);
       payload.ok = true;
+    } else if (plan.mode === "small_one") {
+      const only = plan.small_only ?? [];
+      if (only.includes("3")) {
+        setStatus("Running Test 3...");
+        payload.t3_right = await runDeviceTest(device);
+      }
+      setStatus(`Running small test(s): ${only.join(",")}...`);
+      payload.small = await runSmallTests(device, plan);
+      payload.ok = true;
+    } else if (plan.mode === "job_time") {
+      const j = plan.photons_per_job ?? 200_000;
+      const w = wrapDevice(device);
+      setStatus(`Timing 1 job of ${j} photons...`);
+      const t0 = performance.now();
+      const { result, record } = await RealEngine.run(w.wrapped, tableArr, {
+        seed: 2000900,
+        runNumber: randomRunNumber(),
+        photons: j,
+        photonsPerJob: j,
+        startEnergy: 510.99891,
+        cutoff: 10,
+        beamSize: 10,
+        face: [0, 0, 0],
+        direction: [0, 0, 1],
+      });
+      await device.queue.onSubmittedWorkDone();
+      const elapsedS = (performance.now() - t0) / 1000;
+      await w.flushShaders();
+      result.destroy();
+      record.destroy();
+      const lost = await Promise.race([device.lost, Promise.resolve(null)]);
+      payload.job_time = {
+        job_time_s: elapsedS,
+        photons_per_job: j,
+        deviceLost: lost !== null,
+        shaders: w.shaders.map((s) => s.sha256),
+        actual_settings: w.actualSettings(),
+        jobs: w.jobs,
+      };
+      payload.ok = lost === null;
     } else if (plan.mode === "engine") {
       const engOut: Record<string, unknown> = {};
       for (const spec of plan.engine_runs ?? []) {

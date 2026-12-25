@@ -514,6 +514,8 @@ def check_test8_record(
 
 
 def check_test9_no_hit(out: RunOutput, ref64: RunOutput) -> CheckResult:
+    if out.photons <= 0:
+        return CheckResult("9", "Photons without a hit", False, f"chi2<{TEST9_CHI2_LIMIT}; share_rel<={TEST9_NO_HIT_REL_LIMIT*100:.2f}%; bin_diff<={TEST9_BIN_PHOTON_LIMIT}", f"photons={out.photons}", "photons>0 and all within limits")
     obs = np.concatenate([out.first_hits.astype(np.float64), np.array([float(out.no_hit)])])
     ref = np.concatenate([ref64.first_hits.astype(np.float64), np.array([float(ref64.no_hit)])])
     n = float(out.photons)
@@ -677,6 +679,8 @@ def check_test11b_engine(out: RunOutput, direction: tuple[float, float, float]) 
 
 
 def check_test12_hits(out: RunOutput) -> CheckResult:
+    if out.photons <= 0:
+        return CheckResult("12", "Hit counts", False, "compton<=0.12%; pe<=0.4%; left<=0.11%", f"photons={out.photons}", f"{TEST12_COMPTON_EXP}, {TEST12_PE_EXP}, {TEST12_LEFT_KEV_EXP}")
     n = float(out.photons)
     c_pp = float(out.compton) / n
     p_pp = float(out.photoelectric) / n
@@ -700,6 +704,8 @@ def check_test12_hits(out: RunOutput) -> CheckResult:
 
 
 def check_test13_cutoff(out: RunOutput) -> CheckResult:
+    if out.photons <= 0:
+        return CheckResult("13", "Cutoff", False, "within 0.8% of 0.306993", f"photons={out.photons}", f"{TEST13_CUTOFF_SHARE_EXP} +-0.8%")
     share = float(out.cutoff) / float(out.photons)
     rel = abs(share - TEST13_CUTOFF_SHARE_EXP) / TEST13_CUTOFF_SHARE_EXP
     ok = math.isfinite(rel) and rel <= TEST13_CUTOFF_REL_LIMIT
@@ -729,10 +735,10 @@ def check_test15a_errors(got_counts: np.ndarray, exp_counts: np.ndarray) -> Chec
 
 def check_test15b_engine(out_e5: RunOutput, out_t5: RunOutput, out_d12: RunOutput) -> CheckResult:
     errs = []
-    if int(out_e5.errors[0]) != 1000 or out_e5.finished != 0 or int(np.sum(out_e5.counters[C_SLICE : C_SLICE + SLICES])) != 0:
-        errs.append(f"E=5: w2260={out_e5.errors[0]} fin={out_e5.finished}")
-    if int(out_t5.errors[1]) != 1000 or out_t5.finished != 0 or int(np.sum(out_t5.counters[C_SLICE : C_SLICE + SLICES])) != 0:
-        errs.append(f"T=5: w2261={out_t5.errors[1]} fin={out_t5.finished}")
+    if int(out_e5.errors[0]) != 1000 or out_e5.finished != 0 or int(np.sum(out_e5.counters[C_SLICE : C_LEFT])) != 0:
+        errs.append(f"E=5: w2260={out_e5.errors[0]} fin={out_e5.finished} dose={int(np.sum(out_e5.counters[C_SLICE : C_LEFT]))}")
+    if int(out_t5.errors[1]) != 1000 or out_t5.finished != 0 or int(np.sum(out_t5.counters[C_SLICE : C_LEFT])) != 0:
+        errs.append(f"T=5: w2261={out_t5.errors[1]} fin={out_t5.finished} dose={int(np.sum(out_t5.counters[C_SLICE : C_LEFT]))}")
     w2266 = int(out_d12.errors[6])
     if not (700 <= w2266 <= 950) or (out_d12.finished + w2266 != 1000):
         errs.append(f"dir=1.2: w2266={w2266} fin={out_d12.finished}")
@@ -1015,13 +1021,27 @@ def check_test20_six_axes(outs: list[RunOutput], names: list[str] | None = None)
     names = names or ["+z", "-z", "+x", "-x", "+y", "-y"]
     ref = outs[0]
     n0 = float(ref.photons)
+    if n0 <= 0.0:
+        return CheckResult("20", "Six axes", False, "compton<=0.17%; pe<=0.6%; left<=0.17%", f"+z photons={ref.photons}", "positive +z counts and all within limits")
     c0 = float(ref.compton) / n0
     p0 = float(ref.photoelectric) / n0
     l0 = float(ref.counters[C_LEFT]) / (COUNTS_PER_KEV * n0)
+    if c0 <= 0.0 or p0 <= 0.0 or l0 <= 0.0:
+        return CheckResult(
+            "20",
+            "Six axes",
+            False,
+            "compton<=0.17%; pe<=0.6%; left<=0.17%",
+            f"+z zero counter (compton={c0}, pe={p0}, left={l0})",
+            "positive +z counts and all within limits",
+        )
     worst_c = worst_p = worst_l = 0.0
     errs = []
     for nm, o in zip(names[1:], outs[1:]):
         n = float(o.photons)
+        if n <= 0.0:
+            errs.append(f"{nm}: photons={o.photons}")
+            continue
         cr = abs(float(o.compton) / n - c0) / c0
         pr = abs(float(o.photoelectric) / n - p0) / p0
         lr = abs(float(o.counters[C_LEFT]) / (COUNTS_PER_KEV * n) - l0) / l0

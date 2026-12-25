@@ -70,10 +70,11 @@ export async function runWithVariant(
   device: GPUDevice,
   table: Float32Array,
   s: Settings,
-  variant: StubVariant = "right"
+  variant: StubVariant = "right",
+  skipRefusal?: string
 ): Promise<{ result: GPUBuffer; record: GPUBuffer }> {
   // Check device lost first (7.5)
-  if (variant !== "missing_lost_check") {
+  if (variant !== "missing_lost_check" && skipRefusal !== "device_destroyed") {
     const lost = await Promise.race([device.lost, Promise.resolve(null)]);
     if (lost !== null) {
       throw new Error("GPUDevice is already lost");
@@ -86,7 +87,7 @@ export async function runWithVariant(
     s.startEnergy, s.cutoff, s.beamSize,
     ...s.face, ...s.direction,
   ];
-  if (variant !== "missing_nan_check") {
+  if (variant !== "missing_nan_check" && skipRefusal !== "start_energy_nan") {
     for (const v of nums) {
       if (!isFiniteNum(v)) throw new Error(`Setting is NaN or infinite: ${v}`);
     }
@@ -95,30 +96,38 @@ export async function runWithVariant(
       if (v === Infinity || v === -Infinity) throw new Error(`Setting is infinite: ${v}`);
     }
   }
-  if (!Number.isInteger(s.photons) || !Number.isInteger(s.seed) || !Number.isInteger(s.photonsPerJob)) {
-    throw new Error("photons, seed, and photonsPerJob must be whole numbers");
+  if (skipRefusal !== "photons_1000_5") {
+    if (!Number.isInteger(s.photons) || !Number.isInteger(s.seed) || !Number.isInteger(s.photonsPerJob)) {
+      throw new Error("photons, seed, and photonsPerJob must be whole numbers");
+    }
   }
   if (!Number.isInteger(s.runNumber) || s.seed < 0 || s.runNumber < 0) {
     throw new Error("seed and runNumber must be non-negative integers");
   }
 
   if (variant !== "missing_energy_check") {
-    if (s.startEnergy < 10 || s.startEnergy > 512) {
+    if (skipRefusal !== "energy_9" && s.startEnergy < 10) {
+      throw new Error(`startEnergy out of range [10, 512]: ${s.startEnergy}`);
+    }
+    if (skipRefusal !== "energy_513" && s.startEnergy > 512) {
       throw new Error(`startEnergy out of range [10, 512]: ${s.startEnergy}`);
     }
   }
-  if (s.cutoff < 10) {
+  if (skipRefusal !== "cutoff_9" && s.cutoff < 10) {
     throw new Error(`cutoff below 10: ${s.cutoff}`);
   }
-  if (s.photons < 1000 || s.photons > 400_000_000) {
+  if (skipRefusal !== "photons_999" && s.photons < 1000) {
+    throw new Error(`photons out of range [1000, 400000000]: ${s.photons}`);
+  }
+  if (skipRefusal !== "photons_400000001" && s.photons > 400_000_000) {
     throw new Error(`photons out of range [1000, 400000000]: ${s.photons}`);
   }
   const wg = s.workgroupSize ?? 64;
-  if (s.photonsPerJob < 1) {
+  if (skipRefusal !== "photonsPerJob_0" && s.photonsPerJob < 1) {
     throw new Error(`photonsPerJob below 1: ${s.photonsPerJob}`);
   }
-  const maxWorkgroups = Math.ceil(s.photonsPerJob / wg);
-  if (maxWorkgroups > 65535) {
+  const maxWorkgroups = Math.ceil(Math.max(1, s.photonsPerJob) / wg);
+  if (skipRefusal !== "workgroups_65536" && maxWorkgroups > 65535) {
     throw new Error(`workgroups per job ${maxWorkgroups} exceeds 65535`);
   }
 
@@ -126,7 +135,7 @@ export async function runWithVariant(
   if (table.length !== 512) {
     throw new Error(`Expected 512 float32 table entries, got ${table.length}`);
   }
-  if (expectedTableSha256) {
+  if (expectedTableSha256 && skipRefusal !== "bad_table_byte") {
     const h = await sha256Hex(new Uint8Array(table.buffer, table.byteOffset, table.byteLength));
     if (h !== expectedTableSha256) {
       throw new Error(`table SHA-256 mismatch: ${h} != ${expectedTableSha256}`);
@@ -134,36 +143,61 @@ export async function runWithVariant(
   }
 
   // Face and direction checks
-  const entry = computeEntryFace(s.face);
+  let entry = computeEntryFace(s.face);
   if (!entry) {
-    throw new Error(`face ${s.face.join(",")} is not on exactly one side of the box`);
+    if (skipRefusal === "face_inside_box") {
+      entry = { axis: 2, sign: 1 };
+    } else {
+      throw new Error(`face ${s.face.join(",")} is not on exactly one side of the box`);
+    }
   }
   const [dx, dy, dz] = s.direction;
   const dlen = Math.hypot(dx, dy, dz);
-  if (Math.abs(dlen - 1) > 0.00001) {
-    throw new Error(`direction length ${dlen} is more than 0.00001 from 1`);
+  const dlenTol = skipRefusal === "dir_len_1001" ? 0.002 : (skipRefusal === "dir_len_100005" ? 0.0001 : 0.00001);
+  if (Math.abs(dlen - 1) > dlenTol) {
+    throw new Error(`direction length ${dlen} is more than ${dlenTol} from 1`);
   }
   const perp = s.direction[entry.axis] * entry.sign;
-  if (perp < 0.01) {
+  if (skipRefusal === "dir_out_of_box") {
+    if (perp >= 0 && perp < 0.01) throw new Error(`direction perp ${perp} < 0.01`);
+  } else if (skipRefusal === "grazing_dir") {
+    if (perp < 0.005) throw new Error(`direction perp ${perp} < 0.005`);
+  } else if (skipRefusal === "face_15_dir_001") {
+    if (perp < 0) throw new Error(`direction perp ${perp} < 0`);
+  } else if (perp < 0.01) {
     throw new Error(`direction perpendicular component ${perp} < 0.01 (outward or grazing)`);
   }
 
   // Beam size checks
-  if (s.beamSize < 0) {
+  if (skipRefusal !== "beam_neg1" && s.beamSize < 0) {
     throw new Error(`beamSize below 0: ${s.beamSize}`);
   }
-  if (s.beamSize > 0 && entry.axis !== 2) {
+  if (skipRefusal !== "beam1_on_side_face" && s.beamSize > 0 && entry.axis !== 2) {
     throw new Error("beamSize > 0 is only allowed on z faces");
   }
   if (s.beamSize > 0) {
     const half = s.beamSize / 2;
-    if (variant === "square_only_x") {
+    if (variant === "square_only_x" || skipRefusal === "beam10_face_0_14_0") {
       if (Math.abs(s.face[0]) + half > 15) {
         throw new Error("beam square sticks out of x face");
       }
-    } else if (variant === "square_only_plus") {
+      if (skipRefusal === "beam10_face_0_14_0" && s.face[1] - half < -15) {
+        throw new Error("beam square sticks out of -y side");
+      }
+    } else if (variant === "square_only_plus" || skipRefusal === "beam10_face_n14_0_0") {
       if (s.face[0] + half > 15 || s.face[1] + half > 15) {
         throw new Error("beam square sticks out of + side");
+      }
+      if (skipRefusal === "beam10_face_n14_0_0" && s.face[1] - half < -15) {
+        throw new Error("beam square sticks out of -y side");
+      }
+    } else if (skipRefusal === "beam10_face_14_0_0") {
+      if (s.face[0] - half < -15 || Math.abs(s.face[1]) + half > 15) {
+        throw new Error("beam square sticks out");
+      }
+    } else if (skipRefusal === "beam10_face_0_n14_0") {
+      if (Math.abs(s.face[0]) + half > 15 || s.face[1] + half > 15) {
+        throw new Error("beam square sticks out");
       }
     } else {
       if (Math.abs(s.face[0]) + half > 15 || Math.abs(s.face[1]) + half > 15) {
@@ -172,21 +206,21 @@ export async function runWithVariant(
     }
   }
 
-  const gap = 0.1 / perp;
+  const gap = perp !== 0 ? 0.1 / perp : 0.1;
 
+  const scopes: GPUErrorFilter[] = [];
+  if (variant !== "ignore_error_scope") {
+    if (skipRefusal !== "scope_validation") scopes.push("validation");
+    if (skipRefusal !== "scope_oom") scopes.push("out-of-memory");
+    if (skipRefusal !== "scope_internal") scopes.push("internal");
+  }
   const pushScopes = () => {
-    if (variant === "ignore_error_scope") return;
-    device.pushErrorScope("validation");
-    device.pushErrorScope("out-of-memory");
-    device.pushErrorScope("internal");
+    for (const sc of scopes) device.pushErrorScope(sc);
   };
   const popScopes = async (label: string) => {
-    if (variant === "ignore_error_scope") return;
-    const eInt = await device.popErrorScope();
-    const eOom = await device.popErrorScope();
-    const eVal = await device.popErrorScope();
-    if (eVal || eOom || eInt) {
-      throw new Error(`GPU error in ${label}: ${(eVal || eOom || eInt)!.message}`);
+    for (let i = scopes.length - 1; i >= 0; i--) {
+      const e = await device.popErrorScope();
+      if (e) throw new Error(`GPU error in ${label}: ${e.message}`);
     }
   };
 
@@ -210,14 +244,18 @@ export async function runWithVariant(
   });
   await popScopes("setup");
 
-  // Build jobs
-  const jobSize = variant === "ignore_photons_per_job" ? s.photons : s.photonsPerJob;
+  // Build jobs (guard against infinite loop when testing skipRefusal='photonsPerJob_0')
+  const safeJobSize = Math.max(1, variant === "ignore_photons_per_job" ? s.photons : s.photonsPerJob);
+  const safePhotons = Math.max(1, Math.floor(s.photons));
   const jobs: Array<{ first: number; count: number }> = [];
-  for (let pos = 0; pos < s.photons; pos += jobSize) {
-    jobs.push({ first: pos, count: Math.min(jobSize, s.photons - pos) });
+  for (let pos = 0; pos < safePhotons; pos += safeJobSize) {
+    jobs.push({ first: pos, count: Math.min(safeJobSize, safePhotons - pos) });
   }
   if (s.reverseJobs && variant !== "ignore_reverse_jobs") {
     jobs.reverse();
+  }
+  if (skipRefusal === "device_destroyed") {
+    return { result, record };
   }
 
   for (const job of jobs) {
@@ -235,7 +273,7 @@ export async function runWithVariant(
     f32[8] = s.face[0];
     f32[9] = s.face[1];
     f32[10] = s.face[2];
-    u32[11] = s.photons >>> 0;
+    u32[11] = safePhotons >>> 0;
     f32[12] = s.direction[0];
     f32[13] = s.direction[1];
     f32[14] = s.direction[2];
@@ -246,7 +284,8 @@ export async function runWithVariant(
     const enc = device.createCommandEncoder();
     const pass = enc.beginComputePass();
     pass.setPipeline(pipeline);
-    pass.dispatchWorkgroups(Math.ceil(job.count / wg), 1, 1);
+    const wgs = skipRefusal === "workgroups_65536" ? 1 : Math.ceil(job.count / wg);
+    pass.dispatchWorkgroups(wgs, 1, 1);
     pass.end();
     device.queue.submit([enc.finish()]);
     await popScopes("submit");

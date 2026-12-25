@@ -629,6 +629,7 @@ def simulate(
     pic_x_offset = int(mut.get("picture_x_offset", 0))
     pic_x_clamp = bool(mut.get("picture_x_clamp", False))
     prof_x_offset = int(mut.get("profile_x_offset", 0))
+    prof_y_offset = int(mut.get("profile_y_offset", 0))
     prof_slice_offset = int(mut.get("profile_slice_offset", 0))
     swap_prof_xy = bool(mut.get("swap_profile_xy", False))
     mirror_x = bool(mut.get("mirror_x", False))
@@ -727,7 +728,7 @@ def simulate(
                     v = (b_use >= 0) & (b_use < BINS)
                     np.add.at(counters, C_PROFILE + BINS * (2 * p_idx) + b_use[v], d_s[mx][v])
                 if np.any(my):
-                    b_use = by_s[my]
+                    b_use = by_s[my] + prof_y_offset
                     v = (b_use >= 0) & (b_use < BINS)
                     np.add.at(counters, C_PROFILE + BINS * (2 * p_idx + 1) + b_use[v], d_s[my][v])
 
@@ -749,6 +750,9 @@ def simulate(
             if photon_num_f32:
                 # Wrong version: photon number round-tripped through float32 (loses bits above 2^24)
                 ph = ph.astype(np.float32).astype(np.uint32)
+            if mut.get("photon_num_24bit"):
+                # Wrong version: photon number truncated to 24 bits
+                ph = ph & np.uint32(0xFFFFFF)
 
             if mut.get("start_use_id_only"):
                 ph = np.arange(cnt, dtype=np.uint32)
@@ -1132,6 +1136,14 @@ def simulate(
         seed_out = (s.seed + int(mut["header_seed_bias"])) & 0xFFFFFFFF
     else:
         seed_out = s.seed
+    if mut.get("header_run_number_bias"):
+        run_num_out = (s.run_number + int(mut["header_run_number_bias"])) & 0xFFFFFFFF
+    else:
+        run_num_out = s.run_number
+    if mut.get("header_photons_bias"):
+        photons_out = s.photons + int(mut["header_photons_bias"])
+    else:
+        photons_out = s.photons
 
     out = RunOutput(
         counters=counters,
@@ -1144,8 +1156,8 @@ def simulate(
         left=left_cnt,
         errors=errors,
         seed=seed_out,
-        run_number=s.run_number,
-        photons=s.photons,
+        run_number=run_num_out,
+        photons=photons_out,
         record=record,
         filler_ok=not bool(mut.get("filler_left", False)),
     )
