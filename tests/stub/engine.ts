@@ -175,7 +175,7 @@ export async function runWithVariant(
   if (skipRefusal !== "beam1_on_side_face" && s.beamSize > 0 && entry.axis !== 2) {
     throw new Error("beamSize > 0 is only allowed on z faces");
   }
-  if (s.beamSize > 0) {
+  if (s.beamSize > 0 && skipRefusal !== "beam1_on_side_face") {
     const half = s.beamSize / 2;
     if (variant === "square_only_x" || skipRefusal === "beam10_face_0_14_0") {
       if (Math.abs(s.face[0]) + half > 15) {
