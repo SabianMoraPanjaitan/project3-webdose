@@ -63,3 +63,8 @@ Every real mistake AI makes in this project goes here. The code ones become our 
 | 25 Dec 2026 | agy | Its code for finding a lost graphics device answers "not lost" for a lost one | Claude, by running it in Node | yes: a safety check that never fires |
 | 25 Dec 2026 | Claude | Told Sabian the laptop would stay awake. On battery it slept twice, and an agent lost over an hour | The gaps in the agent's log | no |
 | 25 Dec 2026 | Claude | Said the documents were complete, while the status pages were hours old. Same mistake as on 24 Dec | Sabian asked again | no |
+| 25 Dec 2026 | Claude | Test 16 asked that every photon ends at its first hit. About 65 of a million never hit anything, so a right engine would have failed | Review by another model (codex), recalculated by Claude | no, a mistake in a test |
+| 25 Dec 2026 | Claude | Every test before B1 used a beam of 10 cm or a point. An engine that always uses 10 cm would have passed them all, and B1 too | Review by another model (codex) | yes: a fixed number instead of the setting |
+| 25 Dec 2026 | Claude | Allowed a beam square that sticks out of the water, where the path through vacuum would count as water | Review by another model (codex) | yes: a missing refusal |
+| 25 Dec 2026 | Claude | The mass of one cell of the dose picture (30 g) was missing, only the slice (900 g) was there | Review by another model (agy) | yes: a picture 30 times too low |
+| 25 Dec 2026 | codex | Its fix for the fixed 10 cm (test with 8 cm) misses an engine that never goes above 10 cm | Claude, by trying four widths | no, a mistake in a test |

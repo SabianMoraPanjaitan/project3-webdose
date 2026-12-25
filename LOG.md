@@ -450,3 +450,17 @@ The other corrected rows of the key points went in too. Those only make our clai
 2. **Sabian says OK to `METHODOLOGY.md`.** Everything else for it is done. The newest extra checks (from the bug hunt) haven't been read by another AI.
 3. After his OK: change the status line of `METHODOLOGY.md` (edit `research/methodology_source.txt`, then run `make_methodology.py`), then step 0 of section 10. No engine code before that.
 4. Sabian learns with `LEARN.md` (on his laptop), starting with topic 1.
+- **15:29:** Sabian is back, everything is pushed. He sent the methodology to two reviewers once more, with one question: is there anything that blocks building?
+- **codex (first time) and agy (third time) are back** (`research/audit/methodology_codex.csv`): 3 + 1 points, all right, all fixed. Claude recalculated them with its own small engine (`research/audit/codex_methodology_check.py`, 11 seconds):
+  - Test 16 b) and c) asked for something impossible. About 65 of 1 million photons fly through without a hit (74 and 60 with the two fixed seeds, the same as codex).
+  - A beam square could stick out of the water. In codex's example 40% of the photons start outside. It's refused now. It can't happen in B1 or the hidden case.
+  - All tests before B1 used a beam of 10 cm or a point, so an engine that always uses 10 cm would have passed. codex suggested a run with 8 cm, but that misses an engine that never goes above 10. Test 8 now uses 10, 4 and 20 cm, which catches all three kinds. A right engine still differs in 0 of 1,000 photons, the planted mistake in at least 353 (limit 20).
+  - The mass of a picture cell (30 g) was missing.
+- None of the four touches the locked B1 test or the Geant4 runs. No other AI has read these four fixes yet. No more review rounds planned.
+
+## START HERE (25 Dec 2026, 15:45)
+
+1. Sabian pushes.
+2. **Sabian says OK to `METHODOLOGY.md`.** Everything else for it is done.
+3. After his OK: change the status line of `METHODOLOGY.md` (edit `research/methodology_source.txt`, then run `make_methodology.py`), then step 0 of section 10. No engine code before that.
+4. Sabian learns with `LEARN.md` (on his laptop), starting with topic 1.

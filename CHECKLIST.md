@@ -3,7 +3,7 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (25 Dec 2026, 14:45): the methodology is finished and waits for Sabian's OK
+## Where we are (25 Dec 2026, 15:45): the methodology is finished and waits for Sabian's OK
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
@@ -44,6 +44,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Final text of `METHODOLOGY.md` reviewed by agy and by a new Claude Opus agent (25 Dec), 34 points checked
 - [x] Four new agents check the fixes, the build order, the whole text and the real Geant4 scripts (25 Dec), 40 points handled
 - [x] Results of the bug hunter worked in: 82 planted mistakes, 16 got past the tests, extra checks added (25 Dec)
+- [x] Last round, only blockers: codex (3) and agy (1), all right, all fixed and recalculated (25 Dec)
 - [x] Second look by agy (25 Dec), 8 points fixed
 - [x] Sabian says yes to the five rules Claude added (25 Dec)
 - [ ] Sabian says OK to `METHODOLOGY.md`
