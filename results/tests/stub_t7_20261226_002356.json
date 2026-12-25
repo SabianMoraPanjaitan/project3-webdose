@@ -1,0 +1,19 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "b8bff80",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "7",
+  "name": "Start square",
+  "seed": 2000700,
+  "shader_sha256": "465b9df3341b80a2c7399533d633d1a45a75361c99de636bf005637847a39f07",
+  "limit": "outside=0; chi2<180.8",
+  "measured": "outside=0, chi2=114.86",
+  "status": "PASS",
+  "expected": "PASS"
+}

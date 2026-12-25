@@ -1,0 +1,22 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "7467f7e",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "1",
+  "name": "Philox",
+  "seed": 3955798952,
+  "shader_sha256": "b57766a8281359ced1eb899bb8a42bc8e721179ec445ef99a50f0e4a72b87bb9",
+  "limit": "0 mismatches (3 official + 4096 random)",
+  "measured": "official_bad=0, random_bad=0",
+  "status": "PASS",
+  "expected": "PASS",
+  "inputs": {
+    "t1_secret_seed": 3955798952
+  }
+}

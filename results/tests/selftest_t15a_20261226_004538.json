@@ -1,0 +1,60 @@
+{
+  "command": "selftest",
+  "test": "15a",
+  "seed": 2001500,
+  "commit": "72381ae",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "15a",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "all 9 words exact",
+      "measured": "got=[5, 5, 5, 5, 5, 5, 5, 5, 5]",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "15a",
+      "name": "one counter never goes up",
+      "added": false,
+      "limit": "all 9 words exact",
+      "measured": "got=[5, 5, 5, 5, 0, 5, 5, 5, 5]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15a",
+      "name": "check lets NaN through",
+      "added": false,
+      "limit": "all 9 words exact",
+      "measured": "got=[4, 4, 4, 4, 4, 4, 4, 4, 4]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15a",
+      "name": "boundary strict inequality",
+      "added": true,
+      "limit": "all 9 words exact",
+      "measured": "got=[7, 7, 7, 7, 7, 7, 7, 7, 7]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15a",
+      "name": "check ignores infinity",
+      "added": true,
+      "limit": "all 9 words exact",
+      "measured": "got=[3, 3, 3, 3, 3, 3, 3, 3, 3]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

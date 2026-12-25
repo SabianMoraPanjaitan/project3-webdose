@@ -1267,3 +1267,173 @@ Not checked: `run_b1.sh` with the real Geant4 program. Known and left as it is: 
 | 15 | 9.1 / 7.4 | `selftest_t15_static_20261225_211413.json` (`right 9 checks in engine.wgsl` PASS) | `selftest_t15_static_20261225_211413.json` (line/block/nested-block commented checks all FAIL) |
 | 16 | 9.1 [Sabian] | `selftest_tconstants_20261225_211413.json` (RIGHT PASS with `make_table.py`, `0xffff`, `0x1p-23f`, `page.ts:640` listed) | `selftest_tconstants_20261225_211413.json` (`make_table.py`, `510.9989`, `0xffff`, `0x1p-23f` all FAIL) |
 | 17 | 10 / 11 / 13 [Sabian] | Throwaway `build/test_step1_v5.py`: 19/19 checks PASS (deleted afterwards) | Throwaway `build/test_step1_v5.py`: every refusal row above passed; real-Chrome `small`/`quick`/`big`/`full`/`page` verified |
+
+## 2026-12-26 00:46 · Step 1, try 4 · tester, Gemini Helium, high
+- Prompt: step-01_v6
+- Result: PASS
+- Numbers:
+  - `selftest` (commit `72381ae`): **204 version checks, 0 wrong versions passed (limit 0), 0 wrong answers of `b1_statistics.py` (limit 0, 8 cases)** → `results/tests/selftest_summary_20261226_004538.json`
+  - `stub` (commit `72381ae`, `nvidia`/`ampere`, driver `610.91`, Chrome `159.0.8154.113`, `engine.js` SHA-256 `4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1`): **all 10 small tests PASS (Test 1 secret seed `2077834040`, Test 3 `log_unit_ulp_out=3.33` <= 4 ULP, Test 11a from Python binary blobs `dot=0.000001, comp=0.000000, chi2=53.62`), and Chrome stub wrong versions FAIL for Test 3 (9), Test 6 (3), Test 7 (3), Test 10 (4), Test 11a (5), Test 17 (4; right 2 PASS), and Test 22 (27; right 27 PASS)** → `results/tests/stub_*_20261226_003257.json` (never counts as an engine pass)
+  - `tsc -p .`: **0 errors** (exit `0`)
+  - Throwaway matrix (`build/test_step1_v6.py`, own `git init` and tags in `build/`, nothing copied from `results/`, deleted afterwards, commit `b8bff80`): **21/21 passed, 0 failed** (exit `0`). Separate live Chrome RTX 3050 uncaptured-error check (`build/test_uncaptured_chrome.py`, commit `b8bff80`, deleted afterwards): **`REAL_CHROME_UNCAPTURED_CHECK: PASS`** (`saved=['run_0.json', 'run_1.json']`, `failed_json=False`, `rules=['uncaptured_error']`).
+  - Note on `stub` runs retained in `results/tests/`: `001519` (commit `7467f7e`), `002356` (commit `b8bff80`), and `003257` (commit `72381ae`, final). All earlier result files are kept untouched.
+- Files changed: `tests/b1_statistics.py`, `tests/checks.py`, `tests/harness.ts`, `tests/run.py`, `tests/wrong_versions.py` (`5 files changed, 1039 insertions(+), 512 deletions(-)` from `3a2ee57` to `72381ae`), `results/tests/*_20261226_001519.json`, `results/tests/*_20261226_002356.json`, `results/tests/*_20261226_003257.json`, `results/tests/*_20261226_004538.json`, `LOG.md`, `AI_MISTAKES.md`. Nothing changed in `engine/`, `METHODOLOGY.md`, `B1_TEST.md`, `geant4-reference/`, `LOCK.csv`, `tests/device_test.ts`, `tests/shaders/`, or `results/b1/`. No tags set in the real repo, no push.
+- Job time measurement (item 10): `wrapDevice` in `tests/harness.ts` sets `trackJobTiming` to record `submitStartMs = performance.now()` on the compute job's `queue.submit()` and `submitDonePromise = origOnDone().then(() => performance.now())` when `queue.onSubmittedWorkDone()` resolves. `job_time_s` measures only GPU job execution, excluding file fetch, SHA-256 verification, shader compilation, and pipeline creation. Verified in throwaway `big` with a 700 ms setup delay: `job_time_s=0.0329s` (`PASS`).
+- Commands:
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py stub` (commit `72381ae`) → all 10 small tests PASS, all stub mutants FAIL (tests 3, 6, 7, 10, 11a, 17, 22), exit `0`
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py selftest` (commit `72381ae`) → `selftest: 204 version checks, slipped=0, b1_stats_wrong=0 -> PASS`, exit `0`
+  - `~/.local/bin/micromamba run -n webdose tsc -p .` (commit `72381ae`) → 0 errors, exit `0`
+  - Throwaway `build/test_step1_v6.py` (commit `b8bff80`, deleted afterwards) → `SUMMARY: 21/21 passed, 0 failed`, exit `0`
+  - Throwaway `build/test_uncaptured_chrome.py` (commit `b8bff80`, deleted afterwards) → `REAL_CHROME_UNCAPTURED_CHECK: PASS`, exit `0`
+- Failed on the way:
+  1. Initial `_NUM_LITERAL_RE` in `tests/checks.py` let `[0-9a-zA-Z_]*` swallow the `p` exponent marker in `0x1p-23f`, emitting `UNPARSEABLE:0x1p` and `23f` (3/12 slipped in `build/quick_chk.py`). Fixed by placing the hex-float branch `0[xX][0-9a-fA-F_]+(?:\.[0-9a-fA-F_]*)?[pP][+-]?[0-9a-zA-Z_]*` first; re-run gave `12/12, slipped=0`.
+  2. First `build/test_step1_v6.py` run failed cases `3a`/`3b`/`4` with `g4_check_runs_py_failed` because the synthetic Geant4 JSONs omitted required fields (`n_electron_steps`, `n_other`, `border_energy_keV`, `compton_model`, `photoelectric_model`, `water_g_cm3`) and used identical `absorbed_keV`/`n_compton`. Fixed the synthetic generator to match `geant4-reference/check_runs.py`.
+  3. Inspecting raw `build/test_step1_v6.py` output caught a real bug in `tests/run.py` `_run_single_engine_again`: `again_new` for `14_8*`/`meta_8*` and `14_18`/`meta_18` did not read `inputs["secret8"]` or `inputs["startEnergy"]`/`face`/`direction` back when `"settings"` was absent, so the GPU ran with a different random seed/energy than saved in JSON. Fixed in commit `b8bff80`, tightened throwaway assertions to check exact match against logged JSON, and re-ran (`21/21 passed, 0 failed`).
+  4. First `build/test_uncaptured_chrome.py` run failed `run_0` with `rule_92:energy_conservation_mismatch` because the throwaway stand-in WGSL used 32-bit `n * e_c` (`1000 * 2143284736` overflowed `u32`). Updated the stand-in WGSL to accumulate with `add64`; re-run passed (`REAL_CHROME_UNCAPTURED_CHECK: PASS`).
+  5. First `selftest` run on commit `b8bff80` crashed with `UnboundLocalError: cannot access local variable '_check_t8_clone'` in `tests/wrong_versions.py` because the new `start shifted 0.001 cm (record only)` call was placed 2 lines above `def _check_t8_clone`. Moved the definition above it (commit `72381ae`) and re-ran `stub`, `selftest`, and `tsc -p .` (all exit `0`).
+  6. Note: `tests/run.py` `edit_file` batch failed once on overlapping targets (fixed by widening context before reapplying), and PowerShell quote escaping broke inline Python checks (worked around with helper scripts in `build/`).
+- Not checked (still never run against a real engine):
+  - Real-engine execution of `small`, `quick`, `big`, `full`, `again`, `serve`, `page`, `b1`, and `hidden` (because `engine/` is not built yet).
+  - `serve` interactive Chrome session.
+  - Real GPU `device.lost` crash mid-run during `b1`/`hidden` (tested via throwaway mock callback; real Chrome `uncapturederror` mid-run was tested live on RTX 3050).
+  - Real >0.5 s `job_time_s` stop and real >6,420 s hidden timeout.
+  - Driver shader cache cannot be cleared by Chrome's fresh `--user-data-dir` profile (section 4).
+  - `again` with a corrupted/incomplete saved result file.
+  - Pre-existing harmless `tests/reference.py:869: RuntimeWarning: divide by zero encountered in divide` (inside `np.where` for `path_along_z` mutant).
+  - Note: `step-01_v6` did not require re-testing `lock 1` / `lock 2` beyond the throwaway matrix; in `build/test_step1_v6.py`, `small`, `quick`, `big`, `full`, `copy`, and `page` were re-run (`quick`/`big`/`full` exited `1` on the empty stand-in shader, `copy` exited `0` with 41 lines, `page` exited `0`).
+- Questions: none
+- Time: 43 min · Usage: before unknown, after unknown, cost unknown
+- Next: Sabian pushes, then Orchestrator (checks step 1 try 4 and moves to step 2 checker).
+
+### Step 1 try 4 — Test 9 coupling calculations (why `chi2 < 82.0` and `no_hit share` cannot fail alone)
+
+With `N = 14,000,000` photons, `mu = 0.0961871`, `no_hit_share = 0.055821`, and measured right-reference `chi2_ref = 31.92` (`selftest_t9_20261226_004538.json`):
+
+1. **`chi2 < 82.0` cannot fail alone while `max_bin_diff <= 100`:**
+   - Expected counts across the 30 slices + 1 no-hit bin (`exp_k = N * (exp(-mu*k) - exp(-mu*(k+1)))`, `exp_no_hit = N * exp(-30*mu) = 781,487.85`): smallest bin is slice 29 with `exp_min = 78,902.95`.
+   - `sum_i (100^2 / exp_i) = 1.317656`.
+   - By the triangle inequality on the Pearson residual vector, if every bin differs from 64-bit Python by at most `100`, then `chi2_max <= (sqrt(31.92) + sqrt(1.317656))^2 = (5.6498 + 1.1479)^2 = 46.21 << 82.0`.
+2. **`no_hit share within 0.55%` cannot fail alone while `max_bin_diff <= 100`:**
+   - `0.55%` of `14,000,000 * 0.055821 = 781,494.00` expected no-hit photons is `4,298.2` photons (`>> 100`, the `max_bin_diff` limit).
+
+### Step 1 try 4 — Table 1: every limit of §9.2 and §9.3 (`selftest` `20261226_004538`, `stub` `20261226_003257`, commit `72381ae`)
+
+| Section | Limit | Isolated wrong version / calculation | Measured (all limits of that test) |
+|---|---|---|---|
+| 9.2 | All nine error words are 0 | error word nonzero | `error words nonzero: [1, 0, 0, 0, 0, 0, 0, 0, 0]` (FAIL) |
+| 9.2 | Finished = photons | finished mismatch | `finished 99999 != 100000` (FAIL) |
+| 9.2 | Sum of photon numbers = n(n-1)/2 (15 c: from 399,980,000) | photon sum mismatch | `photon_sum 4999950001 != 4999950000` (FAIL) |
+| 9.2 | Photoelectric + cutoff + left = photons | endings mismatch | `endings 11365+0+88636 != 100000` (FAIL) |
+| 9.2 | First hits + no hit = photons | first_hits+no_hit mismatch | `first_hits+no_hit 94407+5649 != 100000` (FAIL) |
+| 9.2 | Slices + energy that left = photons x counts(start energy) | lowest 8 bits of deposit cut off | `energy 135227939911936+79100490996400 != 214328473600000` (FAIL) |
+| 9.2 | Dose picture column adds up to its slice | dose picture one slice too deep | `picture slice mismatch at slices [0, 1, 2, 3, 4]` (FAIL) |
+| 9.2 | Seed equals requested seed | header seed mismatch | `seed 2001401 != 2001400` (FAIL) |
+| 9.2 | Run number equals requested run number | header run_number mismatch | `run_number 2 != 1` (FAIL) |
+| 9.2 | Photons equals requested photons | header photons mismatch | `photons 100001 != 100000` (FAIL) |
+| 9.2 | No 0xDEADBEEF filler left in reading buffer | 0xDEADBEEF filler left (selftest) & readBufferWithFiller ignores 0xDEADBEEF (stub) | `0xDEADBEEF filler left in reading buffer` (FAIL); stub: `[{'name': 'filler_deadbeef_detected', 'refused': False}]` (FAIL) |
+| 9.3 · 1 | Three official Philox answers exact | 1 official word bit flipped | `official_bad=1, random_bad=0` (FAIL) |
+| 9.3 · 1 | 4,096 random Philox inputs exact | 1 random word bit flipped | `official_bad=0, random_bad=1` (FAIL) |
+| 9.3 · 2 | unit(0) = 2^-24 exact | u(0) wrong only | `u(0)=0, u(max)=0.99999994` (FAIL) |
+| 9.3 · 2 | unit(0xffffffff) = 1 - 2^-24 exact | u(max) wrong only | `u(0)=5.96046448e-08, u(max)=1` (FAIL) |
+| 9.3 · 3 | log on [0.5, 2] abs <= 2^-21 | log [0.5,2] abs error 0.00001 (stub) | `log_unit_abs_mid=1.02e-05, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33` (FAIL) |
+| 9.3 · 3 | log unit outside [0.5, 2] <= 4 ULP (Sabian 25 Dec) | log unit outside [0.5,2] error (stub) | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=168, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33` (FAIL) |
+| 9.3 · 3 | log energies [10, 512] <= 4 ULP (Sabian 25 Dec) | log energies [10,512] error (stub) | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=169, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33` (FAIL) |
+| 9.3 · 3 | exp [-11, 2] <= 3 + 2\|x\| ULP | exp error (stub) | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=5.59e+03, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33` (FAIL) |
+| 9.3 · 3 | sin 2^23 angles abs <= 2^-11 | sine wrong by 0.001 (stub) | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=0.001, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33` (FAIL) |
+| 9.3 · 3 | cos 2^23 angles abs <= 2^-11 | cosine wrong by 0.001 (stub) | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=0.001, div_ulp=1.96, invsqrt_ulp=1.33` (FAIL) |
+| 9.3 · 3 | division <= 2.5 ULP | division error (stub) | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.68e+03, invsqrt_ulp=1.33` (FAIL) |
+| 9.3 · 3 | inverseSqrt <= 2 ULP | inverseSqrt error (stub) | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.68e+03` (FAIL) |
+| 9.3 · 4 | 512 table numbers exact | one table entry corrupted | `tab_bad=1, half=0.00050%, e10=0.00000%, e512=0.00010%` (FAIL) |
+| 9.3 · 4 | mu halfway between rows <= 0.002% of 64-bit | mu halfway off 0.005% | `tab_bad=0, half=0.00514%, e10=0.00000%, e512=0.00010%` (FAIL) |
+| 9.3 · 4 | mu at 10 keV <= 0.01% of 64-bit | mu at 10 keV off 0.05% | `tab_bad=0, half=0.00015%, e10=0.05000%, e512=0.00010%` (FAIL) |
+| 9.3 · 4 | mu at 512 keV <= 0.01% of 64-bit | row not kept to 254 (log +2 ULP, oob=0) | `tab_bad=0, half=0.00041%, e10=0.00015%, e512=100.00000%` (FAIL) |
+| 9.3 · 5 | 0xffffffff + 1 exact | 0xffffffff+1 wrong | `0xffffffff+1=0` (FAIL) |
+| 9.3 · 5 | 0 + 0 exact | 0+0 wrong | `0+0=1` (FAIL) |
+| 9.3 · 5 | three times 2,143,284,736 exact | 3x2143284736 wrong | `3x=6429854207` (FAIL) |
+| 9.3 · 5 | 2^20 x 64 to one counter exact | one-counter sum off by 1 | `one=71780052303410032!=71780052303410033` (FAIL) |
+| 9.3 · 5 | 2^20 x 64 to counter thread mod 30 exact | mod-30 counter off by 1 | `mod30 mismatch` (FAIL) |
+| 9.3 · 5 | 4,096 jobs each add 1 exact | 4096 jobs off by 1 | `jobs=4095` (FAIL) |
+| 9.3 · 6 | Buffer length = 4,194,304 | size mismatch (4194303) (selftest & stub) | selftest: `size=4194303, bad=-1` (FAIL); stub: `size=4194303, bad=0` (FAIL) |
+| 9.3 · 6 | Every photon counter 0..4,194,303 == 1 | photon number off by 1 (selftest & stub) | selftest: `size=4194304, bad=1` (FAIL); stub: `size=4194304, bad=1` (FAIL) |
+| 9.3 · 7 | None outside +-5 cm | beam 10.01 cm wide (bounds only) (selftest & stub) | selftest: `outside=1992, chi2=120.25` (FAIL); stub: `outside=1992, chi2=120.25` (FAIL) |
+| 9.3 · 7 | 10 x 10 squares chi-square < 180.8 | x and y from same word (selftest & stub) | selftest: `outside=0, chi2=9000189.72` (FAIL); stub: `outside=0, chi2=9000189.72` (FAIL) |
+| 9.3 · 8 | Start within 0.00001 cm | start shifted 0.001 cm (record only) | `8a:FAIL(life_diff=0, start=1.00e-03, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| start=0.00100005>0.00001) \| 8b:FAIL(life_diff=0, start=1.00e-03, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| start=0.00100005>0.00001) \| 8c:FAIL(life_diff=0, start=1.00e-03, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| start=0.0010004>0.00001)` (FAIL, isolated) |
+| 9.3 · 8 | Path within 0.01% + 0.00001 cm | record path shifted 0.01 cm | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=974.754, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| path_ratio=974.7543>1) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=992.308, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| path_ratio=992.3076>1) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=974.754, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| path_ratio=974.7544>1)` (FAIL, isolated) |
+| 9.3 · 8 | Place after first flight within 0.01% + 0.00001 cm | record place shifted 0.01 cm | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=974.754, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| place_ratio=974.7535>1) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=992.307, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| place_ratio=992.3067>1) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=974.777, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| place_ratio=974.7767>1)` (FAIL, isolated) |
+| 9.3 · 8 | Slice equal (outside border tolerance) | record slice off by 1 | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=939, type_bad=0 \| slice_bad=939) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=1000, type_bad=0 \| slice_bad=1000) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=890, type_bad=0 \| slice_bad=890)` (FAIL, isolated) |
+| 9.3 · 8 | Type equal (outside border/choice tolerance) | record type flipped | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=939 \| type_bad=939) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=1000 \| type_bad=1000) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=890 \| type_bad=890)` (FAIL, isolated) |
+| 9.3 · 8 | Cosine within 0.00001 | record cosine biased 0.001 | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=1.00e-03, dir=1.86e-07, slice_bad=0, type_bad=0 \| cos=0.00100005>0.00001) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=1.00e-03, dir=1.86e-07, slice_bad=0, type_bad=0 \| cos=0.00100005>0.00001) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=1.00e-03, dir=1.86e-07, slice_bad=0, type_bad=0 \| cos=0.001>0.00001)` (FAIL, isolated) |
+| 9.3 · 8 | New direction within 0.001 | record dir biased 0.01 | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.00e-02, slice_bad=0, type_bad=0 \| dir=0.0100002>0.001) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.00e-02, slice_bad=0, type_bad=0 \| dir=0.0100001>0.001) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.00e-02, slice_bad=0, type_bad=0 \| dir=0.0100001>0.001)` (FAIL, isolated) |
+| 9.3 · 8 | Whole life words 14/15 differ <= 20 / 1000 | same word for type and turn angle from step 2 on | `8a:FAIL(life_diff=429, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| life_diff=429>20) \| 8b:FAIL(life_diff=159, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| life_diff=159>20) \| 8c:FAIL(life_diff=387, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| life_diff=387>20)` (FAIL, isolated) |
+| 9.3 · 8 | sum(word 14) == compton + photoelectric exact | Compton hit not counted at cutoff | `8a:PASS(life_diff=0, ...) \| 8b:PASS(life_diff=0, ...) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| sum(w14)=2742 != compton+pe=2510)` (FAIL, isolated) |
+| 9.3 · 8 | count(word 15 == 30) == left exact | left counter off by 1 | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| count(w15==30)=892 != left=893) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| count(w15==30)=121 != left=122) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| count(w15==30)=758 != left=759)` (FAIL, isolated) |
+| 9.3 · 9 | First hits (30) + no hit vs exp(-0.0961871 z): chi2 < 82.0 | Can't fail alone (see calculation above: `chi2_max = 46.21 << 82.0` while `max_bin_diff <= 100`). Caught by `vacuum as water, lost` | `chi2=21871.38, share=0.064888 (16.243%), max_bin_diff=126620` (FAIL) |
+| 9.3 · 9 | No-hit share within 0.55% of 0.055821 | Can't fail alone (see calculation above: `0.55%` = `4,298.2` photons `>> 100`). Caught by `no-hit share off 0.6%` | `chi2=63.98, share=0.056179 (0.641%), max_bin_diff=4691` (FAIL) |
+| 9.3 · 9 | Each of 31 counts within 100 photons of 64-bit Python | first hits swap 200 between slice 0/1 | `chi2=32.58, share=0.055844 (0.041%), max_bin_diff=200` (FAIL, isolated) |
+| 9.3 · 10 | 50 equiprobable cosine bins chi2 < 111.1 | u1 and u2 from same word (selftest & stub) | selftest: `chi2=30947542.09, e_rel=0.000016%, bad_ok=0` (FAIL); stub: `chi2=30947542.09, e_rel=0.000018%, bad_ok=0` (FAIL, isolated) |
+| 9.3 · 10 | New energy fits angle within 0.0005% | new energy off 0.001% (selftest & stub) | selftest: `chi2=59.34, e_rel=0.001023%, bad_ok=0` (FAIL); stub: `chi2=59.34, e_rel=0.001025%, bad_ok=0` (FAIL, isolated) |
+| 9.3 · 10 | ok true for all 16M | 1 of 16M returns ok=False/false (selftest & stub) | selftest: `chi2=59.34, e_rel=0.000016%, bad_ok=1` (FAIL); stub: `chi2=59.34, e_rel=0.000018%, bad_ok=1` (FAIL, isolated) |
+| 9.3 · 11a | old · new = cosine within 0.0005 | old dot new off 0.0008 (dot only) (selftest & stub) | selftest: `dot=0.000801, comp=0.000800, chi2=53.62` (FAIL); stub: `dot=0.000801, comp=0.000800, chi2=53.62` (FAIL, isolated) |
+| 9.3 · 11a | Each component within 0.001 of 64-bit Python | phi shifted 0.01 rad (comp only) (selftest & stub) | selftest: `dot=0.000001, comp=0.010000, chi2=53.16` (FAIL); stub: `dot=0.000001, comp=0.010000, chi2=53.16` (FAIL, isolated) |
+| 9.3 · 11a | phi 36 bins chi2 < 89.9 | phi + 0.0009*cos(18*phi)/s (chi2 only) (selftest & stub) | selftest: `dot=0.000001, comp=0.000900, chi2=326.53` (FAIL); stub: `dot=0.000001, comp=0.000900, chi2=326.53` (FAIL, isolated) |
+| 9.3 · 11b | 200k tilted 30 deg: dot <= 0.0005 | turns as if always along z | `max_err=0.517341 (949 photons)` (FAIL) |
+| 9.3 · 12 | Compton 4.3004 per photon within 0.12% | compton off 0.2% | `compton=4.30812 (0.179%), pe=0.11341 (0.014%), left=188.418 (0.019%)` (FAIL, isolated) |
+| 9.3 · 12 | Photoelectric 0.11343 per photon within 0.4% | photoelectric off 0.5% | `compton=4.29952 (0.021%), pe=0.11398 (0.486%), left=188.418 (0.019%)` (FAIL, isolated) |
+| 9.3 · 12 | Energy that leaves 188.382 keV within 0.11% | escaped energy off 0.2% | `compton=4.29952 (0.021%), pe=0.11341 (0.014%), left=188.795 (0.219%)` (FAIL, isolated) |
+| 9.3 · 13 | Cutoff share 0.306993 within 0.8% | cutoff 5% too high | `share=0.324230 (5.615%)` (FAIL) |
+| 9.3 · 14 | 9.2 invariants hold in every engine run except 15b | see 9.2 rows above | `OK` (PASS) |
+| 9.3 · 15a | All 9 error words exact on good/bad/boundary/NaN/Inf | one counter never goes up; check lets NaN through; boundary strict inequality; check ignores infinity | `got=[5, 5, 5, 5, 0, 5, 5, 5, 5]` (FAIL); `got=[4, 4, 4, 4, 4, 4, 4, 4, 4]` (FAIL); `got=[7, 7, 7, 7, 7, 7, 7, 7, 7]` (FAIL); `got=[3, 3, 3, 3, 3, 3, 3, 3, 3]` (FAIL) |
+| 9.1 / 7.4 | Each of 9 check() calls in engine.wgsl exactly once (no comments) | missing 0..8, duplicate, line/block/nested-block commented | `8/9 exact; bad: check(...) (count=0)` / `(count=2)` (FAIL) |
+| 9.3 · 15b | E=5: w2260=1000, finished=0, dose=0 | 3 isolated mutants | `w2260=999 fin=0 dose=0` (FAIL); `w2260=1000 fin=1 dose=0` (FAIL); `w2260=1000 fin=0 dose=1` (FAIL) |
+| 9.3 · 15b | Table=5: w2261=1000, finished=0, dose=0 | 3 isolated mutants | `w2261=999 fin=0 dose=0` (FAIL); `w2261=1000 fin=1 dose=0` (FAIL); `w2261=1000 fin=0 dose=1` (FAIL) |
+| 9.3 · 15b | dir=(0,0,1.2): w2266 in [700,950], finished+w2266=1000 | 3 isolated mutants | `w2266=699 fin=301` (FAIL); `w2266=951 fin=49` (FAIL); `w2266=800 fin=199` (FAIL) |
+| 9.3 · 15c | High photon numbers L1/sum <= 0.5% | photon number through 32-bit float; photon number cut to 24 bits | `11.8735%` (FAIL); `3.1084%` (FAIL) |
+| 9.3 · 16a | Starts have x in [-3, 7] | start x out of range (7.1) | `start out of range x=[-3.00,7.10] y=[-6.00,4.00]` (FAIL, isolated) |
+| 9.3 · 16a | Starts have y in [-6, 4] | start y out of range (-6.1) | `start out of range x=[-3.00,7.00] y=[-6.10,4.00]` (FAIL, isolated) |
+| 9.3 · 16a | At least one start x > 5 | missing tails (max_x <= 5) | `start missing tails max_x=4.90 min_y=-6.00` (FAIL, isolated) |
+| 9.3 · 16a | At least one start y < -5 | missing tails (min_y >= -5) | `start missing tails max_x=7.00 min_y=-4.90` (FAIL, isolated) |
+| 9.3 · 16a | First hits have x in [-3, 7] | first hit x out of range | `first hit out of range x=[2.00,12.00] y=[-6.00,4.00]` (FAIL, isolated) |
+| 9.3 · 16a | First hits have y in [-6, 4] | first hit y out of range | `first hit out of range x=[-3.00,7.00] y=[-1.00,9.00]` (FAIL, isolated) |
+| 9.3 · 16a | Weighted mean x in [1, 2.6] in 3 side slices | x profile one bin off | `z=5 mean_x=2.938; z=15 mean_x=2.686; z=25 mean_x=2.846` (FAIL) |
+| 9.3 · 16a | Weighted mean y in [-1.6, -0.3] in 3 side slices | y profile one bin off | `z=5 mean_y=0.008; z=15 mean_y=-0.013; z=25 mean_y=0.094` (FAIL, isolated) |
+| 9.3 · 16b | pe + cutoff == sum(first_hits) | pe+cutoff != sum(first_hits) | `pe+cutoff != sum(first_hits)` (FAIL, isolated) |
+| 9.3 · 16b | left == no_hit | left != no_hit | `left=75 != no_hit=74` (FAIL, isolated) |
+| 9.3 · 16b | Every slice == first_hits x 125,829,120 | slice != first_hits * 125829120 | `slice != first_hits * 125829120` (FAIL, isolated) |
+| 9.3 · 16b | Side profile sums equal slices 5, 15, 25 | profile sum missing 1 count (sum only) | `profile sum mismatch at slice 5` (FAIL, isolated — no `wrong bin`) |
+| 9.3 · 16b | Everything in x bin 16 | x profile wrong bin | `profile wrong bin at slice 5 (px_other=1, py_other=0); slice 15 (px_other=1, py_other=0); slice 25 (px_other=1, py_other=0)` (FAIL, isolated) |
+| 9.3 · 16b | Everything in y bin 13 | y profile wrong bin | `profile wrong bin at slice 5 (px_other=0, py_other=1); slice 15 (px_other=0, py_other=1); slice 25 (px_other=0, py_other=1)` (FAIL, isolated) |
+| 9.3 · 16b | Picture all in x bin 16 | picture wrong x bin (bin 15 instead of 16) | `picture not all in x bin 16 (other_bins=1)` (FAIL, isolated) |
+| 9.3 · 16c | All 6 side profiles exactly 0 | profiles with 3 cm instead of 2 | `side profiles not all 0` (FAIL) |
+| 9.3 · 16c | Picture all in x bin 17 | picture in x bin 16 instead of 17 | `picture not all in x bin 17` (FAIL, isolated) |
+| 9.3 · 16d | 30 slices L1/sum <= 0.1% | slice energy scaled 0.2% | `slices=0.2000%, profiles=0.0000%, picture=0.0000%` (FAIL, isolated) |
+| 9.3 · 16d | 180 profile counters L1/sum <= 0.5% | profile energy scaled 0.6% | `slices=0.0000%, profiles=0.6000%, picture=0.0000%` (FAIL, isolated) |
+| 9.3 · 16d | 900 picture counters L1/sum <= 0.5% | picture energy scaled 0.6% | `slices=0.0000%, profiles=0.0000%, picture=0.6000%` (FAIL, isolated) |
+| 9.3 · 17 | All result words identical (except run_number) | dose added in float32 per job; job number used in RNG | `rev: 34 result words differ (first=0)` (FAIL); `J/2: 2156 result words differ (first=0)` (FAIL) |
+| 9.3 · 17 | Record identical | record differs | `J/2: record differs` (FAIL, isolated) |
+| 9.3 · 17 | Job count/order/photons/workgroups verified | stub mutants + selftest meta checks | stub: `jobs=1`, `jobs=5` (3x FAIL); meta: `job count 4 != 5`, `first_photon mismatch`, `job_photons mismatch`, `workgroups mismatch` (FAIL) |
+| 9.1 | verify_engine_run_meta: missing/lost/filler/external/shader/settings | 20 isolated mutants | all 20/20 FAIL (`selftest_tmeta_20261226_004538.json`) |
+| 9.1 | constants.csv exact match, `.5`, `5.`, `1_000_000`, `4294967296n`, hex/hex-float, unparseable FAIL, `f32`/`vec3`/`i32`/`u32` ignored | 3 RIGHT + 9 isolated FAIL | all 12/12 OK (`selftest_tconstants_20261226_004538.json`) |
+| 9.3 · 18 | Unreachable slices have 0 hits | unreachable slice has 1 hit | `unreachable_hits=1` (FAIL, isolated) |
+| 9.3 · 18 | Chi-square p >= 1e-6 along beam | distance taken along z instead of beam | `unreachable=0, chi2=853911.75 (df=20)` (FAIL, isolated) |
+| 9.3 · 20 | Compton <= 0.17% vs +z | +x compton off 0.3% | `worst c=0.333%, p=0.058%, l=0.028%` (FAIL, isolated) |
+| 9.3 · 20 | Photoelectric <= 0.6% vs +z | -z photoelectric off 1% | `worst c=0.032%, p=1.058%, l=0.028%` (FAIL, isolated) |
+| 9.3 · 20 | Escaped energy <= 0.17% vs +z | +y escaped energy off 0.3% | `worst c=0.032%, p=0.058%, l=0.295%` (FAIL, isolated) |
+| 9.3 · 22 | All 26 refusals/scopes + readBufferWithFiller 0xDEADBEEF | 27 stub mutants | all 27/27 FAIL (`stub_t22_20261226_003257.json`) |
+
+### Step 1 try 4 — Table 2: items 1 to 13 (working & refusing runs)
+
+| Item | Section | Seen working | Seen refusing |
+|---|---|---|---|
+| 1 | 9.3 · 8 / 9.4 | `selftest_t8_20261226_004538.json` (RIGHT reference PASS) | `selftest_t8_20261226_004538.json` (`start shifted 0.001 cm (record only)`: only `start=1.00e-03>0.00001` fails) |
+| 2 | 9.3 · 11a / 9.4 | `selftest_t11a_20261226_004538.json` & `stub_t11a_20261226_003257.json` (PASS) | `selftest_t11a_20261226_004538.json` & `stub_t11a_mutants_20261226_003257.json` (`old dot new off 0.0008 (dot only)`: `dot=0.000801, comp=0.000800, chi2=53.62`) |
+| 3 | 9.3 · 11a / 9.4 | `selftest_t11a_20261226_004538.json` & `stub_t11a_20261226_003257.json` (PASS) | `selftest_t11a_20261226_004538.json` & `stub_t11a_mutants_20261226_003257.json` (`phi + 0.0009*cos(18*phi)/s (chi2 only)`: `dot=0.000001, comp=0.000900, chi2=326.53`) |
+| 4 | 9.3 · 16b / 9.4 | `selftest_t16b_20261226_004538.json` (RIGHT reference PASS) | `selftest_t16b_20261226_004538.json` (`profile sum missing 1 count (sum only)`, `x profile wrong bin`, `y profile wrong bin`, `picture wrong x bin` each isolated) |
+| 5 | 9.2 / 9.3 / 9.4 | Table 1 + Test 9 coupling calculation above (`selftest_summary_20261226_004538.json`, 204 checks, 0 slipped) | Table 1 above (every limit fails alone or has explicit calculation) |
+| 6 | 9.3 · 4 / 10 | Throwaway `build/test_step1_v6.py`: `small` with right `engine/table.bin` (`rc=0, t4=PASS`); `stub` uses `water.csv` (`stub_t4_20261226_003257.json`) | Throwaway `build/test_step1_v6.py`: `small` with 1 changed number in `table.bin` (`rc=1, t4=FAIL`) and missing `table.bin` (`rc=1`) |
+| 7 | 5 / 9.3 · 6, 7, 10, 11a | `stub_t{6,7,10,11a}_20261226_003257.json` (PASS, single source of truth in `checks.py`) | `stub_t{6,7,10,11a}_mutants_20261226_003257.json` (all 15/15 Chrome stub mutants FAIL: t6=3, t7=3, t10=4, t11a=5) |
+| 8 | 9.3 · 11a / 9.1 | `stub_t11a_20261226_003257.json` (binary blobs served from Python with `planned_seed(11)`, `makeRng` removed: `dot=0.000001, comp=0.000000, chi2=53.62`) | `stub_t11a_mutants_20261226_003257.json` (5/5 FAIL on the same Python binary inputs) |
+| 9 | 9.1 | `selftest_tconstants_20261226_004538.json` (RIGHT: `f32`/`vec3`/`i32`/`u32` ignored, `1.` allowed, `page.ts:640` listed) | `selftest_tconstants_20261226_004538.json` (`.5`, `5.`, `1_000_000`, `4294967296n`, `0xffffu`, `0x1p-23f`, `UNPARSEABLE:0xZZ` all FAIL) |
+| 10 | 7.5 | Throwaway `build/test_step1_v6.py`: `big` with 700 ms setup delay recorded `job_time_s=0.0329s` (`PASS`) | not checked (no real >0.5 s GPU job time triggered) |
+| 11 | 11.1 [Sabian] | Throwaway `build/test_step1_v6.py`: made-up `b1` (`rc=0, B1: PASS / Noise rule: PASS`), `hidden` (`rc=0, 31 lines`), resume after `shader_hash_mismatch` & `device_lost` preserves SHA-256 of earlier runs | Throwaway `build/test_step1_v6.py`: wrong GPU (`NOT FINISHED | Error: wrong_gpu | Missing runs: 0..9`, `fj=False`), `shader_hash_mismatch` (`fj=False`), `uncaptured_error` (`fj=False`), `device_lost` (`fj=False`), run 3 breaks 9.2 (`fj=True`, 2nd run starts 0 jobs) |
+| 12 | 7.5 | Throwaway `build/test_uncaptured_chrome.py` (real Chrome RTX 3050): runs 0 and 1 saved normally before fault | Throwaway `build/test_uncaptured_chrome.py` (`saved=['run_0.json', 'run_1.json']`, run 2 not saved, `rules=['uncaptured_error']`, `failed_json=False`) |
+| 13 | 10 | Throwaway `build/test_step1_v6.py`: `again` on `14_8b`, `14_18`, `8a`, `18` ran exact same inputs then new random inputs matching logged JSON (`14_8b`: `c0=(4200001, 30.0), c1=(342699349, 30.0)`; `14_18`: `c0=(2001800, 123.4), c1=(2001800, 255.57)`) | not checked (bad/corrupted `again` file refusal not separately tested in try 4) |

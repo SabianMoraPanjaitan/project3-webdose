@@ -1,0 +1,30 @@
+{
+  "command": "selftest",
+  "test": "11b",
+  "seed": 2001100,
+  "commit": "72381ae",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "11b",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "dot<=0.0005",
+      "measured": "max_err=0.000000 (949 photons)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "11b",
+      "name": "turns as if always along z",
+      "added": true,
+      "limit": "dot<=0.0005",
+      "measured": "max_err=0.517341 (949 photons)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

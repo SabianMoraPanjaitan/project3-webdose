@@ -1,0 +1,66 @@
+{
+  "command": "selftest",
+  "commit": "72381ae",
+  "overall": "PASS",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "total_checks": 204,
+  "b1_stats_cases": [
+    {
+      "case": "equal_runs",
+      "expected": "PASS",
+      "got": "PASS",
+      "ok": true,
+      "note": "total_diff=0.0012%"
+    },
+    {
+      "case": "last_slice_1.2pct_off",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "last_low=1.160%"
+    },
+    {
+      "case": "29_slices",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['run[0]:slice_keV: expected length 30, got 29']"
+    },
+    {
+      "case": "9_runs",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['expected 10 runs each, got 9 and 10']"
+    },
+    {
+      "case": "nan_value",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['run[0]:slice_keV: contains NaN or Inf']"
+    },
+    {
+      "case": "empty_file",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "load_json_strict must reject empty file"
+    },
+    {
+      "case": "same_run_ten_times",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[1]: duplicate slice_counts', 'engine[2]: duplicate slice_counts']"
+    },
+    {
+      "case": "div_by_max_distinguished",
+      "expected": "PASS",
+      "got": "PASS",
+      "ok": true,
+      "note": "right=False wrong_by_max=True wrong_last_diff=0.197%"
+    }
+  ]
+}
