@@ -520,6 +520,8 @@ The other corrected rows of the key points went in too. Those only make our clai
   - Step 0 waits until all five pass (Sabian).
 - Two gaps in our loop that the agents found: step 0 makes no result file, so somebody else than the builder has to run its check (Claude in the planning chat does). And the prompt maker commits nothing, so there is nothing to push after a check.
 
+- **16:41: all five agents pass the warm-up.** The rule for the checker is enough: it reads and writes in the repo now. It couldn't say which effort level it runs on, so Sabian looks at that in the tool itself. Step 0 can start.
+
 ## START HERE (25 Dec 2026, 16:25)
 
 1. Sabian pushes.
