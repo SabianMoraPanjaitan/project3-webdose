@@ -7,6 +7,7 @@ All runs use 32-bit mode and the exact seeds and photon counts from §9.3.
 from __future__ import annotations
 
 import math
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
@@ -42,11 +43,18 @@ from checks import (
     planned_seed,
 )
 from reference import (
+    C_LEFT,
+    C_PHOTON_SUM,
+    C_PICTURE,
+    C_PROFILE,
+    C_SLICE,
     ELECTRON_MASS_KEV,
     OFFICIAL_PHILOX_VECTORS,
     PHILOX_K0,
     PHILOX_K1,
     PI,
+    SLICES,
+    RunOutput,
     RunSettings,
     draws_vec,
     in_range_vec,
@@ -60,6 +68,81 @@ from reference import (
     turn_vec,
     unit_vec,
 )
+
+
+def _sim_worker(args: tuple) -> tuple[str, RunOutput]:
+    key, settings, mode, chunk_size, mut = args
+    table = load_table()
+    return key, simulate(settings, table, mode=mode, chunk_size=chunk_size, mut=mut)
+
+
+def _clone_mut(out: RunOutput, mut: dict) -> RunOutput:
+    """Apply post-run counter mutations to a copy of an already-simulated RunOutput."""
+    counters = out.counters.copy()
+    first_hits = out.first_hits.copy()
+    errors = out.errors.copy()
+    no_hit = out.no_hit
+    finished = out.finished
+    compton = out.compton
+    photoelectric = out.photoelectric
+    left_cnt = out.left
+    seed_out = out.seed
+    filler_ok = out.filler_ok
+
+    if mut.get("left_counter_bias"):
+        left_cnt += int(mut["left_counter_bias"])
+    if mut.get("finished_bias"):
+        finished += int(mut["finished_bias"])
+    if mut.get("photon_sum_bias"):
+        counters[C_PHOTON_SUM] = np.uint64(int(counters[C_PHOTON_SUM]) + int(mut["photon_sum_bias"]))
+    if mut.get("error_word_bias") is not None:
+        w_i, delta = mut["error_word_bias"]
+        errors[int(w_i)] = np.uint32(int(errors[int(w_i)]) + int(delta))
+    if mut.get("no_hit_scale"):
+        no_hit += int(round(no_hit * (float(mut["no_hit_scale"]) - 1.0)))
+    if mut.get("first_hits_swap01"):
+        d = int(mut["first_hits_swap01"])
+        first_hits[0] = np.uint32(int(first_hits[0]) - d)
+        first_hits[1] = np.uint32(int(first_hits[1]) + d)
+    if mut.get("compton_scale"):
+        compton = int(round(compton * float(mut["compton_scale"])))
+    if mut.get("escaped_energy_scale"):
+        counters[C_LEFT] = np.uint64(round(int(counters[C_LEFT]) * float(mut["escaped_energy_scale"])))
+    if mut.get("unreachable_slice_hit") is not None:
+        u_sl = int(mut["unreachable_slice_hit"])
+        first_hits[u_sl] = np.uint32(int(first_hits[u_sl]) + 1)
+    if mut.get("slice_energy_scale"):
+        sc = float(mut["slice_energy_scale"])
+        counters[C_SLICE : C_SLICE + SLICES] = np.rint(counters[C_SLICE : C_SLICE + SLICES].astype(np.float64) * sc).astype(np.uint64)
+    if mut.get("profile_energy_scale"):
+        sc = float(mut["profile_energy_scale"])
+        counters[C_PROFILE : C_PICTURE] = np.rint(counters[C_PROFILE : C_PICTURE].astype(np.float64) * sc).astype(np.uint64)
+    if mut.get("picture_energy_scale"):
+        sc = float(mut["picture_energy_scale"])
+        counters[C_PICTURE : C_LEFT] = np.rint(counters[C_PICTURE : C_LEFT].astype(np.float64) * sc).astype(np.uint64)
+    if mut.get("pe_counter_scale"):
+        photoelectric = int(round(photoelectric * float(mut["pe_counter_scale"])))
+    if mut.get("header_seed_bias"):
+        seed_out = (seed_out + int(mut["header_seed_bias"])) & 0xFFFFFFFF
+    if mut.get("filler_left"):
+        filler_ok = False
+
+    return RunOutput(
+        counters=counters,
+        first_hits=first_hits,
+        no_hit=no_hit,
+        finished=finished,
+        compton=compton,
+        photoelectric=photoelectric,
+        cutoff=out.cutoff,
+        left=left_cnt,
+        errors=errors,
+        seed=seed_out,
+        run_number=out.run_number,
+        photons=out.photons,
+        record=out.record.copy(),
+        filler_ok=filler_ok,
+    )
 
 
 @dataclass
@@ -483,15 +566,52 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome]]:
     add("8", "record dir biased 0.01", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_dir_bias": 0.01}))
     add("8", "left counter off by 1", True, False, _check_t8_triple(table, secret8, t8_refs, {"left_counter_bias": 1}))
 
-    # --- Test 9: Photons without a hit (14M) ---
+    # --- Heavy 14M simulations run in parallel across CPU cores (exact seeds & photon counts) ---
     s9 = RunSettings(seed=planned_seed(9), photons=14_000_000, start_energy=ELECTRON_MASS_KEV)
-    ref9 = simulate(s9, table, mode="f64", chunk_size=1_000_000)
-    out9_ok = simulate(s9, table, mode="f32", chunk_size=1_000_000)
+    s12 = RunSettings(seed=planned_seed(12), photons=14_000_000)
+    s13 = RunSettings(seed=planned_seed(13), photons=14_000_000, cutoff=100.0)
+    s18 = RunSettings(seed=planned_seed(18), photons=14_000_000, start_energy=100.0, beam_size=0.0, face=(0.0, 0.0, 0.0), direction=(0.6, 0.0, 0.8))
+    t20_cfg = [
+        ("+z", (0.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+        ("-z", (0.0, 0.0, 30.0), (0.0, 0.0, -1.0)),
+        ("+x", (-15.0, 0.0, 15.0), (1.0, 0.0, 0.0)),
+        ("-x", (15.0, 0.0, 15.0), (-1.0, 0.0, 0.0)),
+        ("+y", (0.0, -15.0, 15.0), (0.0, 1.0, 0.0)),
+        ("-y", (0.0, 15.0, 15.0), (0.0, -1.0, 0.0)),
+    ]
+    heavy_jobs: list[tuple] = [
+        ("ref9", s9, "f64", 1_000_000, None),
+        ("out9_ok", s9, "f32", 1_000_000, None),
+        ("out9_vac", s9, "f32", 1_000_000, {"vacuum_as_water": True, "vacuum_lost": True}),
+        ("out9_ins", s9, "f32", 1_000_000, {"box_border_inset": 0.001}),
+        ("out12_ok", s12, "f32", 1_000_000, None),
+        ("out12_pe", s12, "f32", 1_000_000, {"pe_scale": 1.5}),
+        ("out12_sp", s12, "f32", 1_000_000, {"same_path_type": True}),
+        ("out13_ok", s13, "f32", 1_000_000, None),
+        ("out13_10", s13, "f32", 1_000_000, {"cutoff_fixed_10": True}),
+        ("out13_105", s13, "f32", 1_000_000, {"cutoff_scale": 1.05}),
+        ("out18_ok", s18, "f32", 1_000_000, None),
+        ("out18_z", s18, "f32", 1_000_000, {"path_along_z": True}),
+    ]
+    for i, (_, fc, dr) in enumerate(t20_cfg):
+        cfg_i = RunSettings(seed=planned_seed(20, i), photons=14_000_000, beam_size=0.0, face=fc, direction=dr)
+        heavy_jobs.append((f"t20_ok_{i}", cfg_i, "f32", 1_000_000, None))
+        heavy_jobs.append((f"t20_x14_{i}", cfg_i, "f32", 1_000_000, {"box_x_max": 14.0}))
+
+    print(f"  running {len(heavy_jobs)} full 14M-photon simulations across 8 workers...", flush=True)
+    heavy_res: dict[str, RunOutput] = {}
+    with ProcessPoolExecutor(max_workers=8) as pool:
+        for key, out in pool.map(_sim_worker, heavy_jobs):
+            heavy_res[key] = out
+
+    # --- Test 9: Photons without a hit (14M) ---
+    ref9 = heavy_res["ref9"]
+    out9_ok = heavy_res["out9_ok"]
     add("9", "RIGHT reference", False, True, check_test9_no_hit(out9_ok, ref9))
-    add("9", "vacuum as water, lost", False, False, check_test9_no_hit(simulate(s9, table, mode="f32", chunk_size=1_000_000, mut={"vacuum_as_water": True, "vacuum_lost": True}), ref9))
-    add("9", "box borders 0.001 cm too far in", False, False, check_test9_no_hit(simulate(s9, table, mode="f32", chunk_size=1_000_000, mut={"box_border_inset": 0.001}), ref9))
-    add("9", "no-hit share off 0.6%", True, False, check_test9_no_hit(simulate(s9, table, mode="f32", chunk_size=1_000_000, mut={"no_hit_scale": 1.006}), ref9))
-    add("9", "first hits swap 200 between slice 0/1", True, False, check_test9_no_hit(simulate(s9, table, mode="f32", chunk_size=1_000_000, mut={"first_hits_swap01": 200}), ref9))
+    add("9", "vacuum as water, lost", False, False, check_test9_no_hit(heavy_res["out9_vac"], ref9))
+    add("9", "box borders 0.001 cm too far in", False, False, check_test9_no_hit(heavy_res["out9_ins"], ref9))
+    add("9", "no-hit share off 0.6%", True, False, check_test9_no_hit(_clone_mut(out9_ok, {"no_hit_scale": 1.006}), ref9))
+    add("9", "first hits swap 200 between slice 0/1", True, False, check_test9_no_hit(_clone_mut(out9_ok, {"first_hits_swap01": 200}), ref9))
 
     # --- Test 10: Scatter angle (4 x 4M) ---
     add("10", "RIGHT reference", False, True, _eval_t10())
@@ -514,32 +634,31 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome]]:
     add("11b", "turns as if always along z", True, False, check_test11b_engine(simulate(s11b, table, "f32", mut={"turn_always_z": True}), s11b.rounded_f32().direction))
 
     # --- Test 12: Hit counts (14M) ---
-    s12 = RunSettings(seed=planned_seed(12), photons=14_000_000)
-    out12_ok = simulate(s12, table, mode="f32", chunk_size=1_000_000)
+    out12_ok = heavy_res["out12_ok"]
     add("12", "RIGHT reference", False, True, check_test12_hits(out12_ok))
-    add("12", "photoelectric x 1.5", False, False, check_test12_hits(simulate(s12, table, mode="f32", chunk_size=1_000_000, mut={"pe_scale": 1.5})))
-    add("12", "same word for path and type", False, False, check_test12_hits(simulate(s12, table, mode="f32", chunk_size=1_000_000, mut={"same_path_type": True})))
-    add("12", "compton off 0.2%", True, False, check_test12_hits(simulate(s12, table, mode="f32", chunk_size=1_000_000, mut={"compton_scale": 1.002})))
-    add("12", "escaped energy off 0.2%", True, False, check_test12_hits(simulate(s12, table, mode="f32", chunk_size=1_000_000, mut={"escaped_energy_scale": 1.002})))
+    add("12", "photoelectric x 1.5", False, False, check_test12_hits(heavy_res["out12_pe"]))
+    add("12", "same word for path and type", False, False, check_test12_hits(heavy_res["out12_sp"]))
+    add("12", "compton off 0.2%", True, False, check_test12_hits(_clone_mut(out12_ok, {"compton_scale": 1.002})))
+    add("12", "escaped energy off 0.2%", True, False, check_test12_hits(_clone_mut(out12_ok, {"escaped_energy_scale": 1.002})))
 
     # --- Test 13: Cutoff (14M, cutoff 100 keV) ---
-    s13 = RunSettings(seed=planned_seed(13), photons=14_000_000, cutoff=100.0)
-    add("13", "RIGHT reference", False, True, check_test13_cutoff(simulate(s13, table, mode="f32", chunk_size=1_000_000)))
-    add("13", "cutoff fixed at 10 keV", False, False, check_test13_cutoff(simulate(s13, table, mode="f32", chunk_size=1_000_000, mut={"cutoff_fixed_10": True})))
-    add("13", "cutoff 5% too high", False, False, check_test13_cutoff(simulate(s13, table, mode="f32", chunk_size=1_000_000, mut={"cutoff_scale": 1.05})))
+    add("13", "RIGHT reference", False, True, check_test13_cutoff(heavy_res["out13_ok"]))
+    add("13", "cutoff fixed at 10 keV", False, False, check_test13_cutoff(heavy_res["out13_10"]))
+    add("13", "cutoff 5% too high", False, False, check_test13_cutoff(heavy_res["out13_105"]))
 
     # --- Test 14 / 9.2 invariants ---
     s14 = RunSettings(seed=planned_seed(14), photons=100_000)
-    add("14", "RIGHT reference", False, True, check_run_invariants(simulate(s14, table, "f32"), s14))
+    out14_ok = simulate(s14, table, "f32")
+    add("14", "RIGHT reference", False, True, check_run_invariants(out14_ok, s14))
     add("14", "lowest 8 bits of deposit cut off", False, False, check_run_invariants(simulate(s14, table, "f32", mut={"drop_low_bits": 8}), s14))
     add("14", "dose picture one slice too deep", False, False, check_run_invariants(simulate(s14, table, "f32", mut={"picture_slice_offset": 1}), s14))
-    add("14", "error word nonzero", True, False, check_run_invariants(simulate(s14, table, "f32", mut={"error_word_bias": (0, 1)}), s14))
-    add("14", "finished mismatch", True, False, check_run_invariants(simulate(s14, table, "f32", mut={"finished_bias": -1}), s14))
-    add("14", "photon sum mismatch", True, False, check_run_invariants(simulate(s14, table, "f32", mut={"photon_sum_bias": 1}), s14))
-    add("14", "endings mismatch", True, False, check_run_invariants(simulate(s14, table, "f32", mut={"left_counter_bias": 1}), s14))
-    add("14", "first_hits+no_hit mismatch", True, False, check_run_invariants(simulate(s14, table, "f32", mut={"no_hit_scale": 1.01}), s14))
-    add("14", "header seed mismatch", True, False, check_run_invariants(simulate(s14, table, "f32", mut={"header_seed_bias": 1}), s14))
-    add("14", "0xDEADBEEF filler left", True, False, check_run_invariants(simulate(s14, table, "f32", mut={"filler_left": True}), s14))
+    add("14", "error word nonzero", True, False, check_run_invariants(_clone_mut(out14_ok, {"error_word_bias": (0, 1)}), s14))
+    add("14", "finished mismatch", True, False, check_run_invariants(_clone_mut(out14_ok, {"finished_bias": -1}), s14))
+    add("14", "photon sum mismatch", True, False, check_run_invariants(_clone_mut(out14_ok, {"photon_sum_bias": 1}), s14))
+    add("14", "endings mismatch", True, False, check_run_invariants(_clone_mut(out14_ok, {"left_counter_bias": 1}), s14))
+    add("14", "first_hits+no_hit mismatch", True, False, check_run_invariants(_clone_mut(out14_ok, {"no_hit_scale": 1.01}), s14))
+    add("14", "header seed mismatch", True, False, check_run_invariants(_clone_mut(out14_ok, {"header_seed_bias": 1}), s14))
+    add("14", "0xDEADBEEF filler left", True, False, check_run_invariants(_clone_mut(out14_ok, {"filler_left": True}), s14))
 
     # --- Test 15a: Error counters small ---
     add("15a", "RIGHT reference", False, True, _eval_t15a())
@@ -594,9 +713,9 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome]]:
     add("16", "cutoff energy missing in profiles", False, False, _t16_any_pass({"profile_no_cutoff": True}))
     add("16", "slice of first hit used for all later hits", False, False, _t16_any_pass({"use_first_hit_slice": True}))
     add("16", "x and y bin of first hit used for all later hits", False, False, _t16_any_pass({"use_first_hit_xy": True}))
-    add("16d", "slice energy scaled 0.2%", True, False, check_test16d_vs_f64(simulate(s16a, table, "f32", mut={"slice_energy_scale": 1.002}), ref16a))
-    add("16d", "profile energy scaled 0.6%", True, False, check_test16d_vs_f64(simulate(s16a, table, "f32", mut={"profile_energy_scale": 1.006}), ref16a))
-    add("16d", "picture energy scaled 0.6%", True, False, check_test16d_vs_f64(simulate(s16a, table, "f32", mut={"picture_energy_scale": 1.006}), ref16a))
+    add("16d", "slice energy scaled 0.2%", True, False, check_test16d_vs_f64(_clone_mut(out16a_ok, {"slice_energy_scale": 1.002}), ref16a))
+    add("16d", "profile energy scaled 0.6%", True, False, check_test16d_vs_f64(_clone_mut(out16a_ok, {"profile_energy_scale": 1.006}), ref16a))
+    add("16d", "picture energy scaled 0.6%", True, False, check_test16d_vs_f64(_clone_mut(out16a_ok, {"picture_energy_scale": 1.006}), ref16a))
 
     # --- Test 17: Same bits (short: 1M) ---
     s17_a = RunSettings(seed=planned_seed(17), photons=1_000_000, photons_per_job=200_000)
@@ -611,36 +730,25 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome]]:
     add("17s", "job number used in random numbers", False, False, check_test17_same_bits(b17_j, [("J/2", simulate(s17_b, table, "f32", mut={"job_in_rng": True}))]))
 
     # --- Test 18: Random beam (100 keV, direction (0.6, 0, 0.8), 14M) ---
-    s18 = RunSettings(seed=planned_seed(18), photons=14_000_000, start_energy=100.0, beam_size=0.0, face=(0.0, 0.0, 0.0), direction=(0.6, 0.0, 0.8))
-    add("18", "RIGHT reference", False, True, check_test18_random_beam(simulate(s18, table, "f32", chunk_size=1_000_000), s18, table))
-    add("18", "distance taken along z instead of beam", False, False, check_test18_random_beam(simulate(s18, table, "f32", chunk_size=1_000_000, mut={"path_along_z": True}), s18, table))
-    # Unreachable slice test: side face x=-15, z=15.5, slight +z tilt leaves slice 0 unreachable
+    add("18", "RIGHT reference", False, True, check_test18_random_beam(heavy_res["out18_ok"], s18, table))
+    add("18", "distance taken along z instead of beam", False, False, check_test18_random_beam(heavy_res["out18_z"], s18, table))
     s18u = RunSettings(seed=planned_seed(18), photons=1_000_000, start_energy=100.0, beam_size=0.0, face=(-15.0, 0.0, 15.5), direction=(0.99, 0.0, 0.14106736))
     add("18", "unreachable slice has 1 hit", True, False, check_test18_random_beam(simulate(s18u, table, "f32", mut={"unreachable_slice_hit": 0}), s18u, table))
 
     # --- Test 20: Six axes (6 x 14M) ---
-    t20_cfg = [
-        ("+z", (0.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
-        ("-z", (0.0, 0.0, 30.0), (0.0, 0.0, -1.0)),
-        ("+x", (-15.0, 0.0, 15.0), (1.0, 0.0, 0.0)),
-        ("-x", (15.0, 0.0, 15.0), (-1.0, 0.0, 0.0)),
-        ("+y", (0.0, -15.0, 15.0), (0.0, 1.0, 0.0)),
-        ("-y", (0.0, 15.0, 15.0), (0.0, -1.0, 0.0)),
-    ]
-    t20_ok = [simulate(RunSettings(seed=planned_seed(20, i), photons=14_000_000, beam_size=0.0, face=fc, direction=dr), table, "f32", chunk_size=1_000_000) for i, (_, fc, dr) in enumerate(t20_cfg)]
     t20_names = [nm for nm, _, _ in t20_cfg]
+    t20_ok = [heavy_res[f"t20_ok_{i}"] for i in range(6)]
+    t20_x14 = [heavy_res[f"t20_x14_{i}"] for i in range(6)]
     add("20", "RIGHT reference", False, True, check_test20_six_axes(t20_ok, t20_names))
-    t20_x14 = [simulate(RunSettings(seed=planned_seed(20, i), photons=14_000_000, beam_size=0.0, face=fc, direction=dr), table, "f32", chunk_size=1_000_000, mut={"box_x_max": 14.0}) for i, (_, fc, dr) in enumerate(t20_cfg)]
     add("20", "box ends at x=14 instead of 15", False, False, check_test20_six_axes(t20_x14, t20_names))
-    # Isolated limit mutants for Test 20
     t20_pe = list(t20_ok)
-    t20_pe[1] = simulate(RunSettings(seed=planned_seed(20, 1), photons=14_000_000, beam_size=0.0, face=t20_cfg[1][1], direction=t20_cfg[1][2]), table, "f32", chunk_size=1_000_000, mut={"pe_counter_scale": 1.01})
+    t20_pe[1] = _clone_mut(t20_ok[1], {"pe_counter_scale": 1.01})
     add("20", "-z photoelectric off 1%", True, False, check_test20_six_axes(t20_pe, t20_names))
     t20_c = list(t20_ok)
-    t20_c[2] = simulate(RunSettings(seed=planned_seed(20, 2), photons=14_000_000, beam_size=0.0, face=t20_cfg[2][1], direction=t20_cfg[2][2]), table, "f32", chunk_size=1_000_000, mut={"compton_scale": 1.003})
+    t20_c[2] = _clone_mut(t20_ok[2], {"compton_scale": 1.003})
     add("20", "+x compton off 0.3%", True, False, check_test20_six_axes(t20_c, t20_names))
     t20_l = list(t20_ok)
-    t20_l[4] = simulate(RunSettings(seed=planned_seed(20, 4), photons=14_000_000, beam_size=0.0, face=t20_cfg[4][1], direction=t20_cfg[4][2]), table, "f32", chunk_size=1_000_000, mut={"escaped_energy_scale": 1.003})
+    t20_l[4] = _clone_mut(t20_ok[4], {"escaped_energy_scale": 1.003})
     add("20", "+y escaped energy off 0.3%", True, False, check_test20_six_axes(t20_l, t20_names))
 
     slipped = sum(1 for o in outcomes if not o.ok)
