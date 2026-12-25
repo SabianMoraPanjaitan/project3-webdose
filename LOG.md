@@ -460,6 +460,15 @@ The other corrected rows of the key points went in too. Those only make our clai
 
 - **15:49: another agy read the version with the four fixes** (29604f6). It checked the fixes, the constants, the formulas, the limits and the 10 Geant4 runs: right. One contradiction left: section 9.2 skipped one check in test 15 c), test 14 skipped all of them. Now nothing is skipped there, the sum of the photon numbers just has its own value (7,999,799,990,000, calculated by Claude). agy: everything else is ready to build.
 
+- **15:51: another Claude Opus read the older version** (496aca7, before the five fixes). No blockers, ready to build. It wrote its own trial engine from sections 6 and 7. Its numbers, not repeated by Claude here:
+  - B1 setup, 6 million photons: total dose 0.002% above Geant4, every slice within noise.
+  - Share that ends at the 100 keV cutoff (test 13): 0.30684 ± 0.00038, the page says 0.306993. A third simulation that fits the number whose Geant4 run wasn't saved.
+  - Hidden case at its hardest corner (50 keV, 28 cm): total 0.024% below a new Geant4 run, every slice within noise. It needs 209.7 million photons per run, the page says 210.
+  - The same Geant4 seed three times gives the same file, except for the time.
+  - Not checked by it: the graphics card, the 82 planted mistakes, the "3 in 10,000" of the noise rule.
+  - It missed the five points that codex and agy found in that version. So "no blockers" from one reviewer isn't proof. The three files it saw changing were Claude's fixes.
+- Sabian sends codex and agy one more prompt, about the five fixes (commit 652751e). Stop rule proposed by Claude: small slips get fixed without another round, only wrong physics or a wrong engine that passes everything needs one.
+
 ## START HERE (25 Dec 2026, 15:49)
 
 1. Sabian pushes.
