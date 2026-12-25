@@ -2,7 +2,7 @@
 
 One document per question. Read these instead of old chats.
 
-**Status (25 Dec 2026, morning): almost final.** Every question has a document, all findings we use were compared with their papers, and all conclusions were checked one last time. 304 papers are read. All of the closest ones are read, except three that nobody could open. Still open: the third check of the build rules, their last additions, and Sabian's OK. Nothing gets built until this is final ([checklist](../CHECKLIST.md)).
+**Status (25 Dec 2026, morning): almost final.** Every question has a document, all findings we use were compared with their papers, and all conclusions were checked one last time. 304 papers are read. All of the closest ones are read, except three that nobody could open. Still open: seven decisions and Sabian's OK. Nothing gets built until this is final ([checklist](../CHECKLIST.md)).
 
 ## The answers so far
 
@@ -18,7 +18,7 @@ One document per question. Read these instead of old chats.
 | [R8](R8.md) The basics under our engine | Section 2 has the rules for our shader and browser code | 19 of 29 sources read, plus the standards. All 408 findings checked |
 | [Audit](AUDIT.md) Are the findings themselves right? | Done for the 904 findings we use or just added | 654 right, 250 corrected or marked. The answers are updated and checked again |
 | [Key points](KEY_POINTS.md) | The master sheet: the most important points from all papers, for the methodology | |
-| [Build rules](BUILD_RULES.md) | One answer to each of the 81 things an AI would have to guess while building and testing. Decided on 24 Dec | |
+| [Build rules](BUILD_RULES.md) | One answer to each of the 81 things an AI would have to guess while building and testing. Decided on 24 Dec, third check on 25 Dec | |
 | [B3](B3.md) Photon-only dose | Depends on electron range against voxel, beam and border. No paper we read tests our exact case. The first centimetre is the weak spot | Medium, few papers |
 | [B6](B6.md) Same numbers on every GPU | Same bits on one device, within a limit between devices. Equal bits across brands were measured for special AI programs, one of them in WebGPU (the author's own report, not reviewed), but not for dose | Good, but mostly from other fields |
 

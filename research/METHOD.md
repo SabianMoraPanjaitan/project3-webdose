@@ -78,11 +78,11 @@ Text between `AUTO` and `END` markers gets overwritten. Don't edit it by hand.
 
 ## 8. How everything was checked
 
-Written 24 Dec 2026. Nobody checked their own work: every step was done by another agent or another model than the one that wrote it.
+Written 24 Dec 2026, last update 25 Dec 2026. Nobody checked their own work: every step was done by another agent or another model than the one that wrote it.
 
 | Step | What was compared | Result | Where to see it |
 |---|---|---|---|
-| 1. Script | every quote with the text of its paper, every link, every citation | 2,132 quotes, 0 errors. Runs again after every change | [check_docs.py](check_docs.py) |
+| 1. Script | every quote with the text of its paper, every link, every citation | 2,226 quotes, 0 errors. Runs again after every change | [check_docs.py](check_docs.py) |
 | 2. Audit of the findings | every finding that an answer uses, or that was just added, with the paper itself | 904 checked: 654 right, 250 corrected or marked | [AUDIT.md](AUDIT.md), [AUDIT.csv](audit/AUDIT.csv) |
 | 3. Audit of the basics | all findings of R8 with their sources and both web standards | 408 checked: 331 right, 77 corrected or marked | [AUDIT_R8.csv](audit/AUDIT_R8.csv) |
 | 4. Second check | the changed sentences in all documents with the papers | 290 lines, 62 fixes. In R8 34 rows, 3 fixes | `audit/changes_*.csv`, `audit/check_*.csv` |
@@ -90,7 +90,12 @@ Written 24 Dec 2026. Nobody checked their own work: every step was done by anoth
 | 6. Last pass | every conclusion with its findings, and all documents with each other | 130 problems, 127 fixes, 3 were double | `audit/last_*.csv` |
 | 7. What would an AI have to guess? | one agent planned the engine and one the tests, only from our documents | 81 gaps, one answer to each | [build rules](BUILD_RULES.md), `audit/gaps_*.csv` |
 | 8. Attack on the draft | the draft rules with the locked test, the decisions, both standards and own calculations | 28 problems, all fixed. A fourth agent then built a small engine from the page alone and found 21 more: 20 fixed, 1 waits for Sabian ([list](audit/recheck_BUILD_RULES.csv)) | [check_BUILD_RULES.csv](audit/check_BUILD_RULES.csv) |
-| 9. Own calculations | the claims that matter most, repeated by Claude in small simulations. They fit our Geant4 results | see the scripts | [agy_check.py](audit/agy_check.py), [gaps_check.py](audit/gaps_check.py) |
+| 9. Third check of the rules (25 Dec) | the 20 fixes from step 8, with a new engine built from the page alone and 30 planted bugs | 16 fixes right, 26 of 30 bugs caught. 8 problems, all fixed, and the 4 missed bugs are caught now. Claude ran the most important new checks again | [recheck2_BUILD_RULES.csv](audit/recheck2_BUILD_RULES.csv), [engine and tests](audit/rules_engine/eng.py) |
+| 10. Last papers (24 and 25 Dec) | 94 new findings from 21 papers, each checked by an agent that didn't write it | 57 findings: 49 right, 8 corrected. NMdose: 2 right, 7 corrected, 3 added. 25 findings: 24 right, 1 corrected | `audit/C1.csv` to `C4.csv`, `C7.csv` |
+| 11. Last searches (24 and 25 Dec) | pages and code of 59 hits, opened again by another agent. Then Consensus and five other databases | 38 right, 21 corrected, none made up. Nothing closer than NMdose | `audit/H1.csv` to `H4.csv`, [Consensus](audit/new_consensus_log.csv), [databases](audit/new_N5_log.csv) |
+| 12. The changed texts (25 Dec) | R1, R3, R4, B6 and the overview with their sources | 24 problems, all fixed | [C5.csv](audit/C5.csv), [C6.csv](audit/C6.csv) |
+| 13. Guess list (25 Dec) | an agent played the building AI, with only our documents | 34 places where it would have to guess, for `METHODOLOGY.md` | [guess_list.csv](audit/guess_list.csv) |
+| 14. Own calculations | the claims that matter most, repeated by Claude in small simulations. They fit our Geant4 results | see the scripts | [agy_check.py](audit/agy_check.py), [gaps_check.py](audit/gaps_check.py) |
 
 **The checks were wrong sometimes too**, and those mistakes are written down in [AI_MISTAKES.md](../AI_MISTAKES.md).
 

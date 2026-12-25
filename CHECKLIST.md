@@ -14,21 +14,9 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 
 **1. Research final** (status per question: `research/README.md`)
 - [x] One document per question, with method, numbers, results, limits and what's missing
-- [ ] Every close paper looked up in full: read, left out with a reason, or written down as "couldn't get it" (295 of 464 read, 3 no access, 1 duplicate)
+- [ ] Every close paper looked up in full: read, left out with a reason, or written down as "couldn't get it" (299 of 464 read, 3 no access, 1 duplicate). Of the 165 unread ones an agent looked at every abstract on 25 Dec: 8 could still matter, but none could be opened (`research/audit/unread_picks.csv`)
   - [ ] The 24 most important ones first (21 read, 1 gone from SSRN (2-S31), 2 no access with stand-ins)
-  - [ ] The others, read by AI. In this order (23 Dec 2026, evening):
-
-| Question | Read | Open, but download failed | Locked | Can't get or duplicate |
-|---|---:|---:|---:|---:|
-| R3 | 56 of 87 | 14 | 16 | 0 |
-| R4 | 37 of 57 | 18 | 2 | 0 |
-| B6 | 52 of 73 | 14 | 7 | 0 |
-| R2 | 37 of 73 | 15 | 19 | 2 |
-| B3 | 5 of 7 | 1 | 0 | 1 |
-| R5 | 44 of 65 | 17 | 4 | 0 |
-| R6 | 37 of 54 | 14 | 3 | 0 |
-| R7 | 26 of 47 | 14 | 7 | 0 |
-| R1 | 1 of 1 | 0 | 0 | 0 |
+  - [ ] The others, read by AI. In this order (23 Dec 2026, evening): the numbers per question are in `research/README.md`, they update themselves
 
 - [ ] R8, the basics: 19 of 29 sources read on 24 Dec, plus the WGSL and WebGPU standards and Rattle. 10 sources need the uni login
 - [x] Audit: all 904 findings we use or just added compared with the papers (`research/AUDIT.md`)
@@ -42,7 +30,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Two agents list everything an AI would have to guess, 81 gaps, merged and checked (24 Dec)
 - [x] Sabian said yes to all seven points of `research/BUILD_RULES.md` (24 Dec)
 - [x] Build rules checked again: 21 problems, 20 fixed (24 Dec)
-- [ ] Sabian: do the hidden case and the bug runs in B5 count as attempts?
+- [ ] Sabian: seven decisions for the methodology, listed in the log on 25 Dec (the first one: do the hidden case and the bug runs in B5 count as attempts?)
 - [x] The 16 half-read papers read to the end, 57 new findings (24 Dec)
 - [x] Those 57 findings and 6 corrections of old ones checked by other agents and merged (25 Dec)
 - [x] Four agents searched for new papers and software, 57 hits, 19 of them close (24 Dec)
@@ -50,8 +38,9 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] OpenAlex and Semantic Scholar searched again (25 Dec), nothing new that comes close. Four Semantic Scholar searches were still refused
 - [x] The 57 hits and neon's 3 checked on the real pages (25 Dec)
 - [x] R1, R3, R4, B6 and the README updated with them (25 Dec)
-- [ ] Key points and build rules updated with them
-- [ ] Last check of the 20 newest fixes in the build rules
+- [x] Key points and build rules updated with them (25 Dec)
+- [x] Last check of the 20 newest fixes in the build rules: 8 problems, all fixed (25 Dec)
+- [ ] A new agent checks the 11 newest rules (marked KP), together with the methodology
 - [ ] When the research is done: a short list for Sabian of what to learn for this project, in order, tied to the parts of the engine (he is learning linear algebra now)
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers
 - [x] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
