@@ -809,3 +809,14 @@ Not checked: `run_b1.sh` with the real Geant4 program. Known and left as it is: 
 | 5 | Dose counter | PASS | PASS | `all exact` | `all 6 sub-checks exact` |
 | 6 | Photon numbers | PASS | PASS | `size=4194304, bad=0` | `size=4194304, bad=0` |
 | 7 | Start square | PASS | PASS | `outside=0, chi2=114.86` | `outside=0; chi2<180.8` |
+
+## 2026-12-25 18:11 · A limit changed, decided by Sabian: `log` in test 3
+
+- **What happened:** the RTX 3050 failed test 3 the first time it ran (`results/tests/stub_t3_20261225_173625.json`): `log` is up to 3.33 ULP off, the limit was 3. Everything else in test 3 is inside its limit.
+- **Not a mistake in the test:** Claude measured it again with a separate page, for all 8,388,608 values of `unit`. The same 3.325 ULP, worst at x = 0.38824457. 1,254 values are above 3, all with a logarithm between -1 and -0.5. For the energies the worst is 1.9.
+- **Cause, as far as we can see:** `log2(x)` times ln 2 gives exactly the same numbers, so the card or Chrome very likely calculates `log` that way. `log2` alone stays at 2.28.
+- **What it does to the dose:** the average path gets shorter by 0.000008%. If every value were 4 ULP off, the dose in the last slice would change by at most 0.00014%. B1 allows 1%.
+- **Decision (Sabian, 25 Dec 2026): 4 ULP instead of 3, only for `log` outside 0.5 to 2.** The 3 comes from the WebGPU standard, not from what the dose needs. A wrong `log` from section 9.4 is 168 ULP off, so the test still catches it.
+- **To be honest about it:** this limit was loosened after seeing a result. It happened before the tests were locked and before any comparison with Geant4, and B1 itself doesn't change.
+- **Step 1, counted from the result files by Claude, not from the report:** the last `selftest` has 132 checks, all as expected (25 right versions pass, 107 wrong ones fail). The last `stub` run on the card: everything passes with the new limit, and all wrong versions are caught. The file with the FAIL of test 3 is kept.
+- **For the orchestrator and the checker:** in the throwaway copy, `b1`, `hidden` and `again` were only tried up to their refusal, although the prompt says as far as they go without an engine. With ten made-up finished runs and a made-up tag, `b1` should get all the way to the comparison, because it only does missing runs. Worth trying before the lock, because this command decides B1. (Sabian's answers to the four questions for step 1: `selftest` and `stub` save result files, the wrong versions of test 3 run in Chrome, the commands are tried with made-up files in a throwaway copy, small stand-ins for the missing engine).

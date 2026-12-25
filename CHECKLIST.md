@@ -74,6 +74,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Skills for all five roles, from one source: a protocol before and after every prompt, a task brief, and one each for building, testing, checking and finding the cause of a failure. The orchestrator names them in the prompt and the AIs start them, not Sabian (25 Dec)
 - [x] One command for every agent, `read-project3`. A script puts a prompt that passed its review into the agent's folder (25 Dec)
 - [x] Step 0: tools, layout.json, empty engine.ts, attempts for run_b1.sh. Checked by Claude in the planning chat (25 Dec)
+- [x] First run on the RTX 3050. `log` is slightly less exact than the standard asks, limit raised from 3 to 4 ULP by Sabian, before the lock (25 Dec)
 - [x] `LOG.md` and `AI_MISTAKES.md` have one home, the repo. Agents write there, `publish.py` only copies them back and stops if the Windows copy has lines of its own (25 Dec)
 
 **5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)
