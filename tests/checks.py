@@ -358,17 +358,24 @@ def verify_engine_run_meta(
 
 
 def check_settings_match_plan(actual: dict[str, Any], expected: RunSettings) -> CheckResult:
-    """Section 9.1: verify run settings before inspecting any dose."""
+    """Section 9.1: verify run settings before inspecting any dose.
+
+    Integer fields (photons, seed) must match exactly; float fields are compared
+    as exact IEEE-754 float32 values (matching the GPU uniform buffer).
+    """
     mismatches = []
-    checks = [
+    for name, a, e in (
+        ("photons", actual.get("photons"), expected.photons),
+        ("seed", actual.get("seed"), expected.seed),
+    ):
+        if isinstance(a, bool) or not isinstance(a, int) or a != e:
+            mismatches.append(f"{name}:{a}!={e}")
+    for name, a, e in (
         ("startEnergy", actual.get("startEnergy"), expected.start_energy),
         ("cutoff", actual.get("cutoff"), expected.cutoff),
         ("beamSize", actual.get("beamSize"), expected.beam_size),
-        ("photons", actual.get("photons"), expected.photons),
-        ("seed", actual.get("seed"), expected.seed),
-    ]
-    for name, a, e in checks:
-        if a is None or not math.isclose(float(a), float(e), rel_tol=1e-6, abs_tol=1e-6):
+    ):
+        if a is None or isinstance(a, bool) or not math.isfinite(float(a)) or float(np.float32(a)) != float(np.float32(e)):
             mismatches.append(f"{name}:{a}!={e}")
     for key, exp_vec in (("face", expected.face), ("direction", expected.direction)):
         av = actual.get(key)
@@ -376,8 +383,9 @@ def check_settings_match_plan(actual: dict[str, Any], expected: RunSettings) -> 
             mismatches.append(f"{key}:{av}!={exp_vec}")
         else:
             for a, e in zip(av, exp_vec):
-                if not math.isclose(float(a), float(e), rel_tol=1e-6, abs_tol=1e-6):
+                if a is None or isinstance(a, bool) or not math.isfinite(float(a)) or float(np.float32(a)) != float(np.float32(e)):
                     mismatches.append(f"{key}:{av}!={exp_vec}")
+                    break
     return CheckResult(
         test="plan",
         name="settings match plan",
