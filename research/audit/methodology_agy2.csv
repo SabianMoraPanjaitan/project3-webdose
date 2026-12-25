@@ -1,0 +1,9 @@
+id,section,point,verdict,done
+1,7.6,"shaderText() has to be async, builder and tester could guess differently",right,"fixed, own words"
+2,9.3 test 3,"interface of device_test.ts missing, and that it needs no Python",right,"fixed, own words"
+3,"7.5, test 22",test 22 has to wait for device.lost,"right, but agy's code for the check is wrong: tested in Node, it says 'not lost' for a lost device",fixed with a tested version
+4,"10, 13","hidden doesn't know which tag passed B1, no restart after a crash",right,fixed
+5,9.1,number rule would stop the drawing code and the limits of 7.4 and 7.5,right,fixed
+6,"test 9, step 7","nobody said that test 9 keeps all 1,112 counters",right,fixed
+7,"tests 17, 22",ignored error scopes and ignored reverseJobs pass every test,"right, neither changes the dose. The bug hunter found the second one too (S26)","fixed: harness checks the jobs, test 22 plants errors"
+8,"11.1, 14","'30 real runs' were 10 Geant4 and 20 Python runs, 'does what Geant4 does' drops the 1%",right,fixed

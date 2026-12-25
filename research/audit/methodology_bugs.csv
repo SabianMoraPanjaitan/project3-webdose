@@ -1,0 +1,83 @@
+id,mistake,simulated yes/no,caught_by,b1,dose_change,extra_check
+S01,"step - 1 in draws for path, type and angle",yes,8; 8 (30 keV); 16; 12,passes,"total +0.0841%, worst slice +0.369% (14M)",
+S02,scatter always gets step 1,yes,8; 8 (30 keV); 16 d,fails,"total -14.5262%, worst slice -24.989% (1M)",
+S03,scatter gets step - 1 from step 2 on,yes,8; 8 (30 keV); 16 d,fails,"total -3.8205%, worst slice +8.801% (1M)",
+S04,scatter tries start at block 0,yes,8; 8 (30 keV); 16 d,fails,"total +2.0361%, worst slice -56.599% (1M)",
+S05,block number runs on over the steps instead of starting at 1 again,yes,8; 8 (30 keV); 16 d,passes,"only noise, random numbers are still right",
+S06,step & 7 in draws,yes,8; 16 d; 12,passes,"total +0.4092%, worst slice +0.703% (14M)",
+S07,step & 15 in draws,yes,12,passes,"total +0.0099%, worst slice +0.020% (14M)",draws check
+S08,step & 31 in draws,yes,NONE,passes,"total +0.0000%, worst slice +0.000% (14M)",draws check
+S09,"photon_number calculated in f32, wrong above 16,777,216",yes,NONE,passes,"none up to 16.7 million photons; above that photons repeat, noise about 2.7 x at 165 million (hidden case, first two)",high numbers
+S10,photon goes through f32 inside draws,yes,NONE,passes,"none up to 16.7 million photons; above that photons repeat, noise about 2.7 x at 165 million (hidden case, first two)",draws check or high numbers
+S11,photon packed in 24 bits in draws,yes,NONE,passes,"none up to 16.7 million photons; above that photons repeat, noise about 2.7 x at 165 million (hidden case, first two)",draws check or high numbers
+S12,photon packed in 23 bits in draws,yes,NONE,passes in about 70% (noise rule of 11.1),"total +0.0035%, worst slice +0.277% (14M), noise 1.3 x",draws check or high numbers or 9 against Python
+S13,photon packed in 22 bits in draws,yes,9,fails (noise rule of 11.1),noise 1.8 x,
+S14,photon packed in 20 bits in draws,yes,9,fails (noise rule of 11.1),noise 3.7 x,
+S15,photon packed in 18 bits in draws,yes,5,"fails (same photons again and again, or 9.2)",noise much bigger,
+S16,id instead of photon in all draws,yes,17,"fails (same photons again and again, or 9.2)",noise much bigger,
+S17,id instead of photon only in start_point,yes,17,passes,only noise,
+S18,id added to the number sum,yes,16; 17,fails (9.2),"total +0.0000%, worst slice +0.000% (1M)",
+S19,first_photon not updated,yes,16; 17,"fails (same photons again and again, or 9.2)",noise much bigger,
+S20,last smaller job gets the full job_photons,yes,8; 8 (30 keV); 17,"passes, 70 full jobs","total +0.0000%, worst slice +0.000% (1M)",
+S21,workgroups rounded down,yes,8; 8 (30 keV); 17,"passes, 70 full jobs","total +0.0000%, worst slice +0.000% (1M)",
+S22,number of jobs rounded instead of up,yes,17,"passes, 70 full jobs","total +0.0000%, worst slice +0.000% (1M)",
+S23,id <= job_photons,yes,8; 8 (30 keV); 17,"passes, 70 full jobs","total +0.0000%, worst slice +0.000% (1M)",
+S24,run number in the Philox key,yes,8; 8 (30 keV); 5; 16 d; 17,passes,"only noise, random numbers are still right",
+S25,seed goes through f32,yes,8; 8 (30 keV),passes,"total +0.0000%, worst slice +0.000% (1M)",
+S26,"run() ignores photonsPerJob and reverseJobs, so test 17 compares three equal runs",yes,NONE,passes,"total +0.0000%, worst slice +0.000% (1M)",job count
+S27,record written by id in every job,yes,17,passes,"total +0.0000%, worst slice +0.000% (1M)",
+S28,mu always from the start energy,yes,8; 8 (30 keV); 16 d,fails,"total -8.4774%, worst slice -10.934% (1M)",
+S29,scatter always with the start energy,yes,8; 16 d,fails,"total +8.5487%, worst slice +9.412% (1M)",
+S30,turn always from the beam direction,yes,8; 8 (30 keV); 16 d,fails,"total +3.1673%, worst slice +22.571% (1M)",
+S31,new direction only stored inside the record block (photon < 1000),yes,16 d,fails,"total -2.5848%, worst slice +95.979% (1M)",
+S32,10 keV rest of a cutoff photon not deposited,yes,16,passes,"total +0.0000%, worst slice +0.000% (1M)",
+S33,cutoff compared with E before the scatter,yes,13,passes,"total +0.0000%, worst slice +0.000% (1M)",
+S34,< instead of <= at the cutoff,yes,NONE,passes,"total +0.0000%, worst slice +0.000% (1M)",harmless
+S35,u32() without round(),yes,NONE,passes,"total +0.0000%, worst slice +0.000% (1M)",harmless
+S36,counts(E - e_new) instead of the difference of counts,yes,8; 11 b; 16; 17,fails (9.2),"total -0.0000%, worst slice -0.000% (1M)",
+S37,start energy counted for photons that leave,yes,8; 8 (30 keV); 11 b; 16; 17,fails (9.2),"total +0.0000%, worst slice +0.000% (1M)",
+S38,slice from the place before the flight,yes,8; 8 (30 keV); 16,fails,"total +0.0000%, worst slice +799.027% (1M)",
+S39,Compton counter skipped when the photon ends at the cutoff,yes,NONE,passes,"total +0.0000%, worst slice +0.000% (14M)",counters = record
+S40,deposit limits the slice to 28,yes,16,fails,"total +0.0000%, worst slice -100.000% (1M)",
+S41,slice 28 energy put in slice 29,yes,16,fails,"total +0.0000%, worst slice +113.202% (1M)",
+S42,picture: x bin limited to 1 to 28,yes,16 d,passes,"total +0.0000%, worst slice +0.000% (1M)",
+S43,picture: x bin limited to 28,yes,16 d,passes,"total +0.0000%, worst slice +0.000% (1M)",
+S44,side profiles: bin limited to 1 to 28,yes,16 d,passes,"total +0.0000%, worst slice +0.000% (1M)",
+S45,x and y swapped only in slice 15,yes,16,passes,"total +0.0000%, worst slice +0.000% (1M)",
+S46,2 cm window around the beam centre instead of 0,yes,16,passes,"total +0.0000%, worst slice +0.000% (1M)",
+S47,i32(x) without floor,yes,16,passes,"total +0.0000%, worst slice +0.000% (1M)",
+S48,box borders moved in by 0.001 cm (epsilon),yes,"8 by luck only (one photon of 1,000)",passes,"total -0.0135%, worst slice -0.115% (14M)",9 against Python
+S49,0.01 cm extra step after each flight,yes,8; 8 (30 keV); 16 d; 12,passes in 37%,"total -0.0434%, worst slice -0.927% (14M)",
+S50,0.001 cm extra step after each flight,yes,NONE (8 by luck),passes,"total -0.0044%, worst slice -0.092% (14M)",8 place or 9 against Python
+S51,0.0001 cm extra step after each flight,yes,NONE,passes,"total -0.0006%, worst slice -0.020% (1M)",8 place
+S52,electron mass 511.0,yes,NONE,passes,"total -0.0001%, worst slice -0.004% (1M)",harmless
+S53,gap = 0.1 not divided by the direction part,yes,NONE,passes,"total +0.0000%, worst slice +0.000% (1M)",harmless
+S54,"tilted beam: source put straight in front of the face, so the entry point shifts by 0.1 cm x tan(angle)",yes,18 only in 86 of 100 random beams,passes,"total +0.0000%, worst slice +0.000% (1M)",8 third run
+S55,direction x and y swapped in the settings,yes,11 b,passes,"total +0.0000%, worst slice +0.000% (1M)",
+S56,turn angle 0 to 2 pi,yes,8; 8 (30 keV); 16 d,passes,"total +0.0070%, worst slice +0.060% (14M)",
+S57,4th word instead of 3rd for the turn angle,yes,8; 8 (30 keV); 16 d,passes,"only noise, random numbers are still right",
+S58,1 - c*c instead of (1-c)(1+c),yes,NONE,passes,"total +0.0000%, worst slice +0.001% (1M)",harmless
+S59,pi = 3.14159,yes,NONE,passes,"total -0.0000%, worst slice -0.001% (1M)",harmless
+S60,same word for type and angle from step 3 on,yes,8; 8 (30 keV); 16 d,passes,"total -0.0014%, worst slice -0.095% (14M)",
+S61,same word for type and angle from step 6 on,yes,8; 16 d,passes,"total +0.0014%, worst slice +0.055% (14M)",
+S62,path from the Compton number only,yes,8; 8 (30 keV); 16 d,passes,"total -0.3182%, worst slice -0.517% (1M)",
+S63,log(1 - u) for the path,yes,8; 8 (30 keV); 16 d,passes,"only noise, random numbers are still right",
+S64,direction not normalized,yes,NONE,passes,"total +0.0000%, worst slice +0.001% (1M)",harmless
+S65,"photon counted as left after 20 hits, no error",yes,12,passes,"total -0.0096%, worst slice -0.020% (14M)",
+S66,"photon counted as left after 30 hits, no error",yes,NONE,passes,"total -0.0000%, worst slice -0.000% (14M)",harmless
+S67,beam size taken as half width,yes,8; 8 (30 keV); 16,fails,"total -3.0012%, worst slice -5.550% (1M)",
+S68,first hits counted at every hit,yes,8; 8 (30 keV); 11 b; 16; 17,fails (9.2),"total +0.0000%, worst slice +0.000% (1M)",
+A01,beam in run() always leaves when the gap is divided by the z part (side faces),no,20 (all numbers NaN),passes,none for +z,
+A02,"high word raised with load + store instead of atomicAdd, lost only when two threads meet",no,5; 9.2,fails (9.2),"missing 1,024 keV per lost carry",
+A03,result buffer kept between two calls,no,9.2 in the second call; 17,fails (9.2),"none, no result",harmless if the runs of test 17 share one Chrome start
+A04,i32 instead of u32 in counts: wrong only at exactly 512 keV,no,9.2 in that run,passes,1 count in 2 billion,harmless
+A05,"scatter tries 1 to 127 or 1 to 129, or block & 63 in draws",no,NONE,passes,never reached (0.71^63 = 4e-10),harmless; draws check sees block & 63
+A06,"refusal missing: more than 65,535 workgroups in a job",no,NONE,passes,"none, the browser refuses it itself",22 refusals
+A07,refusal missing: face on an edge of the box (two sides),no,NONE,passes,none for the B1 beam,22 refusals
+A08,refusal of the direction length at 0.001 instead of 0.00001,no,NONE,passes,up to 0.1% shorter or longer paths,22 refusals
+A09,refusal missing: NaN or 1000.5 as a setting,no,NONE,passes,none for B1,22 refusals
+A10,page: dose shown although a check of 9.2 fails,no,NONE,passes,any,page check
+A11,"page: depth curve or picture drawn with a wrong scale, or slice and x exchanged",no,NONE,passes,"any, only on the page",page check
+A12,"error scopes only around the pipelines, not around every submit",no,NONE,passes,"none, a lost job fails 9.2",harmless
+A13,page: Number instead of BigInt for the 64-bit counters,no,"page, if the text differs",passes,"exact up to 2^55, all counts are multiples of 4",harmless
+A14,photon goes on after check() in one of the 7 errors that test 15 b) cannot cause,no,only the checker (reading),passes,"none, 9.2 fails when the error word is not 0",harmless
