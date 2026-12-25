@@ -52,7 +52,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 **2. All conclusions one last time**
 - [x] `research/KEY_POINTS.md` compared with the R documents (24 Dec). Again if new papers change something
 
-**3. Methodology final** (`METHODOLOGY.md`, not written yet, 10 to 15 pages). A paper has 1 or 2 pages of method. This is the full version: exactly what to do, so an AI doesn't have to guess
+**3. Methodology final** (`METHODOLOGY.md`, draft written 25 Dec, being tested by other agents). A paper has 1 or 2 pages of method. This is the full version: exactly what to do, so an AI doesn't have to guess
 - [ ] Every engine step in order: what we build, which paper it comes from, how we check it. If no paper covers a step, say so
 - [ ] **Proof:** every step has a finding with a quote, a formula, or a test of our own behind it. Our own choices are marked as our own choices
 - [ ] **Verified:** a second AI that didn't write it compares every step with its source, and neon reviews it too

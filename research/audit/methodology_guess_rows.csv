@@ -1,0 +1,35 @@
+Q,answered,where,what_is_missing
+Q01,partly,"5, 7.3, 7.5, 10","constant names, layout.json and table.json keys, binding variable names, test-shader bindings, TS exports (C07)"
+Q02,yes,"7.1, 7.2",
+Q03,partly,"4, 5, step 0","which repository/folder; package.json, lock file, tsconfig (C02); exact versions left to step 0"
+Q04,yes,"4, 5, 9.1, 10 commands",
+Q05,partly,"5 (LOCK.csv: file, sha256), 10 step 3","the ""one command"" Sabian uses; tag check fails in clean copy (C01)"
+Q06,yes,9.4,not one wrong version per pass line (C11)
+Q07,yes,10,
+Q08,yes,12,
+Q09,yes,12,
+Q10,yes,13,Lean version and case file format left to a later plan
+Q11,yes,7.4,
+Q12,partly,"11.2, 11.3",slice t value is not defined (C15)
+Q13,partly,"10 step 0, 11.4",Geant4 runs 50 to 59 (C03); output folder of Geant4 attempt
+Q14,yes,4,
+Q15,yes,11.4,
+Q16,yes,"7.2 counters 210-1109, 7.5 page",
+Q17,yes,7.5,
+Q18,yes,9.3 test 17,how workgroup size is set (C08)
+Q19,yes,"6 The table, 4 (LF)",keys of table.json
+Q20,yes,"9.3 test 3, 9.1 seeds","""absolute"" missing (C14); ""evenly spread"" does not say grid or random"
+Q21,yes,7.3,
+Q22,partly,13,who edits b1ref.cc; the exact command Sabian runs for Geant4
+Q23,partly,11.1,"key names for counts as text, error words, card, driver, browser, job size, commit, hash; the checker of our runs is not named"
+Q24,yes,7.4 deposit,
+Q25,partly,"11.3, 14",profile symmetry and field edges (C16)
+Q26,partly,9.3 test 13 (value only),"source not given: B1_GEANT4_REVIEW.md, 306,993 of 1,000,000; no saved run file"
+Q27,yes,7.5 Reading back,
+Q28,partly,9.3 test 11,"how the 100,000 near -z are spread (suggest: sideways part log-uniform 1e-7 to 0.1, random azimuth)"
+Q29,yes,7.1,
+Q30,yes,7.4 lines 3 and 20,
+Q31,partly,"9.3 test 8, 9.1, 7.2",who draws and saves the secret seed; photon numbers 0 to 999 only implied
+Q32,partly,"9.3 tests 16, 18",bin centre for the weighted average (bin - 14.5 cm)
+Q33,partly,5 constants.csv,which numbers are exempt; no check reads the list (C06)
+Q34,yes,7.5 Refuse,
