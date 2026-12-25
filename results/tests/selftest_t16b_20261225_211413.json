@@ -1,0 +1,70 @@
+{
+  "command": "selftest",
+  "test": "16b",
+  "seed": 2001600,
+  "commit": "336d65a",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "16b",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "pe+cutoff != sum(first_hits)",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "pe+cutoff != sum(first_hits)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "left != no_hit",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "left=75 != no_hit=74",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "slice != first_hits * 125829120",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "slice != first_hits * 125829120",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "x profile wrong bin",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "profile wrong bin at slice 5 (px[16]=0, py[13]=6927522201600, sl=6927522201600); profile wrong bin at slice 15 (px[16]=0, py[13]=276320747520, sl=276320747520); profile wrong bin at slice 25 (px[16]=0, py[13]=9185525760, sl=9185525760)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "y profile wrong bin",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "profile wrong bin at slice 5 (px[16]=6927522201600, py[13]=0, sl=6927522201600); profile wrong bin at slice 15 (px[16]=276320747520, py[13]=0, sl=276320747520); profile wrong bin at slice 25 (px[16]=9185525760, py[13]=0, sl=9185525760)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

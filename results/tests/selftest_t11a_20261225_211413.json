@@ -1,0 +1,70 @@
+{
+  "command": "selftest",
+  "test": "11a",
+  "seed": 2001100,
+  "commit": "336d65a",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "11a",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000001, comp=0.000000, chi2=53.62",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "turns as if always along z",
+      "added": false,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=2.000000, comp=2.000000, chi2=53.57",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "g is always 1",
+      "added": false,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "NaN/Inf",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "cosine dot off 0.001",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.001001, comp=0.044700, chi2=53.21",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "phi only in half circle",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000001, comp=1.999999, chi2=1000061.30",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "phi shifted 0.01 rad (comp only)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000001, comp=0.010000, chi2=53.16",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "command": "selftest",
+  "test": "constants",
+  "seed": 0,
+  "commit": "336d65a",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "constants",
+      "name": "RIGHT constants (incl make_table.py, 0xffff, 0x1p-23f, page.ts listed)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "0 unsourced; page_listed=['page.ts:640']",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "make_table.py unsourced number 12345",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (make_table.py:12345)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "510.9989 instead of 510.99891",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (engine.wgsl:510.9989)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "0xffff hex literal unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (functions.wgsl:0xffffu)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "0x1p-23f hex float unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (functions.wgsl:0x1p-23f)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

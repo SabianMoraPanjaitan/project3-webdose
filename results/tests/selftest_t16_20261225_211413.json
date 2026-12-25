@@ -1,0 +1,120 @@
+{
+  "command": "selftest",
+  "test": "16",
+  "seed": 2001600,
+  "commit": "336d65a",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "16",
+      "name": "x and y swapped in profiles",
+      "added": false,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "16a:F 16b:F 16c:P 16d:F | z=5 mean_x=-0.979 not in [1,2.6]; z=5 mean_y=1.954 not in [-1.6,-0.3]; z=15 mean_x=-0.957 not in [1,2.6]; z=15 mean_y=1.723 not in [-1.6,-0.3]; z=25 mean_x=-0.846 not in [1,2.6]; z=25 mean_y=1.933 not in [-1.6,-0.3]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "x mirrored",
+      "added": false,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "16a:F 16b:P 16c:P 16d:F | start out of range x=[-7.00,3.00] y=[-6.00,4.00]; start missing tails max_x=3.00 min_y=-6.00; first hit out of range x=[-7.00,3.00] y=[-6.00,4.00]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "dose one slice too deep",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "16a:P 16b:F 16c:F 16d:F | slice != first_hits * 125829120; profile sum mismatch at slice 5; profile wrong bin at slice 5 (px[16]=6927522201600, py[13]=6927522201600, sl=9545522872320); profile sum mismatch at slice 15; profile wrong bin at slice 15 (px[16]=276320747520, py[13]=276320747520, sl=377361530880); profile sum mismatch at slice 25; profile wrong bin at slice 25 (px[16]=9185525760, py[13]=9185525760, sl=15602810880); picture not all in x bin 16",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "x profile one bin off",
+      "added": false,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "16a:F 16b:F 16c:P 16d:F | z=5 mean_x=2.938 not in [1,2.6]; z=15 mean_x=2.686 not in [1,2.6]; z=25 mean_x=2.846 not in [1,2.6]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "side profiles from next slice",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "16a:P 16b:F 16c:P 16d:F | profile sum mismatch at slice 5; profile wrong bin at slice 5 (px[16]=5066887004160, py[13]=5066887004160, sl=6927522201600); profile sum mismatch at slice 15; profile wrong bin at slice 15 (px[16]=207743877120, py[13]=207743877120, sl=276320747520); profile sum mismatch at slice 25; profile wrong bin at slice 25 (px[16]=7172259840, py[13]=7172259840, sl=9185525760)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "dose picture one x bin off (clamped)",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "16a:P 16b:F 16c:F 16d:F | picture not all in x bin 16",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "profiles with 3 cm instead of 2",
+      "added": false,
+      "limit": "profiles=0; picture in x bin 17",
+      "measured": "16a:P 16b:P 16c:F 16d:F | side profiles not all 0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "photoelectric energy missing in profiles",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "16a:P 16b:F 16c:P 16d:F | profile sum mismatch at slice 5; profile wrong bin at slice 5 (px[16]=3948895272960, py[13]=3948895272960, sl=6927522201600); profile sum mismatch at slice 15; profile wrong bin at slice 15 (px[16]=156908912640, py[13]=156908912640, sl=276320747520); profile sum mismatch at slice 25; profile wrong bin at slice 25 (px[16]=4781506560, py[13]=4781506560, sl=9185525760)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "cutoff energy missing in profiles",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "16a:P 16b:F 16c:P 16d:P | profile sum mismatch at slice 5; profile wrong bin at slice 5 (px[16]=2978626928640, py[13]=2978626928640, sl=6927522201600); profile sum mismatch at slice 15; profile wrong bin at slice 15 (px[16]=119411834880, py[13]=119411834880, sl=276320747520); profile sum mismatch at slice 25; profile wrong bin at slice 25 (px[16]=4404019200, py[13]=4404019200, sl=9185525760)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "slice of first hit used for all later hits",
+      "added": false,
+      "limit": "slices<=0.1%; profiles<=0.5%; picture<=0.5%",
+      "measured": "16a:P 16b:P 16c:P 16d:F | slices=26.7075%, profiles=16.2906%, picture=26.9779%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "x and y bin of first hit used for all later hits",
+      "added": false,
+      "limit": "slices<=0.1%; profiles<=0.5%; picture<=0.5%",
+      "measured": "16a:P 16b:P 16c:P 16d:F | slices=0.0000%, profiles=24.7422%, picture=34.1311%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}
