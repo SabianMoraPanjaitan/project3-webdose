@@ -458,7 +458,9 @@ The other corrected rows of the key points went in too. Those only make our clai
   - The mass of a picture cell (30 g) was missing.
 - None of the four touches the locked B1 test or the Geant4 runs. No other AI has read these four fixes yet. No more review rounds planned.
 
-## START HERE (25 Dec 2026, 15:45)
+- **15:49: another agy read the version with the four fixes** (29604f6). It checked the fixes, the constants, the formulas, the limits and the 10 Geant4 runs: right. One contradiction left: section 9.2 skipped one check in test 15 c), test 14 skipped all of them. Now nothing is skipped there, the sum of the photon numbers just has its own value (7,999,799,990,000, calculated by Claude). agy: everything else is ready to build.
+
+## START HERE (25 Dec 2026, 15:49)
 
 1. Sabian pushes.
 2. **Sabian says OK to `METHODOLOGY.md`.** Everything else for it is done.

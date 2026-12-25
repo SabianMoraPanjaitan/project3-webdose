@@ -2,7 +2,7 @@
 
 **Project:** a photon dose engine that runs in the browser on the graphics card (WebGPU), checked against Geant4. Built with AI, and every step is documented. Owner: Sabian. He decides.
 
-**Goal of everything right now:** [METHODOLOGY.md](METHODOLOGY.md), a complete instruction for building the engine. It's finished, tested and reviewed (25 Dec 2026, afternoon: 180 points from thirteen checks, all handled, plus 82 planted mistakes, list in [research/METHOD.md](research/METHOD.md)). It only waits for Sabian's OK. **No engine code before Sabian said OK to it.**
+**Goal of everything right now:** [METHODOLOGY.md](METHODOLOGY.md), a complete instruction for building the engine. It's finished, tested and reviewed (25 Dec 2026, afternoon: 181 points from fourteen checks, all handled, plus 82 planted mistakes, list in [research/METHOD.md](research/METHOD.md)). It only waits for Sabian's OK. **No engine code before Sabian said OK to it.**
 
 ## Where we are
 

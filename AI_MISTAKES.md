@@ -68,3 +68,4 @@ Every real mistake AI makes in this project goes here. The code ones become our 
 | 25 Dec 2026 | Claude | Allowed a beam square that sticks out of the water, where the path through vacuum would count as water | Review by another model (codex) | yes: a missing refusal |
 | 25 Dec 2026 | Claude | The mass of one cell of the dose picture (30 g) was missing, only the slice (900 g) was there | Review by another model (agy) | yes: a picture 30 times too low |
 | 25 Dec 2026 | codex | Its fix for the fixed 10 cm (test with 8 cm) misses an engine that never goes above 10 cm | Claude, by trying four widths | no, a mistake in a test |
+| 25 Dec 2026 | Claude | Two rows of the methodology contradicted each other: which checks test 15 c) may skip. Came in with a late fix that changed only one of the two places | Review by another model (agy) | no, a mistake in the text |

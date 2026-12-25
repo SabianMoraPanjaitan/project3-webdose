@@ -3,3 +3,4 @@ id,who,section,point,verdict,done
 2,codex,7.5 and test 22,"a beam square may stick out of the face, then the path through vacuum counts as water","right (40% start outside in the example, 38% of the ones with 5 cm of vacuum stop too early). Can't happen in B1 or the hidden case","fixed: refused, and tried in test 22"
 3,codex,7.3 and 9.3 test 8,"an engine that always uses 10 cm passes every test before B1, and B1",right,"fixed, but with widths 4 and 20 cm in two runs. codex's 8 cm would miss an engine that never goes above 10"
 4,agy,6 and 7.5,"mass of one cell of the dose picture is missing, 30 g",right (1 x 30 x 1 cm of water),"fixed: row in section 6, formulas in 7.5"
+5,"agy, another run, on 29604f6",9.2 and test 14,"9.2 skips only the photon number sum in test 15 c), test 14 skips all of 9.2",right,"fixed: nothing is skipped in 15 c), the sum has its own number there"
