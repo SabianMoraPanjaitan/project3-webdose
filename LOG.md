@@ -619,7 +619,7 @@ Not checked: `run_b1.sh` with the real Geant4 program. Known and left as it is: 
   - `stub` was run on commit `3891115` rather than re-run after the Python-only `tests/reference.py` fix in `1197a23` (`git diff --stat 3891115 HEAD` on `tests/device_test.ts`, `tests/harness.ts`, `tests/shaders`, `tests/stub`, `tests/TESTS.csv`, `tests/run.py` is empty).
   - Driver shader cache cannot be cleared by Chrome's fresh `--user-data-dir` profile (section 4).
 - Questions: none (Sabian already decided `LOG_ULP_LIMIT = 4` ULP; `METHODOLOGY.md` update stays with planning chat).
-- Time: 45 min · Usage: before unknown, after unknown, cost unknown
+- Time: 45 min · Usage: before unknown, after used 15% (remaining 85%), cost unknown
 - Next: Sabian pushes, then checker (step 2) compares `tests/` line by line with sections 7, 9 and 11.
 
 ### Step 1 `b1_statistics.py` synthetic self-test (`20261225_181024`)
