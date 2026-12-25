@@ -1,0 +1,7 @@
+search,date,results,kept
+"A1: web browser Monte Carlo radiation dose (WebGPU, WebGL, WebAssembly, JavaScript). Test paper 10.3390/jne7040072: did NOT come up",25 Dec 2026,100,6
+A2: GPU photon voxel dose engine against Geant4 at 511 keV or nuclear medicine energies. Test paper 10.3390/jne7040072: did NOT come up,25 Dec 2026,100,4
+B1: mutation testing or fault injection in Monte Carlo transport and radiotherapy dose software,25 Dec 2026,100,4
+C: TOST equivalence between Monte Carlo codes or dose engines with preset margin,25 Dec 2026,100,4
+A3: in-browser Monte Carlo photon voxel dose verified against Geant4. Test paper 10.3390/jne7040072: CAME UP at result 2,25 Dec 2026,100,3
+B2: seeded or planted bugs in scientific simulation code and which tests detect them,25 Dec 2026,99,4
