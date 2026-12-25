@@ -46,3 +46,6 @@ Every real mistake AI makes in this project goes here. The code ones become our 
 | 24 Dec 2026 | Claude | Draft rule to skip photon numbers at the end of the run only. If a job isn't a multiple of 64, photons run twice | The agent that attacked the draft | yes |
 | 24 Dec 2026 | Claude | Wrote results in the log, but left old numbers in the status pages, and never wrote down in the method page how things were checked | Sabian asked if the documentation was done | no |
 | 24 Dec 2026 | Claude and the checking agent | Two fixes that were each right clashed: one sets the energy to 0 at the cutoff, the other counts energy 0 as an error. A right engine would have failed | A new agent that built a small engine from the page alone | yes |
+| 25 Dec 2026 | Claude | Wrote in R1 that a search on 25 Dec came to the same result, while that search was still running | A new agent that checked the changed text | no, not code |
+| 25 Dec 2026 | Claude | Seven of nine findings from one paper were not exact enough: conditions missing, or the conclusion for us didn't follow | A second agent that read the same paper | no, not code |
+| 25 Dec 2026 | Checking agent | Compared the wrong two things in one finding (P4-7) | A second agent that read the same paper | no, not code |

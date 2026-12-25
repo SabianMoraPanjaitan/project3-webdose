@@ -2,13 +2,13 @@
 
 One document per question. Read these instead of old chats.
 
-**Status (25 Dec 2026, morning): almost final.** Every question has a document, all findings we use were compared with their papers, and all conclusions were checked one last time. 300 papers are read. All of the closest ones are read, except three that nobody could open. Still open: the last search results, and Sabian's OK. Nothing gets built until this is final ([checklist](../CHECKLIST.md)).
+**Status (25 Dec 2026, morning): almost final.** Every question has a document, all findings we use were compared with their papers, and all conclusions were checked one last time. 300 papers are read. All of the closest ones are read, except three that nobody could open. Still open: the last search results, updating the key points and build rules, a last check of the newest fixes, and Sabian's OK. Nothing gets built until this is final ([checklist](../CHECKLIST.md)).
 
 ## The answers so far
 
 | Question | Short answer | How sure |
 |---|---|---|
-| [R1](R1.md) Browser Monte Carlo | Three browser WebGPU codes for radiation (electrons, neutrons, ions), none with photons. One browser photon code on the CPU was checked against Geant4 (NMdose, the closest to us). We found no browser **WebGPU** engine for photon dose in voxels checked against Geant4 | Fairly sure, four searches agree. Search again before publishing |
+| [R1](R1.md) Browser Monte Carlo | Three browser WebGPU codes for radiation (electrons, neutrons, ions), none with photons. One browser photon code on the CPU was checked against Geant4 (NMdose, the closest to us). We found no browser **WebGPU** engine for photon dose in voxels checked against Geant4 | Fairly sure, several searches agree. Search again before publishing |
 | [R2](R2.md) Fast GPU engines, and B2 | The GPU itself, simpler physics and less noisy scoring. Several of the biggest speed-ups compare with one CPU thread or with other noise | Good, but no result for our case |
 | [R3](R3.md) Checking a dose engine, and B1 | Many papers set no limit in advance. We found an equivalence test with a preset limit for light, not for dose. Gamma can hide large differences. No paper we read shows ±1% per slice at 511 keV | Good |
 | [R4](R4.md) WebGPU limits, and B4 | No atomics for decimals, a small default buffer, a time limit per job and loose math functions. A 64-bit whole-number counter solves the adding, not the rest | Good on the problem, untested on our GPU |
@@ -20,7 +20,7 @@ One document per question. Read these instead of old chats.
 | [Key points](KEY_POINTS.md) | The master sheet: the most important points from all papers, for the methodology | |
 | [Build rules](BUILD_RULES.md) | One answer to each of the 81 things an AI would have to guess while building and testing. Decided on 24 Dec | |
 | [B3](B3.md) Photon-only dose | Depends on electron range against voxel, beam and border. No paper we read tests our exact case. The first centimetre is the weak spot | Medium, few papers |
-| [B6](B6.md) Same numbers on every GPU | Same bits on one device, within a limit between devices. Equal bits across brands were measured for special AI programs, one of them in WebGPU, but not for dose | Good, but mostly from other fields |
+| [B6](B6.md) Same numbers on every GPU | Same bits on one device, within a limit between devices. Equal bits across brands were measured for special AI programs, one of them in WebGPU (the author's own report, not reviewed), but not for dose | Good, but mostly from other fields |
 
 ## How far the reading is
 
@@ -45,7 +45,7 @@ One document per question. Read these instead of old chats.
 
 - [x] Every question has its own document
 - [ ] Every close paper is read, left out with a reason, or marked "no access"
-- [x] The answers are updated after the reads and checks so far (24 Dec). Again if tonight's reads change something
+- [x] The answers are updated after the reads and checks so far (25 Dec). Again if new results change something
 - [ ] Sabian read all documents and says OK
 
 ## Where everything is
