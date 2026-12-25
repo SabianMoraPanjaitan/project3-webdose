@@ -514,6 +514,12 @@ The other corrected rows of the key points went in too. Those only make our clai
 - **One home for this log and for `AI_MISTAKES.md`: the repo.** Before, Claude's script copied them from a Windows folder and would have overwritten what the build agents write. Now it copies them the other way, and stops if the Windows copy has lines of its own. The commit script no longer picks up files of a running step.
 - What isn't known yet: nothing has run on the graphics card, and no step has gone through the prompt loop.
 
+- **16:35: warm-up of the five agents.** Four passed: builder, tester, orchestrator and prompt maker know their role, see the approved plan, and the builder and the tester can write in the repo. The checker (Astra) couldn't reach Ubuntu. Tested: Codex's sandbox can't start it ("access denied").
+  - **Decided by Sabian:** Codex may run Ubuntu commands outside its sandbox, only in the checker's folder. Commands that delete or stop Ubuntu are forbidden there. The rule was tried on its own, the warm-up has to show if it's enough.
+  - The checker works on high effort, because it's the last one to look before B1.
+  - Step 0 waits until all five pass (Sabian).
+- Two gaps in our loop that the agents found: step 0 makes no result file, so somebody else than the builder has to run its check (Claude in the planning chat does). And the prompt maker commits nothing, so there is nothing to push after a check.
+
 ## START HERE (25 Dec 2026, 16:25)
 
 1. Sabian pushes.
