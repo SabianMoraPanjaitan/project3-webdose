@@ -442,3 +442,11 @@ The other corrected rows of the key points went in too. Those only make our clai
 - **The bug hunter is back** (82 planted mistakes, 68 simulated, `research/audit/methodology_bugs.csv`). 16 that matter get past every test before B1, or can. None changes a B1 slice by more than about 0.12%, except a photon number cut to 23 bits, which adds noise. The worst: a photon number that goes through a 32-bit decimal looks perfect in B1, but photons repeat above 16.7 million, so it would hurt the hidden case. Claude checked that one: of 20,000 photon numbers near 400 million only 626 stay different. Extra checks are in tests 8, 9, 15 c), 17, 22 and `page`. Not simulated again by Claude.
 - **Next:** Sabian says ok or no to the few rules Claude added, then OK to `METHODOLOGY.md`, then step 0.
 - **Decided by Sabian, 25 Dec ("Yes, all five"):** (1) the tests are locked in two rounds; (2) the page tests every visitor's graphics card first and shows no dose if that fails; (3) if only our own noise check fails, B1 hasn't failed, but nothing is said about the result before the cause is found; (4) if a locked test turns out broken after the engine tag but before any comparison with Geant4, it's fixed and steps 8 and 9 are repeated with a new tag, and that isn't an attempt; (5) after a failed B1 the builder only hears "fail" and the cause, no slice doses. All five are already in `METHODOLOGY.md`. **Still open: his OK to the whole methodology.** Nothing is built before that.
+- **14:42: all documents checked** because Sabian asked if they're complete. They weren't: the README was from 23 Dec, `AGENTS.md`, `CHECKLIST.md` and `research/README.md` from this morning, and `AI_MISTAKES.md` had nothing from this afternoon. All updated now.
+
+## START HERE (25 Dec 2026, 14:45)
+
+1. Sabian pushes, and clicks the usage reset before 15:00.
+2. **Sabian says OK to `METHODOLOGY.md`.** Everything else for it is done. The newest extra checks (from the bug hunt) haven't been read by another AI.
+3. After his OK: change the status line of `METHODOLOGY.md` (edit `research/methodology_source.txt`, then run `make_methodology.py`), then step 0 of section 10. No engine code before that.
+4. Sabian learns with `LEARN.md` (on his laptop), starting with topic 1.

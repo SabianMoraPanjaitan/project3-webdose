@@ -2,7 +2,7 @@
 
 One document per question. Read these instead of old chats.
 
-**Status (25 Dec 2026, morning): almost final.** Every question has a document, all findings we use were compared with their papers, and all conclusions were checked one last time. 304 papers are read. All of the closest ones are read, except three that nobody could open. Sabian decided the last seven points on 25 Dec, so the methodology can be written. Still open: his OK on the methodology. Nothing gets built until this is final ([checklist](../CHECKLIST.md)).
+**Status (25 Dec 2026, afternoon): final, unless a new paper turns up.** Every question has a document, all findings we use were compared with their papers, and all conclusions were checked one last time. 304 papers are read. All of the closest ones are read, except three that nobody could open. Sabian decided the last seven points on 25 Dec, and the [methodology](../METHODOLOGY.md) is written, tested and reviewed. Still open: his OK on it. Nothing gets built before that ([checklist](../CHECKLIST.md)).
 
 ## The answers so far
 

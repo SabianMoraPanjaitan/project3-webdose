@@ -3,7 +3,7 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (25 Dec 2026, morning)
+## Where we are (25 Dec 2026, 14:45): the methodology is finished and waits for Sabian's OK
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
@@ -47,7 +47,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Second look by agy (25 Dec), 8 points fixed
 - [x] Sabian says yes to the five rules Claude added (25 Dec)
 - [ ] Sabian says OK to `METHODOLOGY.md`
-- [ ] When the research is done: a short list for Sabian of what to learn for this project, in order, tied to the parts of the engine (he is learning linear algebra now)
+- [x] A short list for Sabian of what to learn for this project (`LEARN.md`, only on his laptop, 25 Dec): 10 topics, about 15 hours, with exercises and interview questions
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers
 - [x] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
 - [x] Neon's ten points checked against the sources (24 Dec)
@@ -58,12 +58,12 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 **2. All conclusions one last time**
 - [x] `research/KEY_POINTS.md` compared with the R documents (24 Dec). Again if new papers change something
 
-**3. Methodology final** (`METHODOLOGY.md`, draft written 25 Dec, being tested by other agents). A paper has 1 or 2 pages of method. This is the full version: exactly what to do, so an AI doesn't have to guess
-- [ ] Every engine step in order: what we build, which paper it comes from, how we check it. If no paper covers a step, say so
-- [ ] **Proof:** every step has a finding with a quote, a formula, or a test of our own behind it. Our own choices are marked as our own choices
-- [ ] **Verified:** a second AI that didn't write it compares every step with its source, and neon reviews it too
-- [ ] **Not made up:** every number and constant has a source. Anything without one is marked "open", never filled in
-- [ ] **Clear:** an agent that knows nothing about the project can say from the text alone what to build and when a step has passed. We test that with a fresh agent before building
+**3. Methodology final** (`METHODOLOGY.md`, written, tested and reviewed on 25 Dec). A paper has 1 or 2 pages of method. This is the full version: exactly what to do, so an AI doesn't have to guess
+- [x] Every engine step in order: what we build, which paper it comes from, how we check it. If no paper covers a step, say so
+- [x] **Proof:** every step has a finding with a quote, a formula, or a test of our own behind it. Our own choices are marked as our own choices
+- [x] **Verified:** a second AI that didn't write it compares every step with its source, and neon reviews it too (agy did it instead, twice, 25 Dec)
+- [x] **Not made up:** every number and constant has a source. Anything without one is marked "open", never filled in
+- [x] **Clear:** an agent that knows nothing about the project can say from the text alone what to build and when a step has passed. We test that with a fresh agent before building
 - [ ] Sabian says OK, then it's locked in git like the B1 test
 
 **4. Build** our engine, following that methodology

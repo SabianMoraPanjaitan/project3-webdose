@@ -4,13 +4,14 @@ A Monte Carlo dose engine that runs in the browser with WebGPU, to be checked ag
 
 Research only, not for treatment planning.
 
-**Status (23 Dec 2026):** the Geant4 reference is done and its test is locked. The literature research is running. Our own engine isn't started yet.
+**Status (25 Dec 2026):** the Geant4 reference is done and its test is locked. The literature research is done. The build plan is written, tested and reviewed, and waits for Sabian's OK. Our own engine isn't started yet, and nothing of it has run on a graphics card.
 
 Order: research final, then a fixed methodology, then building.
 
 | Where | What |
 |---|---|
 | [LOG.md](LOG.md) | Every step, decision and mistake, by date |
+| [METHODOLOGY.md](METHODOLOGY.md) | The build plan: what we build, how we test it, and what happens if a test fails |
 | [CHECKLIST.md](CHECKLIST.md) | What's done and what's next |
 | [research/](research/README.md) | One document per research question, plus how we searched |
 | [B1_TEST.md](B1_TEST.md) | The locked test: our dose against Geant4 |
