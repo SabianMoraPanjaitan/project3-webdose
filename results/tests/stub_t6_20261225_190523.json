@@ -1,0 +1,19 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "4b255da",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "6",
+  "name": "Photon numbers",
+  "seed": 2000600,
+  "shader_sha256": "680b9f1a84c5117b6faffd29a6dd4a3ce9b774da550b7bfb8dd4ee46fc875a67",
+  "limit": "size=4194304, bad=0",
+  "measured": "size=4194304, bad=0",
+  "status": "PASS",
+  "expected": "PASS"
+}

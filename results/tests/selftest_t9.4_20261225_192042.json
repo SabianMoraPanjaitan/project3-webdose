@@ -1,0 +1,20 @@
+{
+  "command": "selftest",
+  "test": "9.4",
+  "seed": 2000900,
+  "commit": "93bd245",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "9.4",
+      "name": "counts(510.99891) f32 rounding",
+      "added": false,
+      "limit": "==2143284736",
+      "measured": "2143284736",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    }
+  ]
+}

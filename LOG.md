@@ -820,3 +820,293 @@ Not checked: `run_b1.sh` with the real Geant4 program. Known and left as it is: 
 - **To be honest about it:** this limit was loosened after seeing a result. It happened before the tests were locked and before any comparison with Geant4, and B1 itself doesn't change.
 - **Step 1, counted from the result files by Claude, not from the report:** the last `selftest` has 132 checks, all as expected (25 right versions pass, 107 wrong ones fail). The last `stub` run on the card: everything passes with the new limit, and all wrong versions are caught. The file with the FAIL of test 3 is kept.
 - **For the orchestrator and the checker:** in the throwaway copy, `b1`, `hidden` and `again` were only tried up to their refusal, although the prompt says as far as they go without an engine. With ten made-up finished runs and a made-up tag, `b1` should get all the way to the comparison, because it only does missing runs. Worth trying before the lock, because this command decides B1. (Sabian's answers to the four questions for step 1: `selftest` and `stub` save result files, the wrong versions of test 3 run in Chrome, the commands are tried with made-up files in a throwaway copy, small stand-ins for the missing engine).
+
+## 2026-12-25 19:20 · Step 1, try 2 · tester, Gemini Helium, high
+- Prompt: step-01_v4
+- Result: PASS
+- Numbers:
+  - `selftest` (commit `93bd245`): **160 version checks, 0 wrong versions passed (limit 0), 0 wrong answers of `b1_statistics.py` (limit 0, 8 cases)** → `results/tests/selftest_summary_20261225_192042.json`
+  - `stub` (commit `93bd245`, `nvidia`/`ampere`, driver `610.91`, Chrome `159.0.8154.113`, `engine.js` SHA-256 `4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1`): **all 10 small tests PASS (Test 1 secret seed `3126190529`, Test 3 `log_unit_ulp_out=3.33` <= 4 ULP), all 9 Test 3 mutants FAIL, Test 17 stub right PASS & both mutants FAIL, Test 22 right PASS (26+1) & all 26 mutants FAIL** → `results/tests/stub_*_20261225_190633.json` (never counts as an engine pass)
+  - `tsc -p .`: **0 errors** (exit `0`)
+- Files changed: `tests/TESTS.csv`, `tests/b1_statistics.py`, `tests/checks.py`, `tests/harness.ts`, `tests/reference.py`, `tests/run.py`, `tests/stub/engine.ts`, `tests/wrong_versions.py`, `results/tests/*_20261225_1905*.json`, `results/tests/*_20261225_190633.json`, `results/tests/*_20261225_192042.json`, `LOG.md`, `AI_MISTAKES.md`. Nothing changed in `engine/`, `METHODOLOGY.md`, `B1_TEST.md`, `geant4-reference/`, `LOCK.csv`, `tests/device_test.ts`, `tests/shaders/`. No tags set, no push.
+- Commands:
+  - `~/.local/bin/micromamba run -n webdose python -u tests/run.py selftest` → `selftest: 160 version checks, slipped=0, b1_stats_wrong=0 -> PASS`, exit `0` (commit `93bd245`, 14m4s)
+  - `~/.local/bin/micromamba run -n webdose python -u tests/run.py stub` → all PASS/mutants FAIL, exit `0` (commit `93bd245`, 53s)
+  - `~/.local/bin/micromamba run -n webdose tsc -p .` → exit `0`
+  - Throwaway verification (`build/test_step1_v4.py`, inside `build/tmp_step1_v4_test` and `build/tmp_step1_v4_copy`, deleted afterwards, nothing copied from `results/`): **ALL 25 CHECKS PASSED** (`lock 1`, `lock 2`, `lock_check_no_tag_refused`, `copy`, `photons_per_job_missing_fails`, `b1_no_tag_refused`, `b1_uncommitted_refused`, `b1_changed_file_refused`, `b1_normal_set_and_a0-2_tag`, `b1_same_10_runs_refused`, `b1_last_slice_1.2pct_fail`, `b1_noise_rule_fail`, `b1_breaks_92_fails`, `b1_missing_run3_starts_only_3`, `hidden_normal_pass`, `hidden_same_10_refused`, `hidden_missing_run7_starts_only_7`, `results_tests_no_b1_hidden_leaks`, `small`, `again_t1_random`, `quick_empty_shader`, `big_empty_shader`, `full_empty_shader`, `again_t18_empty_shader`, `page`).
+- Failed on the way:
+  1. First throwaway script run stopped on `b1 normal` because synthetic `results/b1/geant4/` wasn't committed under tag `engine-v0.1-a0-2` (proved `git status --porcelain` refusal works).
+  2. Second throwaway script run caught a **real bug** in `tests/run.py` + `tests/b1_statistics.py`: `cmd_b1` passed `expected_beam_cm=10.0` into `check_metadata_match`, which looked for `beam_cm` inside Geant4 B1 files (section 11.1 says `beam_cm` is only in hidden-case Geant4 files). Fixed with `check_g4_beam_cm=False` for `b1`.
+  3. Third throwaway script run hit a path mismatch in the throwaway stand-in `engine.ts` (`./layout.json` from `/build/engine/engine.js` returned 404 HTML; fixed to `../../engine/...` in the throwaway script) and missing bindings in the throwaway empty `engine.wgsl` (fixed to declare dummy reads of bindings 0–3).
+  4. Fourth throwaway script run caught `ZeroDivisionError` in `tests/checks.py` (`check_test20_six_axes`, plus unguarded `out.photons <= 0` in `check_test9_no_hit`, `check_test12_hits`, `check_test13_cutoff`) when an empty shader returns zero counters. Fixed all 4 to return FAIL instead of crashing, and skipped the 14M Python reference simulation in `run.py` when `decoded['9'].photons <= 0`.
+  5. First `stub` run on `c87463c` timed out in Chrome because `tests/stub/engine.ts` clamped `safeJobSize = Math.max(1, 0)` for the `photonsPerJob_0` mutant, launching 5M sequential jobs. Fixed in `4b255da` (cap loop to 1 job for stub photon/job-count skip mutants).
+  6. Second `stub` run on `4b255da` caught 25/26 Test 22 mutants; `beam1_on_side_face` (`face=[15,0,15], beamSize=1`) was still caught by the overlapping square-bounds check. Fixed in `93bd245` by skipping square bounds for that mutant.
+- Limits that cannot fail alone (noted per item 3):
+  - Test 9: `chi2 < 82.0` cannot fail against `exp(-0.0961871 z)` without `max_bin_diff > 100` against 64-bit Python (which matches the exact physics).
+  - Test 11a: `phi chi2 < 89.9` cannot fail on fixed `phi` inputs without `comp <= 0.001` against 64-bit Python also failing.
+  - Test 8: `start` shift also shifts `place = start + path * dir`; `path` and `place` are each also isolated separately via post-run record mutations.
+- Not checked (never run against a real engine):
+  - Real-engine execution of `small`, `quick`, `big`, `full`, `again`, `serve`, `page`, `b1`, and `hidden` has not run yet because `engine/` isn't built.
+  - `serve` was updated to call `_ensure_clean_for_chrome()` and `_rebuild_ts()`, but wasn't left running interactively in Chrome.
+  - `b1` / `hidden` saving a real finished `run_*.json` (after passing 9.2) has not run yet because the stand-in shader is empty.
+  - `big` stopping when `job_time_s > 0.5` was not triggered with a real >0.5s GPU shader (stand-in took `0.0780s`).
+  - `again` for passing engine tests (`8`, `9`, `11b`, `12`, `13`, `15b`, `15c`, `16`, `17`, `18`, `20`, `22`) and `again_new` for Tests `8` and `18` after a PASS have not run yet.
+  - Driver shader cache cannot be cleared by Chrome's fresh `--user-data-dir` profile (section 4).
+- Questions / note for builder & planning chat:
+  - `METHODOLOGY.md` §7.6 says `engine.ts` loads `layout.json`, `functions.wgsl`, `engine.wgsl`, and `table.json` with `fetch` relative to `import.meta.url`. Because `tsc` emits JS to `build/engine/engine.js`, `./layout.json` 404s unless the builder fetches `../../engine/...` (or copies them). Worth clarifying before step 4/5.
+- Time: 40 min · Usage: before unknown, after unknown, cost unknown
+- Next: Sabian pushes, then checker (step 2) compares `tests/` line by line with sections 7, 9 and 11.
+
+### Step 1 try 2 — Items 1 to 16 verification table
+
+| Item | Status | Section | How verified |
+|---|---|---|---|
+| 1. Test 15 c) 24-bit photon number (`added=False`) | done | 9.4, 9.3 | `selftest` (`selftest_t15c_20261225_192042.json`): FAIL caught |
+| 2. Test 15 b) right + wrong versions for each limit | done | 9.3 | `selftest` (`selftest_t15b_20261225_192042.json`): right PASS + 9 isolated mutants FAIL |
+| 3. Every limit of 9.2 and 9.3 has a wrong version | done | 9.2, 9.3 | `selftest` (160 checks) + `stub` (9 Test 3 + 26 Test 22 mutants), 0 slipped; coupled limits noted above |
+| 4. `b1_statistics.py` `same_run_ten_times` in `selftest` | done | 11.1, 8 | `selftest_summary_20261225_192042.json`: FAIL caught (`duplicate slice_counts`) |
+| 5. `b1` finished (status, newest tag, missing runs in 1 Chrome, 9.2, §6, comparison JSON, 2 lines) | done | 10, 11.1–11.4 | Throwaway repo: all 7 table cases + `a0-2` tag + `run_3` seed `1000003` + 0 digits in `results/tests/` |
+| 6. `hidden` finished (missing runs, seeds 3900000..9, PASS/FAIL per slice) | done | 10, 11.1, 13 | Throwaway repo: normal PASS (31 lines), 10x same refused, missing `run_7` seed `3900007`, 0 digits |
+| 7. `big` measures 1 job via `onSubmittedWorkDone()`, stops >0.5 s | done | 7.5 | Throwaway repo: `big_job_time_*.json` written (`0.0780s`, PASS) before big runs |
+| 8. `photons_per_job` strict from `engine/constants.csv` (no default) | done | 7.5, 1.7 | Throwaway repo: missing row raises error (`rc=1`) |
+| 9. `full`: fresh Chrome profile + WG 32/128 info-only | done | 9.3 (17) | Throwaway repo: `full_t14_17_fresh_*.json` and `full_t17_wg_info_*.json` created |
+| 10. Every engine run checks jobs, shader hash, settings, presence | done | 9.1 | `_verify_engine_run_meta` called in `quick`, `big`, `full`, `again`, `b1`, `hidden`; verified in throwaway runs |
+| 11. Result files include seed, shader hash, random inputs; Test 1 secret seed | done | 4, 9.1, 10, 9.3 | `TESTS.csv` row 1 = `secret`; `stub_t1` seed `3126190529`; throwaway `small_t1`, `big_t18` verified |
+| 12. `again` re-runs single test with saved seed/inputs + new random if pass | done | 10 | Throwaway repo: `again_t1_random` (`3398920057` -> `4078231246`), `again_t18_empty_shader` |
+| 13. `serve` deletes `build/engine`, `build/tests`, runs `tsc`, checks clean | done | 9.1 | Updated `cmd_serve()` to call `_ensure_clean_for_chrome()` and `_rebuild_ts()` (interactive run not checked) |
+| 14. Lock check stops if no lock tag or missing `commit.txt` | done | 10, 3 | Throwaway repo: `lock_check_no_tag_refused` (`rc=1`), `copy` writes `commit.txt` |
+| 15. Extra sentence-by-sentence audit fixes | done | 3, 4, 7.5, 9–11, 13 | Fixed: `check_g4_beam_cm=False` for B1, `ArrayBufferView` in `wrapDevice`, per-filter `pushErrorScope` tracking, `slice_counts` required in `check_engine_runs_list`, `page` zero-expected check, `ZeroDivisionError` guards in `checks.py` |
+| 16. Throwaway verification with stand-in engine | done | 10, 11, 13 | 25/25 throwaway checks passed inside `build/tmp_step1_v4_*`, deleted afterwards |
+
+### Step 1 try 2 `b1_statistics.py` synthetic self-test (`20261225_192042`)
+
+| Case | Expected | Got | Check | Note |
+|---|---|---|---|---|
+| equal_runs | PASS | PASS | OK | `total_diff=0.0012%` |
+| last_slice_1.2pct_off | FAIL | FAIL | OK | `last_low=1.160%` |
+| 29_slices | FAIL | FAIL | OK | `['run[0]:slice_keV: expected length 30, got 29']` |
+| 9_runs | FAIL | FAIL | OK | `['expected 10 runs each, got 9 and 10']` |
+| nan_value | FAIL | FAIL | OK | `['run[0]:slice_keV: contains NaN or Inf']` |
+| empty_file | FAIL | FAIL | OK | `load_json_strict must reject empty file` |
+| same_run_ten_times | FAIL | FAIL | OK | `['engine[1]: duplicate slice_counts', 'engine[2]: duplicate slice_counts']` |
+| div_by_max_distinguished | PASS | PASS | OK | `right=False wrong_by_max=True wrong_last_diff=0.197%` |
+
+### Step 1 try 2 `selftest` — all §9.2 and §9.3 checks (160 checks, `20261225_192042`)
+
+| Test | Version | Added | Expected | Got | Measured | Limit |
+|---|---|---|---|---|---|---|
+| 10 | RIGHT reference | False | PASS | PASS | `chi2=59.34, e_rel=0.000016%, bad_ok=0` | `chi2<111.1; e_rel<=0.0005%; bad_ok=0` |
+| 10 | u1 and u2 from same word | False | FAIL | FAIL | `chi2=30947542.09, e_rel=0.000016%, bad_ok=0` | `chi2<111.1; e_rel<=0.0005%; bad_ok=0` |
+| 10 | gives up after 8 tries | False | FAIL | FAIL | `chi2=869624.03, e_rel=0.000016%, bad_ok=336000` | `chi2<111.1; e_rel<=0.0005%; bad_ok=0` |
+| 10 | new energy off 0.001% | True | FAIL | FAIL | `chi2=59.34, e_rel=0.001023%, bad_ok=0` | `chi2<111.1; e_rel<=0.0005%; bad_ok=0` |
+| 10 | 1 of 16M returns ok=False | True | FAIL | FAIL | `chi2=59.34, e_rel=0.000016%, bad_ok=1` | `chi2<111.1; e_rel<=0.0005%; bad_ok=0` |
+| 11a | RIGHT reference | False | PASS | PASS | `dot=0.000001, comp=0.000000, chi2=53.62` | `dot<=0.0005; comp<=0.001; chi2<89.9` |
+| 11a | turns as if always along z | False | FAIL | FAIL | `dot=2.000000, comp=2.000000, chi2=53.57` | `dot<=0.0005; comp<=0.001; chi2<89.9` |
+| 11a | g is always 1 | False | FAIL | FAIL | `NaN/Inf` | `dot<=0.0005; comp<=0.001; chi2<89.9` |
+| 11a | cosine dot off 0.001 | True | FAIL | FAIL | `dot=0.001001, comp=0.044700, chi2=53.21` | `dot<=0.0005; comp<=0.001; chi2<89.9` |
+| 11a | phi only in half circle | True | FAIL | FAIL | `dot=0.000001, comp=1.999999, chi2=1000061.30` | `dot<=0.0005; comp<=0.001; chi2<89.9` |
+| 11a | phi shifted 0.01 rad (comp only) | True | FAIL | FAIL | `dot=0.000001, comp=0.010000, chi2=53.16` | `dot<=0.0005; comp<=0.001; chi2<89.9` |
+| 11b | RIGHT reference | False | PASS | PASS | `max_err=0.000000 (949 photons)` | `dot<=0.0005` |
+| 11b | turns as if always along z | True | FAIL | FAIL | `max_err=0.517341 (949 photons)` | `dot<=0.0005` |
+| 12 | RIGHT reference | False | PASS | PASS | `compton=4.29952 (0.021%), pe=0.11341 (0.014%), left=188.418 (0.019%)` | `compton<=0.12%; pe<=0.4%; left<=0.11%` |
+| 12 | photoelectric x 1.5 | False | FAIL | FAIL | `compton=4.19844 (2.371%), pe=0.13564 (19.576%), left=187.027 (0.719%)` | `compton<=0.12%; pe<=0.4%; left<=0.11%` |
+| 12 | same word for path and type | False | FAIL | FAIL | `compton=4.51317 (4.948%), pe=0.08930 (21.273%), left=189.922 (0.817%)` | `compton<=0.12%; pe<=0.4%; left<=0.11%` |
+| 12 | compton off 0.2% | True | FAIL | FAIL | `compton=4.30812 (0.179%), pe=0.11341 (0.014%), left=188.418 (0.019%)` | `compton<=0.12%; pe<=0.4%; left<=0.11%` |
+| 12 | photoelectric off 0.5% | True | FAIL | FAIL | `compton=4.29952 (0.021%), pe=0.11398 (0.486%), left=188.418 (0.019%)` | `compton<=0.12%; pe<=0.4%; left<=0.11%` |
+| 12 | escaped energy off 0.2% | True | FAIL | FAIL | `compton=4.29952 (0.021%), pe=0.11341 (0.014%), left=188.795 (0.219%)` | `compton<=0.12%; pe<=0.4%; left<=0.11%` |
+| 13 | RIGHT reference | False | PASS | PASS | `share=0.307172 (0.058%)` | `within 0.8% of 0.306993` |
+| 13 | cutoff fixed at 10 keV | False | FAIL | FAIL | `share=0.000000 (100.000%)` | `within 0.8% of 0.306993` |
+| 13 | cutoff 5% too high | False | FAIL | FAIL | `share=0.324230 (5.615%)` | `within 0.8% of 0.306993` |
+| 14 | RIGHT reference | False | PASS | PASS | `OK` | `all 6 rules exact` |
+| 14 | lowest 8 bits of deposit cut off | False | FAIL | FAIL | `energy 135227939911936+79100490996400 != 214328473600000` | `all 6 rules exact` |
+| 14 | dose picture one slice too deep | False | FAIL | FAIL | `picture slice mismatch at slices [0, 1, 2, 3, 4]` | `all 6 rules exact` |
+| 14 | error word nonzero | True | FAIL | FAIL | `error words nonzero: [1, 0, 0, 0, 0, 0, 0, 0, 0]` | `all 6 rules exact` |
+| 14 | finished mismatch | True | FAIL | FAIL | `finished 99999 != 100000` | `all 6 rules exact` |
+| 14 | photon sum mismatch | True | FAIL | FAIL | `photon_sum 4999950001 != 4999950000` | `all 6 rules exact` |
+| 14 | endings mismatch | True | FAIL | FAIL | `endings 11365+0+88636 != 100000` | `all 6 rules exact` |
+| 14 | first_hits+no_hit mismatch | True | FAIL | FAIL | `first_hits+no_hit 94407+5649 != 100000` | `all 6 rules exact` |
+| 14 | header seed mismatch | True | FAIL | FAIL | `seed 2001401 != 2001400` | `all 6 rules exact` |
+| 14 | header run_number mismatch | True | FAIL | FAIL | `run_number 2 != 1` | `all 6 rules exact` |
+| 14 | header photons mismatch | True | FAIL | FAIL | `photons 100001 != 100000` | `all 6 rules exact` |
+| 14 | 0xDEADBEEF filler left | True | FAIL | FAIL | `0xDEADBEEF filler left in reading buffer` | `all 6 rules exact` |
+| 15_static | right 9 checks in engine.wgsl | True | PASS | PASS | `9/9 exact` | `each of 9 calls exactly once` |
+| 15_static | missing check W_ERRORS+0u | False | FAIL | FAIL | `8/9 exact; bad: check(in_range(E, 10.0, 512.0), W_ERRORS + 0u) (count=0)` | `each of 9 calls exactly once` |
+| 15_static | missing check W_ERRORS+1u | False | FAIL | FAIL | `8/9 exact; bad: check(in_range(m.x + m.y, 0.09, 6.0), W_ERRORS + 1u) (count=0)` | `each of 9 calls exactly once` |
+| 15_static | missing check W_ERRORS+2u | False | FAIL | FAIL | `8/9 exact; bad: check(in_range(path, 0.0, 1000.0), W_ERRORS + 2u) (count=0)` | `each of 9 calls exactly once` |
+| 15_static | missing check W_ERRORS+3u | False | FAIL | FAIL | `8/9 exact; bad: check(k >= 0 && k <= 29 && bx >= 0 && bx <= 29 && by >= 0 && by <= 29, W_ERRORS + 3u) (count=0)` | `each of 9 calls exactly once` |
+| 15_static | missing check W_ERRORS+4u | False | FAIL | FAIL | `8/9 exact; bad: check(s.ok, W_ERRORS + 4u) (count=0)` | `each of 9 calls exactly once` |
+| 15_static | missing check W_ERRORS+5u | False | FAIL | FAIL | `8/9 exact; bad: check(in_range(s.energy, 1.0, E), W_ERRORS + 5u) (count=0)` | `each of 9 calls exactly once` |
+| 15_static | missing check W_ERRORS+6u | False | FAIL | FAIL | `8/9 exact; bad: check(in_range(t.w, 0.99, 1.01), W_ERRORS + 6u) (count=0)` | `each of 9 calls exactly once` |
+| 15_static | missing check W_ERRORS+7u | False | FAIL | FAIL | `8/9 exact; bad: check(in_range(dot(t.xyz, t.xyz), 0.9999, 1.0001), W_ERRORS + 7u) (count=0)` | `each of 9 calls exactly once` |
+| 15_static | missing check W_ERRORS+8u | False | FAIL | FAIL | `8/9 exact; bad: check(false, W_ERRORS + 8u) (count=0)` | `each of 9 calls exactly once` |
+| 15_static | duplicate check W_ERRORS+0u | True | FAIL | FAIL | `8/9 exact; bad: check(in_range(E, 10.0, 512.0), W_ERRORS + 0u) (count=2)` | `each of 9 calls exactly once` |
+| 15a | RIGHT reference | False | PASS | PASS | `got=[5, 5, 5, 5, 5, 5, 5, 5, 5]` | `all 9 words exact` |
+| 15a | one counter never goes up | False | FAIL | FAIL | `got=[5, 5, 5, 5, 0, 5, 5, 5, 5]` | `all 9 words exact` |
+| 15a | check lets NaN through | False | FAIL | FAIL | `got=[4, 4, 4, 4, 4, 4, 4, 4, 4]` | `all 9 words exact` |
+| 15a | boundary strict inequality | True | FAIL | FAIL | `got=[7, 7, 7, 7, 7, 7, 7, 7, 7]` | `all 9 words exact` |
+| 15a | check ignores infinity | True | FAIL | FAIL | `got=[3, 3, 3, 3, 3, 3, 3, 3, 3]` | `all 9 words exact` |
+| 15b | RIGHT reference | False | PASS | PASS | `OK` | `E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000` |
+| 15b | E=5: w2260=999 | True | FAIL | FAIL | `E=5: w2260=999 fin=0 dose=0` | `E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000` |
+| 15b | E=5: finished=1 | True | FAIL | FAIL | `E=5: w2260=1000 fin=1 dose=0` | `E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000` |
+| 15b | E=5: dose nonzero | True | FAIL | FAIL | `E=5: w2260=1000 fin=0 dose=1` | `E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000` |
+| 15b | T=5: w2261=999 | True | FAIL | FAIL | `T=5: w2261=999 fin=0 dose=0` | `E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000` |
+| 15b | T=5: finished=1 | True | FAIL | FAIL | `T=5: w2261=1000 fin=1 dose=0` | `E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000` |
+| 15b | T=5: dose nonzero | True | FAIL | FAIL | `T=5: w2261=1000 fin=0 dose=1` | `E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000` |
+| 15b | dir=1.2: w2266=699 (fin=301) | True | FAIL | FAIL | `dir=1.2: w2266=699 fin=301` | `E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000` |
+| 15b | dir=1.2: w2266=951 (fin=49) | True | FAIL | FAIL | `dir=1.2: w2266=951 fin=49` | `E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000` |
+| 15b | dir=1.2: finished+w2266=999 | True | FAIL | FAIL | `dir=1.2: w2266=800 fin=199` | `E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000` |
+| 15c | RIGHT reference | False | PASS | PASS | `0.0000%` | `L1/sum <= 0.5%` |
+| 15c | photon number through 32-bit float | False | FAIL | FAIL | `11.8735%` | `L1/sum <= 0.5%` |
+| 15c | photon number cut to 24 bits | False | FAIL | FAIL | `3.1084%` | `L1/sum <= 0.5%` |
+| 16 | x and y swapped in profiles | False | FAIL | FAIL | `16a:F 16b:F 16c:P 16d:F \| z=5 mean_x=-0.979 not in [1,2.6]; z=5 mean_y=1.954 not in [-1.6,-0.3]; z=15 mean_x=-0.957 not in [1,2.6]; z=15 mean_y=1.723 not in [-1.6,-0.3]; z=25 mean_x=-0.846 not in [1,2.6]; z=25 mean_y=1.933 not in [-1.6,-0.3]` | `starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]` |
+| 16 | x mirrored | False | FAIL | FAIL | `16a:F 16b:P 16c:P 16d:F \| start out of range x=[-7.00,3.00] y=[-6.00,4.00]; start missing tails max_x=3.00 min_y=-6.00; first hit out of range x=[-7.00,3.00] y=[-6.00,4.00]` | `starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]` |
+| 16 | dose one slice too deep | False | FAIL | FAIL | `16a:P 16b:F 16c:F 16d:F \| slice != first_hits * 125829120; profile sum mismatch at slice 5; profile wrong bin at slice 5 (px[16]=6927522201600, py[13]=6927522201600, sl=9545522872320); profile sum mismatch at slice 15; profile wrong bin at slice 15 (px[16]=276320747520, py[13]=276320747520, sl=377361530880); profile sum mismatch at slice 25; profile wrong bin at slice 25 (px[16]=9185525760, py[13]=9185525760, sl=15602810880); picture not all in x bin 16` | `exact sums, x bin 16, y bin 13` |
+| 16 | x profile one bin off | False | FAIL | FAIL | `16a:F 16b:F 16c:P 16d:F \| z=5 mean_x=2.938 not in [1,2.6]; z=15 mean_x=2.686 not in [1,2.6]; z=25 mean_x=2.846 not in [1,2.6]` | `starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]` |
+| 16 | side profiles from next slice | False | FAIL | FAIL | `16a:P 16b:F 16c:P 16d:F \| profile sum mismatch at slice 5; profile wrong bin at slice 5 (px[16]=5066887004160, py[13]=5066887004160, sl=6927522201600); profile sum mismatch at slice 15; profile wrong bin at slice 15 (px[16]=207743877120, py[13]=207743877120, sl=276320747520); profile sum mismatch at slice 25; profile wrong bin at slice 25 (px[16]=7172259840, py[13]=7172259840, sl=9185525760)` | `exact sums, x bin 16, y bin 13` |
+| 16 | dose picture one x bin off (clamped) | False | FAIL | FAIL | `16a:P 16b:F 16c:F 16d:F \| picture not all in x bin 16` | `exact sums, x bin 16, y bin 13` |
+| 16 | profiles with 3 cm instead of 2 | False | FAIL | FAIL | `16a:P 16b:P 16c:F 16d:F \| side profiles not all 0` | `profiles=0; picture in x bin 17` |
+| 16 | photoelectric energy missing in profiles | False | FAIL | FAIL | `16a:P 16b:F 16c:P 16d:F \| profile sum mismatch at slice 5; profile wrong bin at slice 5 (px[16]=3948895272960, py[13]=3948895272960, sl=6927522201600); profile sum mismatch at slice 15; profile wrong bin at slice 15 (px[16]=156908912640, py[13]=156908912640, sl=276320747520); profile sum mismatch at slice 25; profile wrong bin at slice 25 (px[16]=4781506560, py[13]=4781506560, sl=9185525760)` | `exact sums, x bin 16, y bin 13` |
+| 16 | cutoff energy missing in profiles | False | FAIL | FAIL | `16a:P 16b:F 16c:P 16d:P \| profile sum mismatch at slice 5; profile wrong bin at slice 5 (px[16]=2978626928640, py[13]=2978626928640, sl=6927522201600); profile sum mismatch at slice 15; profile wrong bin at slice 15 (px[16]=119411834880, py[13]=119411834880, sl=276320747520); profile sum mismatch at slice 25; profile wrong bin at slice 25 (px[16]=4404019200, py[13]=4404019200, sl=9185525760)` | `exact sums, x bin 16, y bin 13` |
+| 16 | slice of first hit used for all later hits | False | FAIL | FAIL | `16a:P 16b:P 16c:P 16d:F \| slices=26.7075%, profiles=16.2906%, picture=26.9779%` | `slices<=0.1%; profiles<=0.5%; picture<=0.5%` |
+| 16 | x and y bin of first hit used for all later hits | False | FAIL | FAIL | `16a:P 16b:P 16c:P 16d:F \| slices=0.0000%, profiles=24.7422%, picture=34.1311%` | `slices<=0.1%; profiles<=0.5%; picture<=0.5%` |
+| 16a | RIGHT reference | False | PASS | PASS | `OK` | `starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]` |
+| 16a | missing tails (max_x <= 5) | True | FAIL | FAIL | `start missing tails max_x=4.90 min_y=-6.00` | `starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]` |
+| 16a | first hit x out of range | True | FAIL | FAIL | `first hit out of range x=[2.00,12.00] y=[-6.00,4.00]` | `starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]` |
+| 16a | y profile one bin off | True | FAIL | FAIL | `z=5 mean_y=0.008 not in [-1.6,-0.3]; z=15 mean_y=-0.013 not in [-1.6,-0.3]; z=25 mean_y=0.094 not in [-1.6,-0.3]` | `starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]` |
+| 16b | RIGHT reference | False | PASS | PASS | `OK` | `exact sums, x bin 16, y bin 13` |
+| 16b | pe+cutoff != sum(first_hits) | True | FAIL | FAIL | `pe+cutoff != sum(first_hits)` | `exact sums, x bin 16, y bin 13` |
+| 16b | left != no_hit | True | FAIL | FAIL | `left=75 != no_hit=74` | `exact sums, x bin 16, y bin 13` |
+| 16b | x profile wrong bin | True | FAIL | FAIL | `profile wrong bin at slice 5 (px[16]=0, py[13]=6927522201600, sl=6927522201600); profile wrong bin at slice 15 (px[16]=0, py[13]=276320747520, sl=276320747520); profile wrong bin at slice 25 (px[16]=0, py[13]=9185525760, sl=9185525760)` | `exact sums, x bin 16, y bin 13` |
+| 16b | y profile wrong bin | True | FAIL | FAIL | `profile wrong bin at slice 5 (px[16]=6927522201600, py[13]=0, sl=6927522201600); profile wrong bin at slice 15 (px[16]=276320747520, py[13]=0, sl=276320747520); profile wrong bin at slice 25 (px[16]=9185525760, py[13]=0, sl=9185525760)` | `exact sums, x bin 16, y bin 13` |
+| 16c | RIGHT reference | False | PASS | PASS | `OK` | `profiles=0; picture in x bin 17` |
+| 16d | RIGHT reference | False | PASS | PASS | `slices=0.0000%, profiles=0.0000%, picture=0.0000%` | `slices<=0.1%; profiles<=0.5%; picture<=0.5%` |
+| 16d | slice energy scaled 0.2% | True | FAIL | FAIL | `slices=0.2000%, profiles=0.0000%, picture=0.0000%` | `slices<=0.1%; profiles<=0.5%; picture<=0.5%` |
+| 16d | profile energy scaled 0.6% | True | FAIL | FAIL | `slices=0.0000%, profiles=0.6000%, picture=0.0000%` | `slices<=0.1%; profiles<=0.5%; picture<=0.5%` |
+| 16d | picture energy scaled 0.6% | True | FAIL | FAIL | `slices=0.0000%, profiles=0.0000%, picture=0.6000%` | `slices<=0.1%; profiles<=0.5%; picture<=0.5%` |
+| 17s | RIGHT reference | False | PASS | PASS | `all identical` | `all counters and record identical (except run_number)` |
+| 17s | dose added in float32 per job | False | FAIL | FAIL | `rev: 34 result words differ (first=0)` | `all counters and record identical (except run_number)` |
+| 17s | job number used in random numbers | False | FAIL | FAIL | `J/2: 2156 result words differ (first=0)` | `all counters and record identical (except run_number)` |
+| 17s | record differs | True | FAIL | FAIL | `J/2: record differs` | `all counters and record identical (except run_number)` |
+| 18 | RIGHT reference | False | PASS | PASS | `unreachable=0, chi2=23.62 (df=20)` | `unreachable=0; chi2<65.42 (df=20)` |
+| 18 | distance taken along z instead of beam | False | FAIL | FAIL | `unreachable=0, chi2=853911.75 (df=20)` | `unreachable=0; chi2<65.42 (df=20)` |
+| 18 | unreachable slice has 1 hit | True | FAIL | FAIL | `unreachable_hits=1` | `unreachable=0; chi2 p>=1e-6` |
+| 1 | RIGHT reference | False | PASS | PASS | `official_bad=0, random_bad=0` | `0 mismatches (3 official + 4096 random)` |
+| 1 | 7 rounds instead of 10 | False | FAIL | FAIL | `official_bad=3, random_bad=4096` | `0 mismatches (3 official + 4096 random)` |
+| 1 | two key steps swapped | False | FAIL | FAIL | `official_bad=3, random_bad=4096` | `0 mismatches (3 official + 4096 random)` |
+| 1 | 1 official word bit flipped | True | FAIL | FAIL | `official_bad=1, random_bad=0` | `0 mismatches (3 official + 4096 random)` |
+| 1 | 1 random word bit flipped | True | FAIL | FAIL | `official_bad=0, random_bad=1` | `0 mismatches (3 official + 4096 random)` |
+| 20 | RIGHT reference | False | PASS | PASS | `worst c=0.032%, p=0.058%, l=0.028%` | `compton<=0.17%; pe<=0.6%; left<=0.17%` |
+| 20 | box ends at x=14 instead of 15 | False | FAIL | FAIL | `worst c=9.749%, p=9.316%, l=17.145% (+x: c=0.605% p=0.157% l=1.372%; -x: c=9.749% p=9.316% l=17.145%)` | `compton<=0.17%; pe<=0.6%; left<=0.17%` |
+| 20 | -z photoelectric off 1% | True | FAIL | FAIL | `worst c=0.032%, p=1.058%, l=0.028% (-z: c=0.004% p=1.058% l=0.028%)` | `compton<=0.17%; pe<=0.6%; left<=0.17%` |
+| 20 | +x compton off 0.3% | True | FAIL | FAIL | `worst c=0.333%, p=0.058%, l=0.028% (+x: c=0.333% p=0.027% l=0.021%)` | `compton<=0.17%; pe<=0.6%; left<=0.17%` |
+| 20 | +y escaped energy off 0.3% | True | FAIL | FAIL | `worst c=0.032%, p=0.058%, l=0.295% (+y: c=0.019% p=0.018% l=0.295%)` | `compton<=0.17%; pe<=0.6%; left<=0.17%` |
+| 2 | RIGHT reference | False | PASS | PASS | `u(0)=5.96046448e-08, u(max)=0.99999994` | `exact 2^-24 and 1 - 2^-24` |
+| 2 | without +0.5 | False | FAIL | FAIL | `u(0)=0, u(max)=0.999999881` | `exact 2^-24 and 1 - 2^-24` |
+| 2 | u(0) wrong only | True | FAIL | FAIL | `u(0)=0, u(max)=0.99999994` | `exact 2^-24 and 1 - 2^-24` |
+| 2 | u(max) wrong only | True | FAIL | FAIL | `u(0)=5.96046448e-08, u(max)=1` | `exact 2^-24 and 1 - 2^-24` |
+| 4 | RIGHT reference | False | PASS | PASS | `tab_bad=0, half=0.00015%, e10=0.00000%, e512=0.00010%` | `tab_bad=0; half<=0.002%; edges<=0.01%` |
+| 4 | row not kept to 254 (log +2 ULP, oob=0) | False | FAIL | FAIL | `tab_bad=0, half=0.00041%, e10=0.00015%, e512=100.00000%` | `tab_bad=0; half<=0.002%; edges<=0.01%` |
+| 4 | photoelectric x 1.5 | False | FAIL | FAIL | `tab_bad=0, half=50.00022%, e10=50.00001%, e512=50.00015%` | `tab_bad=0; half<=0.002%; edges<=0.01%` |
+| 4 | no straight line between rows | False | FAIL | FAIL | `tab_bad=0, half=3.23601%, e10=0.00000%, e512=4.24418%` | `tab_bad=0; half<=0.002%; edges<=0.01%` |
+| 4 | Klein-Nishina formula instead of table | False | FAIL | FAIL | `tab_bad=0, half=45.94948%, e10=45.50764%, e512=0.40307%` | `tab_bad=0; half<=0.002%; edges<=0.01%` |
+| 4 | one table entry corrupted | True | FAIL | FAIL | `tab_bad=1, half=0.00050%, e10=0.00000%, e512=0.00010%` | `tab_bad=0; half<=0.002%; edges<=0.01%` |
+| 4 | mu at 10 keV off 0.05% | True | FAIL | FAIL | `tab_bad=0, half=0.00015%, e10=0.05000%, e512=0.00010%` | `tab_bad=0; half<=0.002%; edges<=0.01%` |
+| 4 | mu halfway off 0.005% | True | FAIL | FAIL | `tab_bad=0, half=0.00514%, e10=0.00000%, e512=0.00010%` | `tab_bad=0; half<=0.002%; edges<=0.01%` |
+| 5 | RIGHT reference | False | PASS | PASS | `all exact` | `all 6 sub-checks exact` |
+| 5 | no carry to high word | False | FAIL | FAIL | `0xffffffff+1=0; 3x=2134886912; one=3347116913!=71780052303410033; mod30 mismatch` | `all 6 sub-checks exact` |
+| 5 | 0xffffffff+1 wrong | True | FAIL | FAIL | `0xffffffff+1=0` | `all 6 sub-checks exact` |
+| 5 | 0+0 wrong | True | FAIL | FAIL | `0+0=1` | `all 6 sub-checks exact` |
+| 5 | 3x2143284736 wrong | True | FAIL | FAIL | `3x=6429854207` | `all 6 sub-checks exact` |
+| 5 | one-counter sum off by 1 | True | FAIL | FAIL | `one=71780052303410032!=71780052303410033` | `all 6 sub-checks exact` |
+| 5 | mod-30 counter off by 1 | True | FAIL | FAIL | `mod30 mismatch` | `all 6 sub-checks exact` |
+| 5 | 4096 jobs off by 1 | True | FAIL | FAIL | `jobs=4095` | `all 6 sub-checks exact` |
+| 6 | RIGHT reference | False | PASS | PASS | `size=4194304, bad=0` | `every counter 0..4194303 == 1` |
+| 6 | end of job not checked | False | FAIL | FAIL | `size=4194304, bad=1312` | `every counter 0..4194303 == 1` |
+| 6 | photon number off by 1 | True | FAIL | FAIL | `size=4194304, bad=1` | `every counter 0..4194303 == 1` |
+| 6 | size mismatch (4194303) | True | FAIL | FAIL | `size=4194303, bad=-1` | `every counter 0..4194303 == 1` |
+| 7 | RIGHT reference | False | PASS | PASS | `outside=0, chi2=114.86` | `outside=0; chi2<180.8` |
+| 7 | beam 10.2 cm wide | False | FAIL | FAIL | `outside=38820, chi2=1609.18` | `outside=0; chi2<180.8` |
+| 7 | x and y from same word | False | FAIL | FAIL | `outside=0, chi2=9000189.72` | `outside=0; chi2<180.8` |
+| 7 | beam 10.01 cm wide (bounds only) | True | FAIL | FAIL | `outside=1992, chi2=120.25` | `outside=0; chi2<180.8` |
+| 8 | RIGHT reference | False | PASS | PASS | `8a:PASS(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0) \| 8b:PASS(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0) \| 8c:PASS(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0)` | `all 3 beams within limits` |
+| 8 | same word for path and type | False | FAIL | FAIL | `8a:FAIL(life_diff=112, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| life_diff=112>20) \| 8b:FAIL(life_diff=651, start=0.00e+00, path_r=0.002, place_r=0.002, cos=9.99e-01, dir=9.99e-01, slice_bad=0, type_bad=489 \| type_bad=489; cos=0.999246>0.00001; dir=0.999246>0.001; life_diff=651>20) \| 8c:PASS(life_diff=5, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | same word for type and turn angle | False | FAIL | FAIL | `8a:FAIL(life_diff=477, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.90e+00, slice_bad=0, type_bad=0 \| dir=1.90184>0.001; life_diff=477>20) \| 8b:FAIL(life_diff=163, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.97e+00, slice_bad=0, type_bad=0 \| dir=1.96939>0.001; life_diff=163>20) \| 8c:FAIL(life_diff=534, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.79e+00, slice_bad=0, type_bad=0 \| dir=1.79397>0.001; life_diff=534>20)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | same word for path and turn angle | False | FAIL | FAIL | `8a:FAIL(life_diff=468, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.96e+00, slice_bad=0, type_bad=0 \| dir=1.96357>0.001; life_diff=468>20) \| 8b:FAIL(life_diff=160, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.99e+00, slice_bad=0, type_bad=0 \| dir=1.99082>0.001; life_diff=160>20) \| 8c:FAIL(life_diff=526, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.83e+00, slice_bad=0, type_bad=0 \| dir=1.83274>0.001; life_diff=526>20)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | same word for type and turn angle from step 2 on | False | FAIL | FAIL | `8a:FAIL(life_diff=429, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| life_diff=429>20) \| 8b:FAIL(life_diff=159, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| life_diff=159>20) \| 8c:FAIL(life_diff=387, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| life_diff=387>20)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | turn angle only from 0 to pi | False | FAIL | FAIL | `8a:FAIL(life_diff=471, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.99e+00, slice_bad=0, type_bad=0 \| dir=1.99016>0.001; life_diff=471>20) \| 8b:FAIL(life_diff=162, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.96e+00, slice_bad=0, type_bad=0 \| dir=1.96361>0.001; life_diff=162>20) \| 8c:FAIL(life_diff=512, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.85e+00, slice_bad=0, type_bad=0 \| dir=1.84566>0.001; life_diff=512>20)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | vacuum treated as water | False | FAIL | FAIL | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=853.050, cos=0.00e+00, dir=1.86e-07, slice_bad=1, type_bad=0 \| place_ratio=853.0496>1; slice_bad=1) \| 8b:FAIL(life_diff=2, start=0.00e+00, path_r=0.002, place_r=2520.105, cos=0.00e+00, dir=1.86e-07, slice_bad=1, type_bad=0 \| place_ratio=2520.1053>1; slice_bad=1) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=861.301, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| place_ratio=861.3013>1)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | 0.0001 cm added to every flight | False | FAIL | FAIL | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=9.747, place_r=9.747, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| path_ratio=9.7475>1; place_ratio=9.7475>1) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=9.923, place_r=9.923, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| path_ratio=9.9231>1; place_ratio=9.9231>1) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=9.748, place_r=8.442, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| path_ratio=9.7475>1; place_ratio=8.4416>1)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | tilted beam starts straight in front of face | False | FAIL | FAIL | `8a:PASS(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0) \| 8b:PASS(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0) \| 8c:FAIL(life_diff=11, start=4.08e-02, path_r=0.004, place_r=3979.424, cos=9.92e-01, dir=9.22e-01, slice_bad=20, type_bad=5 \| start=0.0408251>0.00001; place_ratio=3979.4242>1; slice_bad=20; type_bad=5; cos=0.991717>0.00001; dir=0.922015>0.001)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | beam width always 10 cm if > 0 | False | FAIL | FAIL | `8a:PASS(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0) \| 8b:FAIL(life_diff=1, start=3.00e+00, path_r=0.002, place_r=279300.410, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| start=2.99668>0.00001; place_ratio=279300.4095>1) \| 8c:FAIL(life_diff=212, start=4.99e+00, path_r=0.004, place_r=422053.227, cos=0.00e+00, dir=1.86e-07, slice_bad=59, type_bad=59 \| start=4.99446>0.00001; place_ratio=422053.2272>1; slice_bad=59; type_bad=59; life_diff=212>20)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | beam width never above 10 cm | False | FAIL | FAIL | `8a:PASS(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0) \| 8b:PASS(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0) \| 8c:FAIL(life_diff=212, start=4.99e+00, path_r=0.004, place_r=422053.227, cos=0.00e+00, dir=1.86e-07, slice_bad=59, type_bad=59 \| start=4.99446>0.00001; place_ratio=422053.2272>1; slice_bad=59; type_bad=59; life_diff=212>20)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | beam width never below 10 cm | False | FAIL | FAIL | `8a:PASS(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0) \| 8b:FAIL(life_diff=1, start=3.00e+00, path_r=0.002, place_r=279300.410, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| start=2.99668>0.00001; place_ratio=279300.4095>1) \| 8c:PASS(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | Compton hit not counted at cutoff | False | FAIL | FAIL | `8a:PASS(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0) \| 8b:PASS(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| sum(w14)=2742 != compton+pe=2510)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | start shifted 0.001 cm | True | FAIL | FAIL | `8a:FAIL(life_diff=0, start=1.00e-03, path_r=0.004, place_r=97.468, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| start=0.00100005>0.00001; place_ratio=97.4684>1) \| 8b:FAIL(life_diff=0, start=1.00e-03, path_r=0.002, place_r=99.235, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| start=0.00100005>0.00001; place_ratio=99.2354>1) \| 8c:FAIL(life_diff=0, start=1.00e-03, path_r=0.004, place_r=97.515, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| start=0.0010004>0.00001; place_ratio=97.5149>1)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | record place shifted 0.01 cm | True | FAIL | FAIL | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=974.754, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| place_ratio=974.7535>1) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=992.307, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| place_ratio=992.3067>1) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=974.777, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| place_ratio=974.7767>1)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | record path shifted 0.01 cm | True | FAIL | FAIL | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=974.754, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| path_ratio=974.7543>1) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=992.308, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| path_ratio=992.3076>1) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=974.754, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| path_ratio=974.7544>1)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | record slice off by 1 | True | FAIL | FAIL | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=939, type_bad=0 \| slice_bad=939) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=1000, type_bad=0 \| slice_bad=1000) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=890, type_bad=0 \| slice_bad=890)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | record type flipped | True | FAIL | FAIL | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=939 \| type_bad=939) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=1000 \| type_bad=1000) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=890 \| type_bad=890)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | record cosine biased 0.001 | True | FAIL | FAIL | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=1.00e-03, dir=1.86e-07, slice_bad=0, type_bad=0 \| cos=0.00100005>0.00001) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=1.00e-03, dir=1.86e-07, slice_bad=0, type_bad=0 \| cos=0.00100005>0.00001) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=1.00e-03, dir=1.86e-07, slice_bad=0, type_bad=0 \| cos=0.001>0.00001)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | record dir biased 0.01 | True | FAIL | FAIL | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.00e-02, slice_bad=0, type_bad=0 \| dir=0.0100002>0.001) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.00e-02, slice_bad=0, type_bad=0 \| dir=0.0100001>0.001) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.00e-02, slice_bad=0, type_bad=0 \| dir=0.0100001>0.001)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 8 | left counter off by 1 | True | FAIL | FAIL | `8a:FAIL(life_diff=0, start=0.00e+00, path_r=0.004, place_r=0.004, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| count(w15==30)=892 != left=893) \| 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| count(w15==30)=121 != left=122) \| 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.004, place_r=0.082, cos=0.00e+00, dir=1.86e-07, slice_bad=0, type_bad=0 \| count(w15==30)=758 != left=759)` | `start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters` |
+| 9.4 | counts(510.99891) f32 rounding | False | PASS | PASS | `2143284736` | `==2143284736` |
+| 9 | RIGHT reference | False | PASS | PASS | `chi2=31.92, share=0.055844 (0.041%), max_bin_diff=2` | `chi2<82.0; share_rel<=0.55%; bin_diff<=100` |
+| 9 | vacuum as water, lost | False | FAIL | FAIL | `chi2=21871.38, share=0.064888 (16.243%), max_bin_diff=126620` | `chi2<82.0; share_rel<=0.55%; bin_diff<=100` |
+| 9 | box borders 0.001 cm too far in | False | FAIL | FAIL | `chi2=41.28, share=0.055946 (0.223%), max_bin_diff=1424` | `chi2<82.0; share_rel<=0.55%; bin_diff<=100` |
+| 9 | no-hit share off 0.6% | True | FAIL | FAIL | `chi2=63.98, share=0.056179 (0.641%), max_bin_diff=4691` | `chi2<82.0; share_rel<=0.55%; bin_diff<=100` |
+| 9 | first hits swap 200 between slice 0/1 | True | FAIL | FAIL | `chi2=32.58, share=0.055844 (0.041%), max_bin_diff=200` | `chi2<82.0; share_rel<=0.55%; bin_diff<=100` |
+
+### Step 1 try 2 `stub` — Chrome/RTX 3050 (commit `93bd245`, 50 checks, NEVER counts as an engine pass)
+
+| Test | Check | Expected | Got | Measured | Limit |
+|---|---|---|---|---|---|
+| 1 | Philox | PASS | PASS | `official_bad=0, random_bad=0` | `0 mismatches (3 official + 4096 random)` |
+| 2 | Decimal unit() | PASS | PASS | `u(0)=5.96046448e-08, u(max)=0.99999994` | `exact 2^-24 and 1 - 2^-24` |
+| 3 | Math of the card | PASS | PASS | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33` | `device_test.ts limits` |
+| 4 | Table | PASS | PASS | `tab_bad=0, half=0.00032%, e10=0.00001%, e512=0.00013%` | `tab_bad=0; half<=0.002%; edges<=0.01%` |
+| 5 | Dose counter | PASS | PASS | `all exact` | `all 6 sub-checks exact` |
+| 6 | Photon numbers | PASS | PASS | `size=4194304, bad=0` | `size=4194304, bad=0` |
+| 7 | Start square | PASS | PASS | `outside=0, chi2=114.86` | `outside=0; chi2<180.8` |
+| 10 | Scatter angle | PASS | PASS | `chi2=59.34, e_rel=0.000018%, bad_ok=0` | `chi2<111.1; e_rel<=0.0005%; bad_ok=0` |
+| 11a | Direction (small) | PASS | PASS | `dot=0.000001, comp=0.000000, chi2=62.38` | `dot<=0.0005; comp<=0.001; chi2<89.9` |
+| 15a | Error counters (small) | PASS | PASS | `got=[22, 18, 6, 21, 2, 17, 21, 23, 2]` | `all 9 words exact` |
+| 3 | log relative error 0.00001 | FAIL | FAIL | `log_unit_abs_mid=6.95e-06, log_unit_ulp_out=168, log_energy_ulp=169, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33` | `device_test.ts limits` |
+| 3 | sine wrong by 0.001 | FAIL | FAIL | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=0.001, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33` | `device_test.ts limits` |
+| 3 | log [0.5,2] abs error 0.00001 | FAIL | FAIL | `log_unit_abs_mid=1.02e-05, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33` | `device_test.ts limits` |
+| 3 | log unit outside [0.5,2] error | FAIL | FAIL | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=168, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33` | `device_test.ts limits` |
+| 3 | log energies [10,512] error | FAIL | FAIL | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=169, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33` | `device_test.ts limits` |
+| 3 | exp error | FAIL | FAIL | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=5.59e+03, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33` | `device_test.ts limits` |
+| 3 | cosine wrong by 0.001 | FAIL | FAIL | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=0.001, div_ulp=1.96, invsqrt_ulp=1.33` | `device_test.ts limits` |
+| 3 | division error | FAIL | FAIL | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.68e+03, invsqrt_ulp=1.33` | `device_test.ts limits` |
+| 3 | inverseSqrt error | FAIL | FAIL | `log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.68e+03` | `device_test.ts limits` |
+| 17_stub | RIGHT stub forward | PASS | PASS | `jobs=5` | `exact job size and order (stub, NOT test 17 itself)` |
+| 17_stub | RIGHT stub reverse | PASS | PASS | `jobs=5` | `exact job size and order (stub, NOT test 17 itself)` |
+| 17_stub | ignore photonsPerJob | FAIL | FAIL | `jobs=1` | `exact job size and order (stub, NOT test 17 itself)` |
+| 17_stub | ignore reverseJobs | FAIL | FAIL | `jobs=5` | `exact job size and order (stub, NOT test 17 itself)` |
+| 22 | RIGHT Test 22 (27 cases incl. filler) | PASS | PASS | `failures=[]` | `all refusals and scopes enforced` |
+| 22 | missing energy refusal | FAIL | FAIL | `[{'name': 'energy_9', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing energy_513 refusal | FAIL | FAIL | `[{'name': 'energy_513', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing cutoff_9 refusal | FAIL | FAIL | `[{'name': 'cutoff_9', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing photons_999 refusal | FAIL | FAIL | `[{'name': 'photons_999', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing photons_400000001 refusal | FAIL | FAIL | `[{'name': 'photons_400000001', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing photonsPerJob_0 refusal | FAIL | FAIL | `[{'name': 'photonsPerJob_0', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing bad_table_byte refusal | FAIL | FAIL | `[{'name': 'bad_table_byte', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing face_inside_box refusal | FAIL | FAIL | `[{'name': 'face_inside_box', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing dir_out_of_box refusal | FAIL | FAIL | `[{'name': 'dir_out_of_box', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing beam1_on_side_face refusal | FAIL | FAIL | `[{'name': 'beam1_on_side_face', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing beam_neg1 refusal | FAIL | FAIL | `[{'name': 'beam_neg1', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing beam10_face_14_0_0 refusal | FAIL | FAIL | `[{'name': 'beam10_face_14_0_0', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | square checked only on + side | FAIL | FAIL | `[{'name': 'beam10_face_n14_0_0', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | square checked only along x | FAIL | FAIL | `[{'name': 'beam10_face_0_14_0', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing beam10_face_0_n14_0 refusal | FAIL | FAIL | `[{'name': 'beam10_face_0_n14_0', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing grazing_dir refusal | FAIL | FAIL | `[{'name': 'grazing_dir', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing dir_len_1001 refusal | FAIL | FAIL | `[{'name': 'dir_len_1001', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing dir_len_100005 refusal | FAIL | FAIL | `[{'name': 'dir_len_100005', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing workgroups_65536 refusal | FAIL | FAIL | `[{'name': 'workgroups_65536', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing face_15_dir_001 refusal | FAIL | FAIL | `[{'name': 'face_15_dir_001', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing NaN refusal | FAIL | FAIL | `[{'name': 'start_energy_nan', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing photons_1000_5 refusal | FAIL | FAIL | `[{'name': 'photons_1000_5', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing device-lost check | FAIL | FAIL | `[{'name': 'device_destroyed', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | error scope ignored | FAIL | FAIL | `[{'name': 'scope_validation', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing out-of-memory scope | FAIL | FAIL | `[{'name': 'scope_oom', 'refused': False}]` | `all refusals and scopes enforced` |
+| 22 | missing internal scope | FAIL | FAIL | `[{'name': 'scope_internal', 'refused': False}]` | `all refusals and scopes enforced` |

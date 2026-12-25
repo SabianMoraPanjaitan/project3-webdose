@@ -1,0 +1,40 @@
+{
+  "command": "selftest",
+  "test": "18",
+  "seed": 2001800,
+  "commit": "93bd245",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "18",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "unreachable=0; chi2<65.42 (df=20)",
+      "measured": "unreachable=0, chi2=23.62 (df=20)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "18",
+      "name": "distance taken along z instead of beam",
+      "added": false,
+      "limit": "unreachable=0; chi2<65.42 (df=20)",
+      "measured": "unreachable=0, chi2=853911.75 (df=20)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "18",
+      "name": "unreachable slice has 1 hit",
+      "added": true,
+      "limit": "unreachable=0; chi2 p>=1e-6",
+      "measured": "unreachable_hits=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}
