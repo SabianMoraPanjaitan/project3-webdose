@@ -902,9 +902,7 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome]]:
     add("8", "beam width never above 10 cm", False, False, _check_t8_triple(table, secret8, t8_refs, {"beam_never_above_10": True}))
     add("8", "beam width never below 10 cm", False, False, _check_t8_triple(table, secret8, t8_refs, {"beam_never_below_10": True}))
     add("8", "Compton hit not counted at cutoff", False, False, _check_t8_triple(table, secret8, t8_refs, {"skip_compton_at_cutoff": True}))
-    add("8", "start shifted 0.001 cm (record only)", True, False, _check_t8_clone({"record_start_x_shift": 0.001}))
-    add("8", "record place shifted 0.01 cm", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_place_shift": 0.01}))
-    # Isolate path ratio alone (post-run record word 4)
+    # Isolate start and path ratio alone (post-run record words 1..3 and 4)
     def _check_t8_clone(mut_c: dict) -> CheckResult:
         configs = [
             ("8a", RunSettings(seed=secret8, photons=1000, start_energy=ELECTRON_MASS_KEV, beam_size=10.0)),
@@ -921,6 +919,8 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome]]:
                 failed.append(r)
         return CheckResult("8", "Photon by photon (3 beams)", len(failed) == 0, failed[0].limit if failed else "all 3 beams within limits", " | ".join(summaries), "all 3 pass")
 
+    add("8", "start shifted 0.001 cm (record only)", True, False, _check_t8_clone({"record_start_x_shift": 0.001}))
+    add("8", "record place shifted 0.01 cm", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_place_shift": 0.01}))
     add("8", "record path shifted 0.01 cm", True, False, _check_t8_clone({"record_path_shift": 0.01}))
     add("8", "record slice off by 1", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_slice_offset": 1}))
     add("8", "record type flipped", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_flip_type": True}))
