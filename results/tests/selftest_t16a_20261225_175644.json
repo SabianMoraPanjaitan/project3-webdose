@@ -1,0 +1,20 @@
+{
+  "command": "selftest",
+  "test": "16a",
+  "seed": 2001600,
+  "commit": "65e9559",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "16a",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    }
+  ]
+}

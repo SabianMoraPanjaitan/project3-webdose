@@ -1,0 +1,90 @@
+{
+  "command": "selftest",
+  "test": "5",
+  "seed": 2000500,
+  "commit": "1197a23",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "5",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "all 6 sub-checks exact",
+      "measured": "all exact",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "5",
+      "name": "no carry to high word",
+      "added": false,
+      "limit": "all 6 sub-checks exact",
+      "measured": "0xffffffff+1=0; 3x=2134886912; one=3347116913!=71780052303410033; mod30 mismatch",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "5",
+      "name": "0xffffffff+1 wrong",
+      "added": true,
+      "limit": "all 6 sub-checks exact",
+      "measured": "0xffffffff+1=0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "5",
+      "name": "0+0 wrong",
+      "added": true,
+      "limit": "all 6 sub-checks exact",
+      "measured": "0+0=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "5",
+      "name": "3x2143284736 wrong",
+      "added": true,
+      "limit": "all 6 sub-checks exact",
+      "measured": "3x=6429854207",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "5",
+      "name": "one-counter sum off by 1",
+      "added": true,
+      "limit": "all 6 sub-checks exact",
+      "measured": "one=71780052303410032!=71780052303410033",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "5",
+      "name": "mod-30 counter off by 1",
+      "added": true,
+      "limit": "all 6 sub-checks exact",
+      "measured": "mod30 mismatch",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "5",
+      "name": "4096 jobs off by 1",
+      "added": true,
+      "limit": "all 6 sub-checks exact",
+      "measured": "jobs=4095",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

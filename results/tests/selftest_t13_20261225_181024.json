@@ -1,0 +1,40 @@
+{
+  "command": "selftest",
+  "test": "13",
+  "seed": 2001300,
+  "commit": "1197a23",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "13",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "within 0.8% of 0.306993",
+      "measured": "share=0.307172 (0.058%)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "13",
+      "name": "cutoff fixed at 10 keV",
+      "added": false,
+      "limit": "within 0.8% of 0.306993",
+      "measured": "share=0.000000 (100.000%)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "13",
+      "name": "cutoff 5% too high",
+      "added": false,
+      "limit": "within 0.8% of 0.306993",
+      "measured": "share=0.324230 (5.615%)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

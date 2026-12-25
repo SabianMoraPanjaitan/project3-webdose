@@ -1,0 +1,185 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "3891115",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "22",
+  "name": "Refusals, error scopes, and 0xDEADBEEF filler",
+  "seed": 2002200,
+  "shader_sha256": "empty_stub_shader",
+  "right_pass": true,
+  "right_failures": [],
+  "right_cases": [
+    {
+      "name": "energy_9",
+      "refused": true
+    },
+    {
+      "name": "energy_513",
+      "refused": true
+    },
+    {
+      "name": "cutoff_9",
+      "refused": true
+    },
+    {
+      "name": "photons_999",
+      "refused": true
+    },
+    {
+      "name": "photons_400000001",
+      "refused": true
+    },
+    {
+      "name": "photonsPerJob_0",
+      "refused": true
+    },
+    {
+      "name": "bad_table_byte",
+      "refused": true
+    },
+    {
+      "name": "face_inside_box",
+      "refused": true
+    },
+    {
+      "name": "dir_out_of_box",
+      "refused": true
+    },
+    {
+      "name": "beam1_on_side_face",
+      "refused": true
+    },
+    {
+      "name": "beam_neg1",
+      "refused": true
+    },
+    {
+      "name": "beam10_face_14_0_0",
+      "refused": true
+    },
+    {
+      "name": "beam10_face_n14_0_0",
+      "refused": true
+    },
+    {
+      "name": "beam10_face_0_14_0",
+      "refused": true
+    },
+    {
+      "name": "beam10_face_0_n14_0",
+      "refused": true
+    },
+    {
+      "name": "grazing_dir",
+      "refused": true
+    },
+    {
+      "name": "dir_len_1001",
+      "refused": true
+    },
+    {
+      "name": "dir_len_100005",
+      "refused": true
+    },
+    {
+      "name": "workgroups_65536",
+      "refused": true
+    },
+    {
+      "name": "face_15_dir_001",
+      "refused": true
+    },
+    {
+      "name": "start_energy_nan",
+      "refused": true
+    },
+    {
+      "name": "photons_1000_5",
+      "refused": true
+    },
+    {
+      "name": "device_destroyed",
+      "refused": true
+    },
+    {
+      "name": "scope_validation",
+      "refused": true
+    },
+    {
+      "name": "scope_oom",
+      "refused": true
+    },
+    {
+      "name": "scope_internal",
+      "refused": true
+    },
+    {
+      "name": "filler_deadbeef_detected",
+      "refused": true
+    }
+  ],
+  "mutants": [
+    {
+      "test": "22",
+      "name": "missing energy refusal",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "[{'name': 'energy_9', 'refused': False}]",
+      "limit": "all refusals and scopes enforced"
+    },
+    {
+      "test": "22",
+      "name": "missing NaN refusal",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "[{'name': 'start_energy_nan', 'refused': False}]",
+      "limit": "all refusals and scopes enforced"
+    },
+    {
+      "test": "22",
+      "name": "square checked only along x",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "[{'name': 'beam10_face_0_14_0', 'refused': False}]",
+      "limit": "all refusals and scopes enforced"
+    },
+    {
+      "test": "22",
+      "name": "square checked only on + side",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "[{'name': 'beam10_face_n14_0_0', 'refused': False}]",
+      "limit": "all refusals and scopes enforced"
+    },
+    {
+      "test": "22",
+      "name": "missing device-lost check",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "[{'name': 'device_destroyed', 'refused': False}]",
+      "limit": "all refusals and scopes enforced"
+    },
+    {
+      "test": "22",
+      "name": "error scope ignored",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "[{'name': 'scope_validation', 'refused': False}]",
+      "limit": "all refusals and scopes enforced"
+    }
+  ],
+  "status": "PASS",
+  "expected": "right PASS, mutants FAIL"
+}

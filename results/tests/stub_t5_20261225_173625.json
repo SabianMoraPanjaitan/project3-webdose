@@ -1,0 +1,19 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "ce40b49",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "5",
+  "name": "Dose counter",
+  "seed": 2000500,
+  "shader_sha256": "979a1118e98a20c9f03715afaa91b85fc1d9e0fb34f46b425b88c89f553aec34",
+  "limit": "all 6 sub-checks exact",
+  "measured": "all exact",
+  "status": "PASS",
+  "expected": "PASS"
+}

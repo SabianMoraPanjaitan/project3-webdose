@@ -1,0 +1,60 @@
+{
+  "command": "selftest",
+  "test": "10",
+  "seed": 2001000,
+  "commit": "65e9559",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "10",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+      "measured": "chi2=59.34, e_rel=0.000016%, bad_ok=0",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "10",
+      "name": "u1 and u2 from same word",
+      "added": false,
+      "limit": "chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+      "measured": "chi2=30947542.09, e_rel=0.000016%, bad_ok=0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "10",
+      "name": "gives up after 8 tries",
+      "added": false,
+      "limit": "chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+      "measured": "chi2=869624.03, e_rel=0.000016%, bad_ok=336000",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "10",
+      "name": "new energy off 0.001%",
+      "added": true,
+      "limit": "chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+      "measured": "chi2=59.34, e_rel=0.001023%, bad_ok=0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "10",
+      "name": "1 of 16M returns ok=False",
+      "added": true,
+      "limit": "chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+      "measured": "chi2=59.34, e_rel=0.000016%, bad_ok=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "command": "selftest",
+  "test": "16b",
+  "seed": 2001600,
+  "commit": "1197a23",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "16b",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    }
+  ]
+}

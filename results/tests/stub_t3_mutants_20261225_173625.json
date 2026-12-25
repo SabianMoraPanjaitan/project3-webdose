@@ -1,0 +1,99 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "ce40b49",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "3",
+  "name": "Test 3 shader-injection wrong versions",
+  "seed": 2000300,
+  "shader_sha256": "injected_mutants",
+  "results": [
+    {
+      "test": "3",
+      "name": "log relative error 0.00001",
+      "added": false,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "log_unit_abs_mid=6.95e-06, log_unit_ulp_out=168, log_energy_ulp=169, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits"
+    },
+    {
+      "test": "3",
+      "name": "sine wrong by 0.001",
+      "added": false,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=0.001, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits"
+    },
+    {
+      "test": "3",
+      "name": "log [0.5,2] abs error 0.00001",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "log_unit_abs_mid=1.02e-05, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits"
+    },
+    {
+      "test": "3",
+      "name": "log energies [10,512] error",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=169, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits"
+    },
+    {
+      "test": "3",
+      "name": "exp error",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=5.59e+03, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits"
+    },
+    {
+      "test": "3",
+      "name": "cosine wrong by 0.001",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=0.001, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits"
+    },
+    {
+      "test": "3",
+      "name": "division error",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.68e+03, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits"
+    },
+    {
+      "test": "3",
+      "name": "inverseSqrt error",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.68e+03",
+      "limit": "device_test.ts limits"
+    }
+  ],
+  "status": "PASS",
+  "expected": "all mutants FAIL"
+}

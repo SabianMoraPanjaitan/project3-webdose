@@ -1,0 +1,16 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "commit": "3e41ccc",
+  "driver": "610.91",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "error": null,
+  "uncapturedError": "Error while parsing WGSL: :207:7 error: 'target' is a reserved keyword\n  let target = select(0u, thread % 30u, settings.run_number == 2u);\n      ^^^^^^\n\n\n - While calling [Device].CreateShaderModule([ShaderModuleDescriptor]).\n\n---\n[Invalid ShaderModule (unlabeled)] is invalid due to a previous error.\n - While validating compute stage ([Invalid ShaderModule (unlabeled)], entryPoint: \"main\").\n - While calling [Device].CreateComputePipeline([ComputePipelineDescriptor]).\n\n---\n[Invalid ComputePipeline (unlabeled)] is invalid due to a previous error.\n - While Validating GetBindGroupLayout (0) on [Invalid ComputePipeline (unlabeled)]\n\n---\n[Invalid BindGroupLayout (unlabeled)] is invalid due to a previous error.\n - While validating [BindGroupDescriptor] against [Invalid BindGroupLayout (unlabeled)]\n - While calling [Device].CreateBindGroup([BindGroupDescriptor]).\n\n---\n[Invalid ComputePipeline (unlabeled)] is invalid due to a previous error.\n - While encoding [ComputePassEncoder (unlabeled)].SetPipeline([Invalid ComputePipeline (unlabeled)]).\n - While finishing [CommandEncoder (unlabeled)].\n\n---\n[Invalid CommandBuffer] is invalid due to a previous error.\n - While calling [Queue].Submit([[Invalid CommandBuffer]])\n\n---\n[Invalid ComputePipeline (unlabeled)] is invalid due to a previous error.\n - While encoding [ComputePassEncoder (unlabeled)].SetPipeline([Invalid ComputePipeline (unlabeled)]).\n - While finishing [CommandEncoder (unlabeled)].\n\n---\n[Invalid CommandBuffer] is invalid due to a previous error.\n - While calling [Queue].Submit([[Invalid CommandBuffer]])\n\n---\n[Invalid ComputePipeline (unlabeled)] is invalid due to a previous error.\n - While encoding [ComputePassEncoder (unlabeled)].SetPipeline([Invalid ComputePipeline (unlabeled)]).\n - While finishing [CommandEncoder (unlabeled)].\n\n---\n[Invalid CommandBuffer] is invalid due to a previous error.\n - While calling [Queue].Submit([[Invalid CommandBuffer]])\n",
+  "deviceLost": null,
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "chrome": "159.0.8154.113"
+}

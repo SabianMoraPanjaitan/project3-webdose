@@ -1,0 +1,50 @@
+{
+  "command": "selftest",
+  "test": "7",
+  "seed": 2000700,
+  "commit": "65e9559",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "7",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "outside=0; chi2<180.8",
+      "measured": "outside=0, chi2=114.86",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "7",
+      "name": "beam 10.2 cm wide",
+      "added": false,
+      "limit": "outside=0; chi2<180.8",
+      "measured": "outside=38820, chi2=1609.18",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "7",
+      "name": "x and y from same word",
+      "added": false,
+      "limit": "outside=0; chi2<180.8",
+      "measured": "outside=0, chi2=9000189.72",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "7",
+      "name": "beam 10.01 cm wide (bounds only)",
+      "added": true,
+      "limit": "outside=0; chi2<180.8",
+      "measured": "outside=1992, chi2=120.25",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

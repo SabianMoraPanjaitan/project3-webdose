@@ -1,0 +1,110 @@
+{
+  "command": "selftest",
+  "test": "14",
+  "seed": 2001400,
+  "commit": "1197a23",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "14",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "all 6 rules exact",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "14",
+      "name": "lowest 8 bits of deposit cut off",
+      "added": false,
+      "limit": "all 6 rules exact",
+      "measured": "energy 135227939911936+79100490996400 != 214328473600000",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "14",
+      "name": "dose picture one slice too deep",
+      "added": false,
+      "limit": "all 6 rules exact",
+      "measured": "picture slice mismatch at slices [0, 1, 2, 3, 4]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "14",
+      "name": "error word nonzero",
+      "added": true,
+      "limit": "all 6 rules exact",
+      "measured": "error words nonzero: [1, 0, 0, 0, 0, 0, 0, 0, 0]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "14",
+      "name": "finished mismatch",
+      "added": true,
+      "limit": "all 6 rules exact",
+      "measured": "finished 99999 != 100000",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "14",
+      "name": "photon sum mismatch",
+      "added": true,
+      "limit": "all 6 rules exact",
+      "measured": "photon_sum 4999950001 != 4999950000",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "14",
+      "name": "endings mismatch",
+      "added": true,
+      "limit": "all 6 rules exact",
+      "measured": "endings 11365+0+88636 != 100000",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "14",
+      "name": "first_hits+no_hit mismatch",
+      "added": true,
+      "limit": "all 6 rules exact",
+      "measured": "first_hits+no_hit 94407+5649 != 100000",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "14",
+      "name": "header seed mismatch",
+      "added": true,
+      "limit": "all 6 rules exact",
+      "measured": "seed 2001401 != 2001400",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "14",
+      "name": "0xDEADBEEF filler left",
+      "added": true,
+      "limit": "all 6 rules exact",
+      "measured": "0xDEADBEEF filler left in reading buffer",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "command": "selftest",
+  "test": "15c",
+  "seed": 2001500,
+  "commit": "65e9559",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "15c",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "L1/sum <= 0.5%",
+      "measured": "0.0000%",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "15c",
+      "name": "photon number through 32-bit float",
+      "added": false,
+      "limit": "L1/sum <= 0.5%",
+      "measured": "11.8735%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}
