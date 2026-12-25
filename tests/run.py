@@ -53,6 +53,7 @@ from b1_statistics import (
 )
 from checks import (
     CheckResult,
+    TEST6_COUNT_N,
     check_engine_constants,
     check_engine_wgsl_checks,
     check_run_invariants,
@@ -62,10 +63,14 @@ from checks import (
     check_test4_table,
     check_test5_add64,
     check_test6_photon_numbers,
+    check_test6_summary,
     check_test7_start_square,
+    check_test7_summary,
     check_test8_record,
     check_test9_no_hit,
     check_test10_scatter,
+    check_test10_summary,
+    check_test11a_summary,
     check_test11a_turn,
     check_test11b_engine,
     check_test12_hits,
@@ -122,6 +127,8 @@ from reference import (
     sha256_file,
     simulate,
     table_sha256,
+    unit_vec,
+    PI,
 )
 from wrong_versions import run_all_selftests
 
@@ -240,6 +247,63 @@ def _read_photons_per_job() -> int:
                     raise RuntimeError(f"Invalid photons_per_job value in engine/constants.csv: {raw!r}")
                 return int(val_f)
     raise RuntimeError("Missing photons_per_job row in engine/constants.csv")
+
+
+def _load_engine_table_bin() -> np.ndarray:
+    """Section 6 / 9.3 / 10: read engine/table.bin (2048 bytes, 512 little-endian float32)."""
+    tb_path = REPO_ROOT / "engine" / "table.bin"
+    if not tb_path.exists():
+        raise RuntimeError("Missing engine/table.bin")
+    raw = tb_path.read_bytes()
+    if len(raw) != 2048:
+        raise RuntimeError(f"engine/table.bin has wrong length {len(raw)} bytes (expected 2048)")
+    return np.frombuffer(raw, dtype="<f4").copy()
+
+
+def _build_t11a_binary_blobs(seed: int) -> tuple[list[list[float]], dict[str, bytes]]:
+    """Section 9.3 Test 11a: generate all turn() inputs in Python with the planned seed."""
+    dirs: list[list[float]] = [
+        [0.5, 0.0, math.sqrt(3.0) / 2.0],
+        [0.0, 0.5, math.sqrt(3.0) / 2.0],
+        [0.353553, 0.353553, 0.866025],
+        [1.0, 0.0, 0.0],
+        [-1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, -1.0, 0.0],
+        [0.0, 0.0, 1.0],
+        [0.0, 0.0, -1.0],
+    ]
+    blobs: dict[str, bytes] = {}
+    ph1m = np.arange(1_000_000, dtype=np.uint32)
+    for idx in range(9):
+        wx, wy, _, _ = draws_vec(ph1m, idx + 1, 0, seed)
+        c = (np.float32(2.0) * unit_vec(wx, np.float32) - np.float32(1.0)).astype("<f4")
+        phi = (np.float32(PI) * (np.float32(2.0) * unit_vec(wy, np.float32) - np.float32(1.0))).astype("<f4")
+        pair = np.empty(2_000_000, dtype="<f4")
+        pair[0::2] = c
+        pair[1::2] = phi
+        blobs[f"/t11_batch/{idx}"] = pair.tobytes()
+
+    ph_nz = np.arange(100_000, dtype=np.uint32)
+    wx, wy, wz, ww = draws_vec(ph_nz, 20, 0, seed)
+    u_r = unit_vec(wx, np.float64)
+    u_ang = unit_vec(wy, np.float64)
+    rho = 10.0 ** (-7.0 + 6.0 * u_r)
+    ang = 2.0 * PI * u_ang
+    nz = np.empty(500_000, dtype="<f4")
+    nz[0::5] = (rho * np.cos(ang)).astype("<f4")
+    nz[1::5] = (rho * np.sin(ang)).astype("<f4")
+    nz[2::5] = (-np.sqrt(1.0 - rho * rho)).astype("<f4")
+    nz[3::5] = (np.float32(2.0) * unit_vec(wz, np.float32) - np.float32(1.0)).astype("<f4")
+    nz[4::5] = (np.float32(PI) * (np.float32(2.0) * unit_vec(ww, np.float32) - np.float32(1.0))).astype("<f4")
+    blobs["/t11_nz"] = nz.tobytes()
+
+    edges = np.array([
+        0.0, 0.0, -1.0, -1.0, 0.0,
+        0.0, 0.0, 1.0, 1.0, 0.0,
+    ], dtype="<f4")
+    blobs["/t11_edges"] = edges.tobytes()
+    return dirs, blobs
 
 
 def _expected_final_shader_sha256(layout: dict[str, int], fn_wgsl: str, eng_wgsl: str) -> str:
@@ -462,10 +526,12 @@ def _run_in_chrome(
     *,
     timeout_s: int = 300,
     on_run: Any | None = None,
+    binary_routes: dict[str, bytes] | None = None,
 ) -> dict[str, Any]:
     received: dict[str, Any] = {}
     external_violation: list[str] = []
     done = threading.Event()
+    bin_map = binary_routes or {}
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -479,6 +545,14 @@ def _run_in_chrome(
             if self.path.startswith("http://") or self.path.startswith("https://"):
                 external_violation.append(self.path)
                 self.send_error(403, "external blocked")
+                return
+            if self.path in bin_map:
+                body = bin_map[self.path]
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
                 return
             if self.path == "/plan.json":
                 body = json.dumps(plan).encode("utf-8")
@@ -620,7 +694,7 @@ def _build_small_plan(
     *,
     t1_seed_override: int | None = None,
     small_only: list[str] | None = None,
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], dict[str, bytes]]:
     t1_secret_seed = t1_seed_override if t1_seed_override is not None else _draw_t1_seed()
     rng = np.random.default_rng(t1_secret_seed)
     t1_inputs = []
@@ -646,6 +720,12 @@ def _build_small_plan(
         0xFF800000,  # -Inf
     ]
     layout = json.loads((REPO_ROOT / "engine" / "layout.json").read_text(encoding="utf-8"))
+    seed_t11 = planned_seed(11)
+    need_t11 = (small_only is None) or ("11a" in small_only)
+    t11_dirs: list[list[float]] = []
+    bin_routes: dict[str, bytes] = {}
+    if need_t11:
+        t11_dirs, bin_routes = _build_t11a_binary_blobs(seed_t11)
     plan: dict[str, Any] = {
         "mode": mode,
         "table": table.tolist(),
@@ -655,15 +735,16 @@ def _build_small_plan(
         "shaders": _load_small_shaders(),
         "t1_inputs": t1_inputs,
         "t1_secret_seed": t1_secret_seed,
+        "t11_dirs": t11_dirs,
         "seed_t5": planned_seed(5),
         "seed_t7": planned_seed(7),
         "seed_t10": planned_seed(10),
-        "seed_t11": planned_seed(11),
+        "seed_t11": seed_t11,
         "t15a_bits": t15a_bits,
     }
     if small_only is not None:
         plan["small_only"] = small_only
-    return plan
+    return plan, bin_routes
 
 
 def _verify_small_results(
@@ -734,38 +815,30 @@ def _verify_small_results(
 
     if want("6"):
         if "t6" not in sm:
-            out.append(CheckResult("6", "Photon numbers", False, "size=4194304, bad=0", "missing t6", "pass"))
+            out.append(CheckResult("6", "Photon numbers", False, f"every counter 0..{TEST6_COUNT_N - 1} == 1", "missing t6", "pass"))
         else:
             t6 = sm["t6"]
-            ok6 = (t6["size"] == 4_194_304) and (t6["bad"] == 0) and (not t6["fillerFound"])
-            out.append(CheckResult("6", "Photon numbers", ok6, "size=4194304, bad=0", f"size={t6['size']}, bad={t6['bad']}", "size=4194304, bad=0"))
+            out.append(check_test6_summary(int(t6["size"]), int(t6["bad"]), bool(t6["fillerFound"])))
 
     if want("7"):
         if "t7" not in sm:
-            out.append(CheckResult("7", "Start square", False, "outside=0; chi2<180.8", "missing t7", "pass"))
+            out.append(check_test7_summary(-1, float("nan"), False))
         else:
             t7 = sm["t7"]
-            ok7 = (t7["outside"] == 0) and (float(t7["chi2"]) < 180.8) and (not t7["fillerFound"])
-            out.append(CheckResult("7", "Start square", ok7, "outside=0; chi2<180.8", f"outside={t7['outside']}, chi2={t7['chi2']:.2f}", "outside=0, chi2<180.8"))
+            out.append(check_test7_summary(int(t7["outside"]), float(t7["chi2"]), bool(t7["fillerFound"])))
 
     if want("10"):
         if "t10" not in sm:
-            out.append(CheckResult("10", "Scatter angle", False, "chi2<111.1; e_rel<=0.0005%; bad_ok=0", "missing t10", "pass"))
+            out.append(check_test10_summary([]))
         else:
-            t10 = sm["t10"]
-            worst_chi2 = max(float(e["chi2"]) for e in t10["energyStats"])
-            worst_erel = max(float(e["maxERel"]) for e in t10["energyStats"])
-            bad_ok = sum(int(e["badOk"]) for e in t10["energyStats"])
-            ok10 = (bad_ok == 0) and (worst_chi2 < 111.1) and (worst_erel <= 0.000005)
-            out.append(CheckResult("10", "Scatter angle", ok10, "chi2<111.1; e_rel<=0.0005%; bad_ok=0", f"chi2={worst_chi2:.2f}, e_rel={worst_erel*100:.6f}%, bad_ok={bad_ok}", "all within limits"))
+            out.append(check_test10_summary(list(sm["t10"]["energyStats"])))
 
     if want("11a"):
         if "t11a" not in sm:
-            out.append(CheckResult("11a", "Direction (small)", False, "dot<=0.0005; comp<=0.001; chi2<89.9", "missing t11a", "pass"))
+            out.append(check_test11a_summary(float("nan"), float("nan"), float("nan")))
         else:
             t11 = sm["t11a"]
-            ok11 = (float(t11["worstDot"]) <= 0.0005) and (float(t11["worstComp"]) <= 0.001) and (float(t11["worstChi2"]) < 89.9)
-            out.append(CheckResult("11a", "Direction (small)", ok11, "dot<=0.0005; comp<=0.001; chi2<89.9", f"dot={t11['worstDot']:.6f}, comp={t11['worstComp']:.6f}, chi2={t11['worstChi2']:.2f}", "all within limits"))
+            out.append(check_test11a_summary(float(t11["worstDot"]), float(t11["worstComp"]), float(t11["worstChi2"])))
 
     if want("15a"):
         if "t15a" not in sm:
@@ -935,8 +1008,8 @@ def cmd_stub() -> int:
     driver = _driver_version()
     table = load_table()
     fn_wgsl = (REPO_ROOT / "tests" / "stub" / "functions.wgsl").read_text(encoding="utf-8")
-    plan = _build_small_plan("stub", fn_wgsl, table)
-    resp = _run_in_chrome(plan, timeout_s=600)
+    plan, bin_routes = _build_small_plan("stub", fn_wgsl, table)
+    resp = _run_in_chrome(plan, timeout_s=600, binary_routes=bin_routes)
     if not resp.get("ok"):
         _emit_and_save("stub_ERROR", {
             "counts_as_pass": False,
@@ -999,9 +1072,38 @@ def cmd_stub() -> int:
             "limit": "all refusals and scopes enforced",
         })
 
+    sm_mut = resp.get("small_mutants") or {}
+    stub_mut_checks: dict[str, list[dict[str, Any]]] = {}
+    for tk, eval_fn in (
+        ("t6", lambda r: check_test6_summary(int(r["size"]), int(r["bad"]), bool(r["fillerFound"]))),
+        ("t7", lambda r: check_test7_summary(int(r["outside"]), float(r["chi2"]), bool(r["fillerFound"]))),
+        ("t10", lambda r: check_test10_summary(list(r["energyStats"]))),
+        ("t11a", lambda r: check_test11a_summary(float(r["worstDot"]), float(r["worstComp"]), float(r["worstChi2"]))),
+    ):
+        items: list[dict[str, Any]] = []
+        raw_list = sm_mut.get(tk)
+        if not isinstance(raw_list, list) or len(raw_list) == 0:
+            items.append({"test": tk[1:], "name": f"missing {tk} stub mutants", "added": False, "status": "PASS", "expected": "FAIL", "ok": False, "measured": "missing", "limit": "present"})
+        else:
+            for m in raw_list:
+                cr = eval_fn(m["result"])
+                caught = not cr.passed
+                items.append({
+                    "test": tk[1:],
+                    "name": m["name"],
+                    "added": bool(m.get("added", False)),
+                    "status": "PASS" if cr.passed else "FAIL",
+                    "expected": "FAIL",
+                    "ok": caught,
+                    "measured": cr.measured,
+                    "limit": cr.limit,
+                })
+        stub_mut_checks[tk] = items
+
     all_ok = (
         all(r.passed for r in small_checks)
         and all(m["ok"] for m in t3_mut_checks)
+        and all(all(m["ok"] for m in lst) for lst in stub_mut_checks.values())
         and all(c["ok"] for c in t17_checks)
         and t22_ok
         and all(m["ok"] for m in t22_mut_checks)
@@ -1048,6 +1150,19 @@ def cmd_stub() -> int:
         "status": "PASS" if all(m["ok"] for m in t3_mut_checks) else "FAIL",
         "expected": "all mutants FAIL",
     })
+    for tk in ("t6", "t7", "t10", "t11a"):
+        t_num = int(re.match(r"\d+", tk[1:]).group(0))
+        items = stub_mut_checks[tk]
+        _emit_and_save(f"stub_{tk}_mutants", {
+            **meta,
+            "test": tk[1:],
+            "name": f"Test {tk[1:]} Chrome stub wrong versions",
+            "seed": planned_seed(t_num),
+            "shader_sha256": "injected_mutants",
+            "results": items,
+            "status": "PASS" if all(m["ok"] for m in items) else "FAIL",
+            "expected": "all mutants FAIL",
+        })
     _emit_and_save("stub_t17", {
         **meta,
         "test": "17_stub",
@@ -1161,11 +1276,20 @@ def cmd_small(*, prefix: str = "small", only: list[str] | None = None, t1_seed_o
     eng_js_sha = _rebuild_ts()
     commit = _current_commit()
     driver = _driver_version()
-    table = load_table()
+    exp_table = load_table()
+    try:
+        gpu_table = _load_engine_table_bin()
+    except Exception as exc:
+        _emit_and_save(f"{prefix}_ERROR", {
+            "command": prefix, "commit": commit, "driver": driver,
+            "engine_js_sha256": eng_js_sha, "error": str(exc),
+            "status": "FAIL",
+        })
+        return 1
     fn_wgsl = (REPO_ROOT / "engine" / "functions.wgsl").read_text(encoding="utf-8")
     mode = "small_one" if only is not None else "small"
-    plan = _build_small_plan(mode, fn_wgsl, table, t1_seed_override=t1_seed_override, small_only=only)
-    resp = _run_in_chrome(plan, timeout_s=600)
+    plan, bin_routes = _build_small_plan(mode, fn_wgsl, gpu_table, t1_seed_override=t1_seed_override, small_only=only)
+    resp = _run_in_chrome(plan, timeout_s=600, binary_routes=bin_routes)
     if not resp.get("ok"):
         _emit_and_save(f"{prefix}_ERROR", {
             "command": prefix, "commit": commit, "driver": driver,
@@ -1177,7 +1301,7 @@ def cmd_small(*, prefix: str = "small", only: list[str] | None = None, t1_seed_o
             "status": "FAIL",
         })
         return 1
-    checks = _verify_small_results(resp, plan, table, only=only)
+    checks = _verify_small_results(resp, plan, exp_table, only=only)
     for r in checks:
         sh_key = f"t{r.test}"
         sh_hash = resp.get("small", {}).get(sh_key, {}).get("shader_sha256", "device_test.ts")
@@ -1294,7 +1418,7 @@ def _build_engine_specs(
 def _run_job_time_check(
     command: str,
     prefix: str,
-    table: np.ndarray,
+    gpu_table: np.ndarray,
     layout: dict[str, int],
     fn_wgsl: str,
     eng_wgsl: str,
@@ -1306,8 +1430,8 @@ def _run_job_time_check(
 ) -> tuple[bool, dict[str, Any]]:
     jt_plan = {
         "mode": "job_time",
-        "table": table.tolist(),
-        "table_sha256": table_sha256(table),
+        "table": gpu_table.tolist(),
+        "table_sha256": table_sha256(gpu_table),
         "layout": layout,
         "functions_wgsl": fn_wgsl,
         "engine_wgsl": eng_wgsl,
@@ -1364,7 +1488,16 @@ def _run_engine_suite(tests_to_run: str) -> int:
     eng_js_sha = _rebuild_ts()
     commit = _current_commit()
     driver = _driver_version()
-    table = load_table()
+    exp_table = load_table()
+    try:
+        gpu_table = _load_engine_table_bin()
+    except Exception as exc:
+        _emit_and_save(f"{tests_to_run}_ERROR", {
+            "command": tests_to_run, "commit": commit, "driver": driver,
+            "engine_js_sha256": eng_js_sha, "error": str(exc),
+            "status": "FAIL",
+        })
+        return 1
     eng_wgsl_path = REPO_ROOT / "engine" / "engine.wgsl"
     fn_wgsl_path = REPO_ROOT / "engine" / "functions.wgsl"
     if not eng_wgsl_path.exists() or not fn_wgsl_path.exists():
@@ -1389,7 +1522,7 @@ def _run_engine_suite(tests_to_run: str) -> int:
     # Section 7.5: `big` first measures one job, waiting for onSubmittedWorkDone()
     if tests_to_run == "big":
         jt_ok, _ = _run_job_time_check(
-            "big", "big", table, layout, fn_wgsl, eng_wgsl,
+            "big", "big", gpu_table, layout, fn_wgsl, eng_wgsl,
             exp_shader_sha, commit, eng_js_sha, driver, j_size,
         )
         if not jt_ok:
@@ -1399,8 +1532,8 @@ def _run_engine_suite(tests_to_run: str) -> int:
 
     plan = {
         "mode": "engine",
-        "table": table.tolist(),
-        "table_sha256": table_sha256(table),
+        "table": gpu_table.tolist(),
+        "table_sha256": table_sha256(gpu_table),
         "layout": layout,
         "functions_wgsl": fn_wgsl,
         "engine_wgsl": eng_wgsl,
@@ -1445,8 +1578,8 @@ def _run_engine_suite(tests_to_run: str) -> int:
     if fresh_spec is not None:
         fresh_plan = {
             "mode": "engine",
-            "table": table.tolist(),
-            "table_sha256": table_sha256(table),
+            "table": gpu_table.tolist(),
+            "table_sha256": table_sha256(gpu_table),
             "layout": layout,
             "functions_wgsl": fn_wgsl,
             "engine_wgsl": eng_wgsl,
@@ -1474,7 +1607,7 @@ def _run_engine_suite(tests_to_run: str) -> int:
                 results.append((CheckResult(sid, "Photon by photon", False, "valid run", "missing or invalid run", "PASS"), secret8, {"secret8": secret8, "settings": st}))
             else:
                 rs = _spec_to_run_settings(spec_map[sid])
-                ref, dbg = simulate(rs, table, mode="f64", record_step1_debug=True)
+                ref, dbg = simulate(rs, exp_table, mode="f64", record_step1_debug=True)
                 results.append((check_test8_record(decoded[sid], ref, dbg, label=sid), secret8, {"secret8": secret8, "settings": st}))
 
         if "11b" not in decoded:
@@ -1491,7 +1624,7 @@ def _run_engine_suite(tests_to_run: str) -> int:
             results.append((CheckResult("15c", "High photon numbers", False, "valid run", "missing or invalid run", "PASS"), planned_seed(15), {"firstPhoton": 399_980_000}))
         else:
             rs15c = _spec_to_run_settings(spec_map["15c"])
-            ref15c = simulate(rs15c, table, mode="f64")
+            ref15c = simulate(rs15c, exp_table, mode="f64")
             results.append((check_test15c_high_photon(decoded["15c"], ref15c), planned_seed(15), {"firstPhoton": 399_980_000}))
 
         if "16a" not in decoded:
@@ -1500,7 +1633,7 @@ def _run_engine_suite(tests_to_run: str) -> int:
         else:
             results.append((check_test16a_axes(decoded["16a"]), planned_seed(16, 0), {}))
             rs16a = _spec_to_run_settings(spec_map["16a"])
-            ref16a = simulate(rs16a, table, mode="f64")
+            ref16a = simulate(rs16a, exp_table, mode="f64")
             results.append((check_test16d_vs_f64(decoded["16a"], ref16a), planned_seed(16, 0), {}))
 
         if "16b" not in decoded:
@@ -1554,7 +1687,7 @@ def _run_engine_suite(tests_to_run: str) -> int:
                 r9 = CheckResult("9", "Photons without a hit", False, "chi2<82.0; share_rel<=0.55%; bin_diff<=100", f"photons={decoded['9'].photons}", "photons>0 and all within limits")
             else:
                 rs9 = RunSettings(seed=planned_seed(9), photons=14_000_000)
-                ref9 = simulate(rs9, table, mode="f64", chunk_size=1_000_000)
+                ref9 = simulate(rs9, exp_table, mode="f64", chunk_size=1_000_000)
                 r9 = check_test9_no_hit(decoded["9"], ref9)
             results.append((r9, planned_seed(9), {}))
             _emit_and_save("test9_counters", {
@@ -1582,7 +1715,7 @@ def _run_engine_suite(tests_to_run: str) -> int:
             results.append((CheckResult("18", "Random beam", False, "valid run", "missing or invalid run", "PASS"), planned_seed(18), t18_inputs))
         else:
             rs18 = _spec_to_run_settings(spec_map["18"])
-            results.append((check_test18_random_beam(decoded["18"], rs18, table), planned_seed(18), t18_inputs))
+            results.append((check_test18_random_beam(decoded["18"], rs18, exp_table), planned_seed(18), t18_inputs))
 
         req20 = ["20_pz", "20_nz", "20_px", "20_nx", "20_py", "20_ny"]
         if not all(k in decoded for k in req20):
@@ -1594,8 +1727,8 @@ def _run_engine_suite(tests_to_run: str) -> int:
     if tests_to_run in ("quick", "full"):
         t22_plan = {
             "mode": "t22",
-            "table": table.tolist(),
-            "table_sha256": table_sha256(table),
+            "table": gpu_table.tolist(),
+            "table_sha256": table_sha256(gpu_table),
             "layout": layout,
             "functions_wgsl": fn_wgsl,
             "shaders": {},
@@ -1640,7 +1773,16 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
     eng_js_sha = _rebuild_ts()
     commit = _current_commit()
     driver = _driver_version()
-    table = load_table()
+    exp_table = load_table()
+    try:
+        gpu_table = _load_engine_table_bin()
+    except Exception as exc:
+        _emit_and_save(f"{prefix}_t{test_id}_ERROR", {
+            "command": prefix, "test": test_id, "seed": seed,
+            "commit": commit, "driver": driver, "engine_js_sha256": eng_js_sha,
+            "error": str(exc), "status": "FAIL",
+        })
+        return 1
     eng_wgsl = (REPO_ROOT / "engine" / "engine.wgsl").read_text(encoding="utf-8")
     fn_wgsl = (REPO_ROOT / "engine" / "functions.wgsl").read_text(encoding="utf-8")
     layout = json.loads((REPO_ROOT / "engine" / "layout.json").read_text(encoding="utf-8"))
@@ -1668,13 +1810,13 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
         return 0 if r.passed else 1
     if test_id == "job_time":
         jt_ok, _ = _run_job_time_check(
-            prefix, prefix, table, layout, fn_wgsl, eng_wgsl,
+            prefix, prefix, gpu_table, layout, fn_wgsl, eng_wgsl,
             exp_shader_sha, commit, eng_js_sha, driver, j_size,
         )
         return 0 if jt_ok else 1
     if test_id == "22":
         t22_resp = _run_in_chrome({
-            "mode": "t22", "table": table.tolist(), "table_sha256": table_sha256(table),
+            "mode": "t22", "table": gpu_table.tolist(), "table_sha256": table_sha256(gpu_table),
             "layout": layout, "functions_wgsl": fn_wgsl, "shaders": {},
         }, timeout_s=300)
         t22r = t22_resp.get("t22_right", {})
@@ -1776,8 +1918,8 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
 
     plan = {
         "mode": "engine",
-        "table": table.tolist(),
-        "table_sha256": table_sha256(table),
+        "table": gpu_table.tolist(),
+        "table_sha256": table_sha256(gpu_table),
         "layout": layout,
         "functions_wgsl": fn_wgsl,
         "engine_wgsl": eng_wgsl,
@@ -1814,8 +1956,8 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
     if fresh_spec is not None:
         fresh_plan = {
             "mode": "engine",
-            "table": table.tolist(),
-            "table_sha256": table_sha256(table),
+            "table": gpu_table.tolist(),
+            "table_sha256": table_sha256(gpu_table),
             "layout": layout,
             "functions_wgsl": fn_wgsl,
             "engine_wgsl": eng_wgsl,
@@ -1841,13 +1983,13 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
         elif test_id in ("8", "8a", "8b", "8c"):
             for sp in specs:
                 rs = _spec_to_run_settings(sp)
-                ref, dbg = simulate(rs, table, mode="f64", record_step1_debug=True)
+                ref, dbg = simulate(rs, exp_table, mode="f64", record_step1_debug=True)
                 checks.append(check_test8_record(decoded[sp["id"]], ref, dbg, label=sp["id"]))
         elif test_id == "9":
             if decoded["9"].photons <= 0:
                 r9 = CheckResult("9", "Photons without a hit", False, "chi2<82.0; share_rel<=0.55%; bin_diff<=100", f"photons={decoded['9'].photons}", "photons>0 and all within limits")
             else:
-                ref9 = simulate(RunSettings(seed=seed, photons=14_000_000), table, mode="f64", chunk_size=1_000_000)
+                ref9 = simulate(RunSettings(seed=seed, photons=14_000_000), exp_table, mode="f64", chunk_size=1_000_000)
                 r9 = check_test9_no_hit(decoded["9"], ref9)
             checks.append(r9)
             _emit_and_save("test9_counters", {
@@ -1869,12 +2011,12 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
             checks.append(check_test15b_engine(decoded["15b_e5"], decoded["15b_t5"], decoded["15b_d12"]))
         elif test_id == "15c":
             rs15c = _spec_to_run_settings(specs[0])
-            checks.append(check_test15c_high_photon(decoded["15c"], simulate(rs15c, table, mode="f64")))
+            checks.append(check_test15c_high_photon(decoded["15c"], simulate(rs15c, exp_table, mode="f64")))
         elif test_id == "16a":
             checks.append(check_test16a_axes(decoded["16a"]))
         elif test_id == "16d":
             rs16a = _spec_to_run_settings(specs[0])
-            checks.append(check_test16d_vs_f64(decoded["16a"], simulate(rs16a, table, mode="f64")))
+            checks.append(check_test16d_vs_f64(decoded["16a"], simulate(rs16a, exp_table, mode="f64")))
         elif test_id == "16b":
             checks.append(check_test16b_point(decoded["16b"]))
         elif test_id == "16c":
@@ -1886,7 +2028,7 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
             others = [(sp["id"], decoded[sp["id"]]) for sp in specs[1:]] + [("17_fresh", decoded["17_fresh"])]
             checks.append(check_test17_same_bits(decoded["17_J"], others, label="17f"))
         elif test_id == "18":
-            checks.append(check_test18_random_beam(decoded["18"], _spec_to_run_settings(specs[0]), table))
+            checks.append(check_test18_random_beam(decoded["18"], _spec_to_run_settings(specs[0]), exp_table))
         elif test_id == "20":
             checks.append(check_test20_six_axes([decoded[sp["id"]] for sp in specs]))
 
@@ -1939,14 +2081,14 @@ def cmd_again(result_file: str) -> int:
         return rc
 
     rc = _run_single_engine_again(test_id, seed, inputs, prefix="again")
-    if rc == 0 and test_id in ("8", "8a", "8b", "8c"):
+    if rc == 0 and test_id in ("8", "8a", "8b", "8c", "14_8a", "14_8b", "14_8c", "meta_8a", "meta_8b", "meta_8c"):
         new_s8 = _draw_secret8_seed()
         print(f"again: test {test_id} passed; running once with new secret seed={new_s8}")
         rc = _run_single_engine_again(test_id, new_s8, {"secret8": new_s8}, prefix="again_new")
-    elif rc == 0 and test_id == "18":
+    elif rc == 0 and test_id in ("18", "14_18", "meta_18"):
         ne, nf, nd = _draw_t18_params()
-        print("again: test 18 passed; running once with new random energy and direction")
-        rc = _run_single_engine_again("18", seed, {"startEnergy": ne, "face": list(nf), "direction": list(nd)}, prefix="again_new")
+        print(f"again: test {test_id} passed; running once with new random energy and direction")
+        rc = _run_single_engine_again(test_id, seed, {"startEnergy": ne, "face": list(nf), "direction": list(nd)}, prefix="again_new")
     return rc
 
 
@@ -2031,9 +2173,48 @@ def _write_attempt_failed(eng_dir: Path, run_idx: int | None, rules: list[str]) 
     _save_json_exclusive(fail_path, obj)
 
 
-def _format_not_finished(eng_dir: Path) -> str:
+def _format_not_finished(eng_dir: Path, error_kind: str = "incomplete_runs") -> str:
     miss = [i for i in range(10) if not (eng_dir / f"run_{i}.json").exists()]
-    return "NOT FINISHED\nMissing runs: " + ", ".join(str(i) for i in miss) + "\n"
+    return f"NOT FINISHED\nError: {error_kind}\nMissing runs: " + ", ".join(str(i) for i in miss) + "\n"
+
+
+def _classify_error_kind(resp: dict[str, Any]) -> str:
+    ek = resp.get("errorKind")
+    if isinstance(ek, str) and re.match(r"^[a-z0-9_]+$", ek):
+        return ek
+    err = str(resp.get("error") or "").lower()
+    if resp.get("deviceLost"):
+        return "device_lost"
+    if resp.get("uncapturedError"):
+        return "uncaptured_error"
+    if resp.get("externalViolation"):
+        return "external_request"
+    if resp.get("chromeExited"):
+        return "chrome_stopped"
+    if resp.get("timedOut"):
+        return "timed_out"
+    if "expected vendor" in err or "isfallbackadapter" in err:
+        return "wrong_gpu"
+    if "shader" in err or "pipeline" in err or "wgsl" in err:
+        return "shader_error"
+    if "webgpu" in err or "adapter" in err:
+        return "gpu_unavailable"
+    return "harness_error"
+
+
+def _sanitize_meta_error_kind(m_errs: list[str]) -> str:
+    joined = " ".join(m_errs).lower()
+    if "shader" in joined:
+        return "shader_hash_mismatch"
+    if "job_count" in joined or "job_order" in joined or "job_photons" in joined or "job_workgroups" in joined or "no_jobs" in joined:
+        return "job_mismatch"
+    if "settings" in joined:
+        return "settings_mismatch"
+    if "device_lost" in joined:
+        return "device_lost"
+    if "external_request" in joined:
+        return "external_request"
+    return "meta_mismatch"
 
 
 def _run_missing_b1_or_hidden(
@@ -2050,17 +2231,23 @@ def _run_missing_b1_or_hidden(
 
     Returns (outcome, commit, shader_sha256, rule_messages):
       outcome in ("ok", "failed", "not_finished")
+      ONLY violations of section 9.2 (including filler left, wrong seed/run_number/photons) write failed.json.
     """
-    _ensure_clean_for_chrome()
-    eng_js_sha = _rebuild_ts()
-    commit = _current_commit()
-    driver = _driver_version()
-    table = load_table()
-    fn_wgsl = (REPO_ROOT / "engine" / "functions.wgsl").read_text(encoding="utf-8")
-    eng_wgsl = (REPO_ROOT / "engine" / "engine.wgsl").read_text(encoding="utf-8")
-    layout = json.loads((REPO_ROOT / "engine" / "layout.json").read_text(encoding="utf-8"))
-    exp_shader_sha = _expected_final_shader_sha256(layout, fn_wgsl, eng_wgsl)
-    j_size = _read_photons_per_job()
+    try:
+        _ensure_clean_for_chrome()
+        eng_js_sha = _rebuild_ts()
+        commit = _current_commit()
+        driver = _driver_version()
+        gpu_table = _load_engine_table_bin()
+        fn_wgsl = (REPO_ROOT / "engine" / "functions.wgsl").read_text(encoding="utf-8")
+        eng_wgsl = (REPO_ROOT / "engine" / "engine.wgsl").read_text(encoding="utf-8")
+        layout = json.loads((REPO_ROOT / "engine" / "layout.json").read_text(encoding="utf-8"))
+        exp_shader_sha = _expected_final_shader_sha256(layout, fn_wgsl, eng_wgsl)
+        j_size = _read_photons_per_job()
+    except Exception as exc:
+        msg = str(exc).lower()
+        kind = "table_bin_error" if "table.bin" in msg else ("tsc_error" if "tsc" in msg else ("uncommitted_changes" if "uncommitted" in msg else "setup_error"))
+        return "not_finished", _current_commit(), "unknown", [kind]
 
     specs: list[dict[str, Any]] = []
     spec_idx_by_id: dict[str, tuple[dict[str, Any], int]] = {}
@@ -2088,11 +2275,9 @@ def _run_missing_b1_or_hidden(
     def on_save_run(msg: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         sid = str(msg.get("id", ""))
         if sid not in spec_idx_by_id:
-            rules = ["unexpected_run_id"]
-            _write_attempt_failed(eng_dir, None, rules)
-            state["outcome"] = "failed"
-            state["rules"] = rules
-            return 422, {"stop": True, "reason": "unexpected_run_id"}
+            state["outcome"] = "not_finished"
+            state["rules"] = ["unexpected_run_id"]
+            return 409, {"stop": True, "reason": "unexpected_run_id"}
 
         sp, i = spec_idx_by_id[sid]
         data = msg.get("run") or {}
@@ -2100,39 +2285,46 @@ def _run_missing_b1_or_hidden(
         chrome = str(msg.get("chrome") or "unknown")
         out_path = eng_dir / f"run_{i}.json"
         if out_path.exists():
-            rules = [f"run {i}: duplicate_existing_run_file"]
-            _write_attempt_failed(eng_dir, i, rules)
-            state["outcome"] = "failed"
-            state["rules"] = rules
-            return 422, {"stop": True, "reason": "existing_file"}
+            state["outcome"] = "not_finished"
+            state["rules"] = ["duplicate_existing_run_file"]
+            return 409, {"stop": True, "reason": "existing_file"}
 
         if data.get("deviceLost"):
             state["outcome"] = "not_finished"
-            state["rules"] = [f"run {i}: device_lost"]
+            state["rules"] = ["device_lost"]
             return 409, {"stop": True, "reason": "device_lost"}
 
+        if data.get("uncapturedError"):
+            state["outcome"] = "not_finished"
+            state["rules"] = ["uncaptured_error"]
+            return 409, {"stop": True, "reason": "uncaptured_error"}
+
         if data.get("externalViolation"):
-            rules = [f"run {i}: external_request"]
+            state["outcome"] = "not_finished"
+            state["rules"] = ["external_request"]
+            return 409, {"stop": True, "reason": "external_request"}
+
+        # Filler left IS a rule of 9.2 -> fails the whole attempt!
+        if data.get("fillerFound"):
+            rules = [f"run {i}: rule_92:filler_left"]
             _write_attempt_failed(eng_dir, i, rules)
             state["outcome"] = "failed"
             state["rules"] = rules
-            return 422, {"stop": True, "reason": "external_request"}
+            return 422, {"stop": True, "reason": "rule_92_failed"}
 
+        # Other metadata errors (shader hash, jobs, settings) are NOT rule 9.2 -> NOT FINISHED (no failed.json)
         m_errs = _verify_engine_run_meta(sp, data, exp_shader_sha, sanitize_values=True)
         if m_errs:
-            _write_attempt_failed(eng_dir, i, m_errs)
-            state["outcome"] = "failed"
-            state["rules"] = m_errs
-            return 422, {"stop": True, "reason": "meta_failed"}
+            state["outcome"] = "not_finished"
+            state["rules"] = [_sanitize_meta_error_kind(m_errs)]
+            return 409, {"stop": True, "reason": "meta_failed"}
 
         try:
             ro = _decode_run_output(data["result_b64"], data["record_b64"], bool(data.get("fillerFound")))
-        except Exception as exc:
-            rules = [f"run {i}: decode_error:{type(exc).__name__}"]
-            _write_attempt_failed(eng_dir, i, rules)
-            state["outcome"] = "failed"
-            state["rules"] = rules
-            return 422, {"stop": True, "reason": "decode_error"}
+        except Exception:
+            state["outcome"] = "not_finished"
+            state["rules"] = ["decode_error"]
+            return 409, {"stop": True, "reason": "decode_error"}
 
         # Check all 9.2 invariants WITHOUT printing any value from the run!
         inv = check_run_invariants(ro, _spec_to_run_settings(sp), label=f"{command}_{sid}")
@@ -2182,8 +2374,8 @@ def _run_missing_b1_or_hidden(
     plan = {
         "mode": "engine",
         "post_each": True,
-        "table": table.tolist(),
-        "table_sha256": table_sha256(table),
+        "table": gpu_table.tolist(),
+        "table_sha256": table_sha256(gpu_table),
         "layout": layout,
         "functions_wgsl": fn_wgsl,
         "engine_wgsl": eng_wgsl,
@@ -2197,16 +2389,8 @@ def _run_missing_b1_or_hidden(
         return "failed", commit, exp_shader_sha, list(state["rules"])
     if state["outcome"] == "not_finished":
         return "not_finished", commit, exp_shader_sha, list(state["rules"])
-    if resp.get("externalViolation"):
-        rules = ["external_request"]
-        _write_attempt_failed(eng_dir, None, rules)
-        return "failed", commit, exp_shader_sha, rules
-    if resp.get("deviceLost") or resp.get("chromeExited") or resp.get("timedOut"):
-        return "not_finished", commit, exp_shader_sha, ["device_lost_or_chrome_stopped"]
     if not resp.get("ok"):
-        rules = ["harness_error"]
-        _write_attempt_failed(eng_dir, None, rules)
-        return "failed", commit, exp_shader_sha, rules
+        return "not_finished", commit, exp_shader_sha, [_classify_error_kind(resp)]
 
     still_missing = [i for i in range(10) if not (eng_dir / f"run_{i}.json").exists()]
     if still_missing:
@@ -2273,7 +2457,8 @@ def cmd_b1(attempt_str: str) -> int:
                 beam_size_cm=10.0,
             )
             if outcome == "not_finished":
-                _emit_and_save_text(f"b1_a{attempt}", _format_not_finished(eng_dir))
+                err_kind = rules[0] if rules else "incomplete_runs"
+                _emit_and_save_text(f"b1_a{attempt}", _format_not_finished(eng_dir, err_kind))
                 return 1
             if outcome != "ok":
                 _print_rules_only("b1 failed", rules)
@@ -2286,7 +2471,6 @@ def cmd_b1(attempt_str: str) -> int:
                 eng_runs.append(load_json_strict(eng_dir / f"run_{i}.json"))
             except Exception as exc:
                 rules = [f"run {i}: load_error:{type(exc).__name__}"]
-                _write_attempt_failed(eng_dir, i, rules)
                 _print_rules_only("b1 failed", rules)
                 _emit_and_save_text(f"b1_a{attempt}", "B1: FAIL\nNoise rule: FAIL\n")
                 return 1
@@ -2307,7 +2491,8 @@ def cmd_b1(attempt_str: str) -> int:
         )
         if res.get("pre_errors"):
             rules = [str(x) for x in res["pre_errors"]]
-            _write_attempt_failed(eng_dir, None, rules[:10])
+            if any("rule_92:" in r for r in rules):
+                _write_attempt_failed(eng_dir, None, rules[:10])
             _print_rules_only("b1 pre-comparison failed", rules)
             _emit_and_save_text(f"b1_a{attempt}", "B1: FAIL\nNoise rule: FAIL\n")
             return 1
@@ -2405,7 +2590,8 @@ def cmd_hidden(tag: str, energy_s: str, width_s: str, photons_s: str) -> int:
                 beam_size_cm=width,
             )
             if outcome == "not_finished":
-                _emit_and_save_text("hidden", _format_not_finished(eng_dir))
+                err_kind = rules[0] if rules else "incomplete_runs"
+                _emit_and_save_text("hidden", _format_not_finished(eng_dir, err_kind))
                 return 1
             if outcome != "ok":
                 _print_rules_only("hidden failed", rules)
@@ -2418,7 +2604,6 @@ def cmd_hidden(tag: str, energy_s: str, width_s: str, photons_s: str) -> int:
                 eng_runs.append(load_json_strict(eng_dir / f"run_{i}.json"))
             except Exception as exc:
                 rules = [f"run {i}: load_error:{type(exc).__name__}"]
-                _write_attempt_failed(eng_dir, i, rules)
                 _print_rules_only("hidden failed", rules)
                 _emit_and_save_text("hidden", "FAIL\n")
                 return 1
@@ -2436,7 +2621,8 @@ def cmd_hidden(tag: str, energy_s: str, width_s: str, photons_s: str) -> int:
         )
         if res.get("pre_errors"):
             rules = [str(x) for x in res["pre_errors"]]
-            _write_attempt_failed(eng_dir, None, rules[:10])
+            if any("rule_92:" in r for r in rules):
+                _write_attempt_failed(eng_dir, None, rules[:10])
             _print_rules_only("hidden pre-comparison failed", rules)
             _emit_and_save_text("hidden", "FAIL\n")
             return 1

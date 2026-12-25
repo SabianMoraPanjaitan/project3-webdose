@@ -44,7 +44,9 @@ EXPECTED_ENGINE_CHECKS = [
     "check(false, W_ERRORS + 8u)",
 ]
 
-# Section 9.3 exact limits
+# Section 9.3 exact limits (single source of truth for selftest, stub, small, quick, big, full)
+TEST6_COUNT_N = 4_194_304
+TEST7_HALF_CM = 5.0
 TEST7_CHI2_LIMIT = 180.8
 TEST9_CHI2_LIMIT = 82.0
 TEST9_MU_EXP = 0.0961871
@@ -133,39 +135,68 @@ def _strip_py_comments(text: str) -> str:
 
 
 _NUM_LITERAL_RE = re.compile(
-    r"(?<![\w.])(?:"
-    r"0[xX][0-9a-fA-F]+(?:\.[0-9a-fA-F]*)?[pP][+-]?\d+[fh]?"
-    r"|0[xX][0-9a-fA-F]+[ui]?"
-    r"|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?[uifh]?"
-    r")(?![\w.])"
+    r"(?<![a-zA-Z0-9_])(?:"
+    r"0[xX][0-9a-fA-F_]+(?:\.[0-9a-fA-F_]*)?[pP][+-]?[0-9a-zA-Z_]*"
+    r"|0[xX][0-9a-zA-Z_]*(?:\.[0-9a-zA-Z_]*)?"
+    r"|(?<!\.)\d[\d_]*\.[\d_.]*(?:[eE][+-]?[0-9a-zA-Z_]*)?[a-zA-Z_]*"
+    r"|(?<![\d.])\.\d[\d_]*(?:\.[\d_.]*)?(?:[eE][+-]?[0-9a-zA-Z_]*)?[a-zA-Z_]*"
+    r"|\d[\d_]*(?:[eE][+-]?[0-9a-zA-Z_]*)?[a-zA-Z_]*"
+    r")"
 )
 
+_HEX_FLOAT_RE = re.compile(r"^0[xX]([0-9a-fA-F]+(?:\.[0-9a-fA-F]*)?)[pP]([+-]?\d+)[fh]?$")
+_HEX_INT_RE = re.compile(r"^0[xX]([0-9a-fA-F]+)[ui]?$")
+_BIGINT_RE = re.compile(r"^(\d+)n$")
+_DEC_INT_RE = re.compile(r"^(\d+)[ui]?$")
+_DEC_FLOAT_RE = re.compile(r"^(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[fh]?$")
 
-def _parse_numeric_token(tok: str) -> float | None:
+
+def _strip_num_underscores(s: str) -> str | None:
+    if "__" in s or s.startswith("_") or s.endswith("_"):
+        return None
+    if "._" in s or "_." in s:
+        return None
+    return s.replace("_", "")
+
+
+def _parse_numeric_token(tok: str) -> int | float | None:
     t = tok.strip()
     if not t:
         return None
-    tl = t.lower()
-    if tl.startswith("0x"):
-        if "p" in tl:
-            if tl[-1] in ("f", "h"):
-                t = t[:-1]
+    t = _strip_num_underscores(t)
+    if t is None:
+        return None
+    if t.lower().startswith("0x"):
+        m_hf = _HEX_FLOAT_RE.match(t)
+        if m_hf:
+            core = f"0x{m_hf.group(1)}p{m_hf.group(2)}"
             try:
-                return float.fromhex(t)
+                val = float.fromhex(core)
+                return val if math.isfinite(val) else None
             except ValueError:
                 return None
-        if tl[-1] in ("u", "i"):
-            t = t[:-1]
+        m_hi = _HEX_INT_RE.match(t)
+        if m_hi:
+            try:
+                return int(m_hi.group(1), 16)
+            except ValueError:
+                return None
+        return None
+    m_bi = _BIGINT_RE.match(t)
+    if m_bi:
+        return int(m_bi.group(1))
+    m_di = _DEC_INT_RE.match(t)
+    if m_di:
+        return int(m_di.group(1))
+    m_df = _DEC_FLOAT_RE.match(t)
+    if m_df:
+        core = t[:-1] if t[-1] in ("f", "h", "F", "H") else t
         try:
-            return float(int(t, 16))
+            val = float(core)
+            return val if math.isfinite(val) else None
         except ValueError:
             return None
-    if tl[-1] in ("u", "i", "f", "h"):
-        t = t[:-1]
-    try:
-        return float(t)
-    except ValueError:
-        return None
+    return None
 
 
 def check_engine_wgsl_checks(wgsl_text: str) -> CheckResult:
@@ -190,13 +221,14 @@ def check_engine_wgsl_checks(wgsl_text: str) -> CheckResult:
     )
 
 
-def _find_unsourced_literals(text: str, fname: str, allowed: set[float], *, is_python: bool = False) -> list[str]:
+def _find_unsourced_literals(text: str, fname: str, allowed: set[int | float], *, is_python: bool = False) -> list[str]:
     stripped = _strip_py_comments(text) if is_python else _strip_wgsl_comments(text)
     found: list[str] = []
     for m in _NUM_LITERAL_RE.finditer(stripped):
         raw = m.group(0)
         val = _parse_numeric_token(raw)
         if val is None:
+            found.append(f"{fname}:UNPARSEABLE:{raw}")
             continue
         if val not in allowed:
             found.append(f"{fname}:{raw}")
@@ -218,10 +250,10 @@ def check_engine_constants(engine_dir: Path) -> CheckResult:
         )
     import json
 
-    allowed: set[float] = {0.0, 1.0, 2.0}
+    allowed: set[int | float] = {0, 1, 2}
     layout = json.loads(layout_json.read_text(encoding="utf-8"))
     for v in layout.values():
-        allowed.add(float(v))
+        allowed.add(v if isinstance(v, int) and not isinstance(v, bool) else float(v))
     with open(constants_csv, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             val_s = (row.get("value") or "").strip()
@@ -573,17 +605,37 @@ def check_test5_add64(
     )
 
 
-def check_test6_photon_numbers(counts: np.ndarray, expected_n: int = 4_194_304) -> CheckResult:
-    arr = np.asarray(counts, dtype=np.uint32)
-    bad = int(np.sum(arr != 1)) if arr.size == expected_n else -1
-    ok = arr.size == expected_n and bad == 0
+def check_test6_summary(size: int, bad: int, filler_found: bool = False, expected_n: int = TEST6_COUNT_N) -> CheckResult:
+    ok = (int(size) == expected_n) and (int(bad) == 0) and (not filler_found)
+    extra = "; filler left" if filler_found else ""
     return CheckResult(
         test="6",
         name="Photon numbers",
         passed=ok,
-        limit="every counter 0..4194303 == 1",
-        measured=f"size={arr.size}, bad={bad}",
+        limit=f"every counter 0..{expected_n - 1} == 1",
+        measured=f"size={int(size)}, bad={int(bad)}{extra}",
         expected=f"size={expected_n}, bad=0",
+    )
+
+
+def check_test6_photon_numbers(counts: np.ndarray, expected_n: int = TEST6_COUNT_N) -> CheckResult:
+    arr = np.asarray(counts, dtype=np.uint32)
+    bad = int(np.sum(arr != 1)) if arr.size == expected_n else -1
+    return check_test6_summary(int(arr.size), bad, False, expected_n)
+
+
+def check_test7_summary(outside: int, chi2: float, filler_found: bool = False) -> CheckResult:
+    if not math.isfinite(float(chi2)):
+        return CheckResult("7", "Start square", False, f"outside=0; chi2<{TEST7_CHI2_LIMIT}", "NaN/Inf", "finite")
+    ok = (int(outside) == 0) and (float(chi2) < TEST7_CHI2_LIMIT) and (not filler_found)
+    extra = "; filler left" if filler_found else ""
+    return CheckResult(
+        test="7",
+        name="Start square",
+        passed=ok,
+        limit=f"outside=0; chi2<{TEST7_CHI2_LIMIT}",
+        measured=f"outside={int(outside)}, chi2={float(chi2):.2f}{extra}",
+        expected=f"outside=0, chi2<{TEST7_CHI2_LIMIT}",
     )
 
 
@@ -591,20 +643,12 @@ def check_test7_start_square(x: np.ndarray, y: np.ndarray) -> CheckResult:
     xf = np.asarray(x, dtype=np.float64)
     yf = np.asarray(y, dtype=np.float64)
     if not (np.all(np.isfinite(xf)) and np.all(np.isfinite(yf))):
-        return CheckResult("7", "Start square", False, "0 outside; chi2<180.8", "NaN/Inf", "finite")
-    outside = int(np.sum((np.abs(xf) > 5.0) | (np.abs(yf) > 5.0)))
-    hist, _, _ = np.histogram2d(xf, yf, bins=10, range=[[-5.0, 5.0], [-5.0, 5.0]])
+        return CheckResult("7", "Start square", False, f"outside=0; chi2<{TEST7_CHI2_LIMIT}", "NaN/Inf", "finite")
+    outside = int(np.sum((np.abs(xf) > TEST7_HALF_CM) | (np.abs(yf) > TEST7_HALF_CM)))
+    hist, _, _ = np.histogram2d(xf, yf, bins=10, range=[[-TEST7_HALF_CM, TEST7_HALF_CM], [-TEST7_HALF_CM, TEST7_HALF_CM]])
     exp = xf.size / 100.0
     chi2 = float(np.sum((hist - exp) ** 2 / exp))
-    ok = outside == 0 and chi2 < TEST7_CHI2_LIMIT
-    return CheckResult(
-        test="7",
-        name="Start square",
-        passed=ok,
-        limit=f"outside=0; chi2<{TEST7_CHI2_LIMIT}",
-        measured=f"outside={outside}, chi2={chi2:.2f}",
-        expected=f"outside=0, chi2<{TEST7_CHI2_LIMIT}",
-    )
+    return check_test7_summary(outside, chi2, False)
 
 
 def check_test8_record(
@@ -742,30 +786,21 @@ def _kn_cdf_edges(energy: float, n_bins: int = 50) -> np.ndarray:
     return edges
 
 
-def check_test10_scatter(
-    energies: list[float],
-    cos_list: list[np.ndarray],
-    e_new_list: list[np.ndarray],
-    ok_list: list[np.ndarray],
-) -> CheckResult:
+def check_test10_summary(energy_stats: list[dict[str, Any]]) -> CheckResult:
+    if not energy_stats:
+        return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0", "empty energyStats", "4 energies")
     worst_chi2 = 0.0
     worst_e_rel = 0.0
     bad_ok = 0
-    for E, c, en, ok in zip(energies, cos_list, e_new_list, ok_list):
-        cf = np.asarray(c, dtype=np.float64)
-        ef = np.asarray(en, dtype=np.float64)
-        okf = np.asarray(ok, dtype=bool)
-        bad_ok += int(np.sum(~okf))
-        if not (np.all(np.isfinite(cf)) and np.all(np.isfinite(ef))):
-            return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e<=0.0005%; ok=all", "NaN/Inf", "finite")
-        edges = _kn_cdf_edges(E, 50)
-        hist, _ = np.histogram(cf, bins=edges)
-        exp = cf.size / 50.0
-        chi2 = float(np.sum((hist - exp) ** 2 / exp))
+    for item in energy_stats:
+        chi2 = float(item["chi2"])
+        erel = float(item["maxERel"])
+        bok = int(item["badOk"])
+        if not (math.isfinite(chi2) and math.isfinite(erel)):
+            return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0", "NaN/Inf", "finite")
         worst_chi2 = max(worst_chi2, chi2)
-        e_exp = E / (1.0 + (E / 510.99891) * (1.0 - cf))
-        rel = float(np.max(np.abs(ef - e_exp) / e_exp))
-        worst_e_rel = max(worst_e_rel, rel)
+        worst_e_rel = max(worst_e_rel, erel)
+        bad_ok += bok
     passed = bad_ok == 0 and worst_chi2 < TEST10_CHI2_LIMIT and worst_e_rel <= TEST10_ENERGY_REL_LIMIT
     return CheckResult(
         test="10",
@@ -773,6 +808,47 @@ def check_test10_scatter(
         passed=passed,
         limit=f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0",
         measured=f"chi2={worst_chi2:.2f}, e_rel={worst_e_rel*100:.6f}%, bad_ok={bad_ok}",
+        expected="all within limits",
+    )
+
+
+def check_test10_scatter(
+    energies: list[float],
+    cos_list: list[np.ndarray],
+    e_new_list: list[np.ndarray],
+    ok_list: list[np.ndarray],
+) -> CheckResult:
+    energy_stats: list[dict[str, Any]] = []
+    for E, c, en, ok in zip(energies, cos_list, e_new_list, ok_list):
+        cf = np.asarray(c, dtype=np.float64)
+        ef = np.asarray(en, dtype=np.float64)
+        okf = np.asarray(ok, dtype=bool)
+        bad_ok = int(np.sum(~okf))
+        if not (np.all(np.isfinite(cf)) and np.all(np.isfinite(ef))):
+            return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0", "NaN/Inf", "finite")
+        edges = _kn_cdf_edges(E, 50)
+        hist, _ = np.histogram(cf, bins=edges)
+        exp = cf.size / 50.0
+        chi2 = float(np.sum((hist - exp) ** 2 / exp))
+        e_exp = E / (1.0 + (E / 510.99891) * (1.0 - cf))
+        rel = float(np.max(np.abs(ef - e_exp) / e_exp))
+        energy_stats.append({"E": E, "chi2": chi2, "maxERel": rel, "badOk": bad_ok})
+    return check_test10_summary(energy_stats)
+
+
+def check_test11a_summary(worst_dot: float, worst_comp: float, worst_chi2: float) -> CheckResult:
+    wd = float(worst_dot)
+    wc = float(worst_comp)
+    wchi = float(worst_chi2)
+    if not (math.isfinite(wd) and math.isfinite(wc) and math.isfinite(wchi)):
+        return CheckResult("11a", "Direction (small)", False, f"dot<={TEST11_DOT_LIMIT}; comp<={TEST11_COMP_LIMIT}; chi2<{TEST11_PHI_CHI2_LIMIT}", "NaN/Inf", "finite")
+    ok = wd <= TEST11_DOT_LIMIT and wc <= TEST11_COMP_LIMIT and wchi < TEST11_PHI_CHI2_LIMIT
+    return CheckResult(
+        test="11a",
+        name="Direction (small)",
+        passed=ok,
+        limit=f"dot<={TEST11_DOT_LIMIT}; comp<={TEST11_COMP_LIMIT}; chi2<{TEST11_PHI_CHI2_LIMIT}",
+        measured=f"dot={wd:.6f}, comp={wc:.6f}, chi2={wchi:.2f}",
         expected="all within limits",
     )
 
@@ -804,7 +880,7 @@ def check_test11a_turn(
         ex, ey, ez, _ = turn_vec(dxa, dya, dza, c64, p64, mode="f64")
         gxf, gyf, gzf = np.asarray(gx, np.float64), np.asarray(gy, np.float64), np.asarray(gz, np.float64)
         if not (np.all(np.isfinite(gxf)) and np.all(np.isfinite(gyf)) and np.all(np.isfinite(gzf))):
-            return CheckResult("11a", "Direction (small)", False, "dot<=0.0005; comp<=0.001; chi2<89.9", "NaN/Inf", "finite")
+            return CheckResult("11a", "Direction (small)", False, f"dot<={TEST11_DOT_LIMIT}; comp<={TEST11_COMP_LIMIT}; chi2<{TEST11_PHI_CHI2_LIMIT}", "NaN/Inf", "finite")
         dot = dxa * gxf + dya * gyf + dza * gzf
         worst_dot = max(worst_dot, float(np.max(np.abs(dot - c64))))
         worst_comp = max(
@@ -829,15 +905,7 @@ def check_test11a_turn(
             exp = ang.size / 36.0
             chi2 = float(np.sum((hist - exp) ** 2 / exp))
             worst_chi2 = max(worst_chi2, chi2)
-    ok = worst_dot <= TEST11_DOT_LIMIT and worst_comp <= TEST11_COMP_LIMIT and worst_chi2 < TEST11_PHI_CHI2_LIMIT
-    return CheckResult(
-        test="11a",
-        name="Direction (small)",
-        passed=ok,
-        limit=f"dot<={TEST11_DOT_LIMIT}; comp<={TEST11_COMP_LIMIT}; chi2<{TEST11_PHI_CHI2_LIMIT}",
-        measured=f"dot={worst_dot:.6f}, comp={worst_comp:.6f}, chi2={worst_chi2:.2f}",
-        expected="all within limits",
-    )
+    return check_test11a_summary(worst_dot, worst_comp, worst_chi2)
 
 
 def check_test11b_engine(out: RunOutput, direction: tuple[float, float, float]) -> CheckResult:
@@ -1003,11 +1071,14 @@ def check_test16b_point(out: RunOutput) -> CheckResult:
         py = out.counters[C_PROFILE + BINS * (2 * p_idx + 1) : C_PROFILE + BINS * (2 * p_idx + 2)]
         if int(np.sum(px)) != sl_v or int(np.sum(py)) != sl_v:
             errs.append(f"profile sum mismatch at slice {s_idx}")
-        if int(px[16]) != sl_v or int(py[13]) != sl_v:
-            errs.append(f"profile wrong bin at slice {s_idx} (px[16]={px[16]}, py[13]={py[13]}, sl={sl_v})")
+        px_bad = int(np.count_nonzero(np.delete(px, 16)))
+        py_bad = int(np.count_nonzero(np.delete(py, 13)))
+        if px_bad != 0 or py_bad != 0:
+            errs.append(f"profile wrong bin at slice {s_idx} (px_other={px_bad}, py_other={py_bad})")
     pic = out.counters[C_PICTURE : C_PICTURE + SLICES * BINS].reshape(SLICES, BINS)
-    if not np.array_equal(pic[:, 16], out.counters[C_SLICE : C_SLICE + SLICES]):
-        errs.append("picture not all in x bin 16")
+    pic_bad = int(np.count_nonzero(np.delete(pic, 16, axis=1)))
+    if pic_bad != 0:
+        errs.append(f"picture not all in x bin 16 (other_bins={pic_bad})")
     return CheckResult(
         test="16b",
         name="Axes (30 keV point 1.9, -1.9)",

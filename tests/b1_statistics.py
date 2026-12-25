@@ -389,8 +389,10 @@ def check_engine_runs_list(
         except ValueError as exc:
             errs.append(str(exc))
         ev = d.get("errors")
-        if not isinstance(ev, list) or len(ev) != 9 or any(x != 0 for x in ev):
-            errs.append(f"engine[{i}]: error_words_nonzero_or_missing")
+        if not isinstance(ev, list) or len(ev) != 9:
+            errs.append(f"engine[{i}]: error_words_missing")
+        elif any(x != 0 for x in ev):
+            errs.append(f"engine[{i}]: rule_92:error_words_nonzero")
         sc = d.get("slice_counts")
         if not isinstance(sc, list) or len(sc) != SLICES:
             errs.append(f"engine[{i}]: missing_or_invalid_slice_counts")

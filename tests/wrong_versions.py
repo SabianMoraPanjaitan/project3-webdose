@@ -144,6 +144,9 @@ def _clone_mut(out: RunOutput, mut: dict) -> RunOutput:
         run_num_out = (run_num_out + int(mut["header_run_number_bias"])) & 0xFFFFFFFF
     if mut.get("header_photons_bias"):
         photons_out = photons_out + int(mut["header_photons_bias"])
+    if mut.get("record_start_x_shift"):
+        sx = record[:, 1].view(np.float32) + np.float32(mut["record_start_x_shift"])
+        record[:, 1] = sx.view(np.uint32)
     if mut.get("record_path_shift"):
         p = record[:, 4].view(np.float32) + np.float32(mut["record_path_shift"])
         record[:, 4] = p.view(np.uint32)
@@ -170,6 +173,11 @@ def _clone_mut(out: RunOutput, mut: dict) -> RunOutput:
     if mut.get("t16b_slice0_plus1"):
         counters[C_SLICE] = np.uint64(int(counters[C_SLICE]) + 1)
         counters[C_PICTURE + 16] = np.uint64(int(counters[C_PICTURE + 16]) + 1)
+    if mut.get("t16b_prof_sum_miss"):
+        counters[C_PROFILE + 16] = np.uint64(int(counters[C_PROFILE + 16]) - 1)
+    if mut.get("t16b_pic_x_bin_wrong"):
+        counters[C_PICTURE + 5 * 30 + 15] = counters[C_PICTURE + 5 * 30 + 16]
+        counters[C_PICTURE + 5 * 30 + 16] = np.uint64(0)
     if mut.get("t16c_pic_x_bin_wrong"):
         counters[C_PICTURE + 16] = counters[C_PICTURE + 17]
         counters[C_PICTURE + 17] = np.uint64(0)
@@ -395,7 +403,16 @@ def _eval_t10(*, same_u1_u2: bool = False, max_tries: int = 128, energy_bias: fl
     return check_test10_scatter(energies, cos_l, e_l, ok_l)
 
 
-def _eval_t11a(*, always_z: bool = False, g_always_one: bool = False, cos_bias: float = 0.0, phi_half: bool = False, phi_shift: float = 0.0) -> CheckResult:
+def _eval_t11a(
+    *,
+    always_z: bool = False,
+    g_always_one: bool = False,
+    cos_bias: float = 0.0,
+    add_dot_bias: float = 0.0,
+    phi_half: bool = False,
+    phi_shift: float = 0.0,
+    phi_chi2_bump: float = 0.0,
+) -> CheckResult:
     s30 = 0.5
     c30 = math.sqrt(3.0) / 2.0
     t_b = 0.353553
@@ -419,11 +436,24 @@ def _eval_t11a(*, always_z: bool = False, g_always_one: bool = False, cos_bias: 
         wx, wy, _, _ = draws_vec(ph, idx + 1, 0, seed)
         c = (np.float32(2.0) * unit_vec(wx, np.float32) - np.float32(1.0)).astype(np.float32)
         phi = (np.float32(PI) * (np.float32(2.0) * unit_vec(wy, np.float32) - np.float32(1.0))).astype(np.float32)
-        phi_gen = (np.float32(0.5) * (phi + np.float32(PI))) if phi_half else (phi + np.float32(phi_shift) if phi_shift else phi)
+        if phi_half:
+            phi_gen = np.float32(0.5) * (phi + np.float32(PI))
+        elif phi_chi2_bump:
+            s_val = np.sqrt(np.maximum((np.float32(1.0) - c) * (np.float32(1.0) + c), np.float32(0.0)))
+            s_safe = np.maximum(s_val, np.float32(0.001))
+            phi_gen = (phi + np.float32(phi_chi2_bump) * np.cos(np.float32(18.0) * phi) / s_safe).astype(np.float32)
+        elif phi_shift:
+            phi_gen = (phi + np.float32(phi_shift)).astype(np.float32)
+        else:
+            phi_gen = phi
         dx = np.full(n, np.float32(d[0]), np.float32)
         dy = np.full(n, np.float32(d[1]), np.float32)
         dz = np.full(n, np.float32(d[2]), np.float32)
         gx, gy, gz, _ = turn_vec(dx, dy, dz, c, phi_gen, "f32", always_z=always_z, g_always_one=g_always_one)
+        if add_dot_bias:
+            gx = (gx + np.float32(add_dot_bias) * dx).astype(np.float32)
+            gy = (gy + np.float32(add_dot_bias) * dy).astype(np.float32)
+            gz = (gz + np.float32(add_dot_bias) * dz).astype(np.float32)
         d_list.append(d)
         c_list.append((c + np.float32(cos_bias)).astype(np.float32) if cos_bias else c)
         p_list.append(phi)
@@ -444,6 +474,10 @@ def _eval_t11a(*, always_z: bool = False, g_always_one: bool = False, cos_bias: 
     phinz = (np.float32(PI) * (np.float32(2.0) * unit_vec(ww, np.float32) - np.float32(1.0))).astype(np.float32)
     phinz_g = (np.float32(0.5) * (phinz + np.float32(PI))) if phi_half else phinz
     gx, gy, gz, _ = turn_vec(dxa, dya, dza, cnz, phinz_g, "f32", always_z=always_z, g_always_one=g_always_one)
+    if add_dot_bias:
+        gx = (gx + np.float32(add_dot_bias) * dxa).astype(np.float32)
+        gy = (gy + np.float32(add_dot_bias) * dya).astype(np.float32)
+        gz = (gz + np.float32(add_dot_bias) * dza).astype(np.float32)
     d_list.append((dxa, dya, dza))
     c_list.append(cnz)
     p_list.append(phinz)
@@ -456,6 +490,10 @@ def _eval_t11a(*, always_z: bool = False, g_always_one: bool = False, cos_bias: 
     dye = np.array([0.0, 0.0], dtype=np.float32)
     dze = np.array([-1.0, 1.0], dtype=np.float32)
     gx, gy, gz, _ = turn_vec(dxe, dye, dze, ce, pe, "f32", always_z=always_z, g_always_one=g_always_one)
+    if add_dot_bias:
+        gx = (gx + np.float32(add_dot_bias) * dxe).astype(np.float32)
+        gy = (gy + np.float32(add_dot_bias) * dye).astype(np.float32)
+        gz = (gz + np.float32(add_dot_bias) * dze).astype(np.float32)
     d_list.append((dxe, dye, dze))
     c_list.append(ce)
     p_list.append(pe)
@@ -583,6 +621,54 @@ def _eval_constants_checks() -> list[MutantOutcome]:
         )
         r_hfl = check_engine_constants(d)
         outcomes.append(MutantOutcome("constants", "0x1p-23f hex float unsourced", True, False, r_hfl.passed, r_hfl.limit, r_hfl.measured, "FAIL"))
+
+        # Restore full constants.csv for item 9 checks (.5, 1., 1_000_000, 4294967296n, unparseable, identifiers)
+        full_csv = (
+            "name,value,source\n"
+            "electron_mass,510.99891,B1_TEST.md\n"
+            "half,0.5,section 7.3\n"
+            "unit_scale,0x1p-23f,section 7.3\n"
+            "mask16,0xffff,section 7.3\n"
+        )
+        (d / "constants.csv").write_text(full_csv, encoding="utf-8")
+
+        # Identifiers with digits (f32, vec3, i32, u32) must NOT be treated as numbers
+        (d / "engine.wgsl").write_text("const E0: f32 = 510.99891;\nfn g(v: vec3<f32>, i: i32, u: u32) -> f32 { return v.x; }\n", encoding="utf-8")
+        r_id = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "RIGHT identifiers f32/vec3/i32/u32 ignored", True, True, r_id.passed, r_id.limit, r_id.measured, "PASS"))
+
+        # Mutant 5: leading-dot float .5 unsourced
+        (d / "constants.csv").write_text(full_csv.replace("half,0.5,section 7.3\n", ""), encoding="utf-8")
+        (d / "engine.wgsl").write_text("const H = .5;\n", encoding="utf-8")
+        r_ld = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "leading-dot .5 unsourced", True, False, r_ld.passed, r_ld.limit, r_ld.measured, "FAIL"))
+
+        # Mutant 6: trailing-dot float 1. unsourced? (1 is free, so test 5.!)
+        (d / "constants.csv").write_text(full_csv, encoding="utf-8")
+        (d / "engine.wgsl").write_text("const X = 5.;\n", encoding="utf-8")
+        r_td = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "trailing-dot 5. unsourced", True, False, r_td.passed, r_td.limit, r_td.measured, "FAIL"))
+
+        # Also verify 1. parses as free 1 (not skipped as unparseable!)
+        (d / "engine.wgsl").write_text("const ONE = 1.;\n", encoding="utf-8")
+        r_td1 = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "RIGHT trailing-dot 1. allowed", True, True, r_td1.passed, r_td1.limit, r_td1.measured, "PASS"))
+
+        # Mutant 7: underscore integer 1_000_000 unsourced
+        (d / "engine.ts").write_text("export const N = 1_000_000;\n", encoding="utf-8")
+        (d / "engine.wgsl").write_text("const E0 = 510.99891;\n", encoding="utf-8")
+        r_us = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "underscore integer 1_000_000 unsourced", True, False, r_us.passed, r_us.limit, r_us.measured, "FAIL"))
+
+        # Mutant 8: BigInt literal 4294967296n unsourced
+        (d / "engine.ts").write_text("export const TWO32 = 4294967296n;\n", encoding="utf-8")
+        r_bi = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "BigInt literal 4294967296n unsourced", True, False, r_bi.passed, r_bi.limit, r_bi.measured, "FAIL"))
+
+        # Mutant 9: unparseable numeric literal must FAIL, never skip
+        (d / "engine.ts").write_text("export const BAD = 0xZZ;\n", encoding="utf-8")
+        r_unp = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "unparseable literal 0xZZ fails", True, False, r_unp.passed, r_unp.limit, r_unp.measured, "FAIL"))
     return outcomes
 
 
@@ -816,7 +902,7 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome]]:
     add("8", "beam width never above 10 cm", False, False, _check_t8_triple(table, secret8, t8_refs, {"beam_never_above_10": True}))
     add("8", "beam width never below 10 cm", False, False, _check_t8_triple(table, secret8, t8_refs, {"beam_never_below_10": True}))
     add("8", "Compton hit not counted at cutoff", False, False, _check_t8_triple(table, secret8, t8_refs, {"skip_compton_at_cutoff": True}))
-    add("8", "start shifted 0.001 cm", True, False, _check_t8_triple(table, secret8, t8_refs, {"start_shift_x": 0.001}))
+    add("8", "start shifted 0.001 cm (record only)", True, False, _check_t8_clone({"record_start_x_shift": 0.001}))
     add("8", "record place shifted 0.01 cm", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_place_shift": 0.01}))
     # Isolate path ratio alone (post-run record word 4)
     def _check_t8_clone(mut_c: dict) -> CheckResult:
@@ -900,9 +986,9 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome]]:
     add("11a", "RIGHT reference", False, True, _eval_t11a())
     add("11a", "turns as if always along z", False, False, _eval_t11a(always_z=True))
     add("11a", "g is always 1", False, False, _eval_t11a(g_always_one=True))
-    add("11a", "cosine dot off 0.001", True, False, _eval_t11a(cos_bias=0.001))
-    add("11a", "phi only in half circle", True, False, _eval_t11a(phi_half=True))
+    add("11a", "old dot new off 0.0008 (dot only)", True, False, _eval_t11a(add_dot_bias=0.0008))
     add("11a", "phi shifted 0.01 rad (comp only)", True, False, _eval_t11a(phi_shift=0.01))
+    add("11a", "phi + 0.0009*cos(18*phi)/s (chi2 only)", True, False, _eval_t11a(phi_chi2_bump=0.0009))
 
     # --- Test 11b: Direction engine (200k tilted 30 deg to x) ---
     d30 = (0.5, 0.0, math.sqrt(3.0) / 2.0)
@@ -994,8 +1080,10 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome]]:
     add("16b", "pe+cutoff != sum(first_hits)", True, False, check_test16b_point(_clone_mut(out16b_ok, {"pe_bias": 1})))
     add("16b", "left != no_hit", True, False, check_test16b_point(_clone_mut(out16b_ok, {"left_counter_bias": 1})))
     add("16b", "slice != first_hits * 125829120", True, False, check_test16b_point(_clone_mut(out16b_ok, {"t16b_slice0_plus1": True})))
+    add("16b", "profile sum missing 1 count (sum only)", True, False, check_test16b_point(_clone_mut(out16b_ok, {"t16b_prof_sum_miss": True})))
     add("16b", "x profile wrong bin", True, False, check_test16b_point(_clone_mut(out16b_ok, {"swap_16b_prof_x_bin": True})))
     add("16b", "y profile wrong bin", True, False, check_test16b_point(_clone_mut(out16b_ok, {"swap_16b_prof_y_bin": True})))
+    add("16b", "picture wrong x bin (bin 15 instead of 16)", True, False, check_test16b_point(_clone_mut(out16b_ok, {"t16b_pic_x_bin_wrong": True})))
     add("16a", "start x out of range (7.1)", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_start_x_oob": True})))
     add("16a", "start y out of range (-6.1)", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_start_y_oob": True})))
     add("16a", "missing tails (max_x <= 5)", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_clamp_start_tails": True})))
