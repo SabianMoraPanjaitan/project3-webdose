@@ -1,0 +1,18 @@
+id,verdict,problem,better_finding,better_use,place
+P6-1,right,,,,"S1157 Appendix E.2, lines 669-671"
+P6-2,right,,,,"S1157 Table 1 line 110; Section 2.3 Figure Evaluation, line 117; abstract"
+P6-3,right,,,,"S1162 Section 4.2, line 494; Figure 4"
+P6-4,condition missing,The repair feedback is not blind to the reference: after an accuracy failure it may include the attempt's relative L2 error against the hidden reference and the pass/fail stage.,"Design: the solver writer never sees reference solutions, calibration baselines or hidden settings; repair feedback comes from its own attempt, but may include that attempt's relative L2 error against the hidden reference and the pass/fail stage.",,"S1162 Section 2.2 line 286; Appendix L.2, lines 2015-2023"
+P6-5,use doesn't follow,"The paper rotates an FEM beam whose element axes turn with it. A voxel grid cannot turn by an arbitrary angle without resampling, so dose would differ beyond noise for a correct engine.","Authors' buckling test rotates geometry, element axes and loads together and requires an unchanged load factor and a correspondingly rotated mode shape.",Add a symmetry test with 90-degree turns or axis swaps only: turn source and voxel phantom together and require the turned dose to match within noise.,"S1163 Appendix C, Table 7, line 2124"
+P6-6,right,,,,"S1163 Section 3.3, line 471; line 810"
+P7-1,right,,,,"1117 Section 5.2; Table 15 footnote a, lines 1965-1966"
+P7-2,right,,,,"1117 Section 4.2, line 290; Appendix A.8, lines 2184-2185"
+P7-3,condition missing,"The Table 13 caption says two of the false bug verdicts were issued before the second analyst existed and are only counted as reviewed and refuted, so not each was refuted by a second analyst.",Measured: the LLM failure analyst called a correct kernel buggy three times. Two verdicts predate the second analyst and are only counted as refuted. That analyst disputed eleven of twenty stopping verdicts reviewed.,,1117 Section 5.4 line 546; Table 13 caption line 1307
+P7-4,too strong,"Only tcgen05 (Blackwell) Tensor Core ordering (tcgen05.mma, tcgen05.cp, tcgen05 fences) is out of scope, not Tensor Core ordering in general.","Weak point: ordering of tcgen05 (Blackwell) Tensor Core operations is not checked and full verification returns UNKNOWN at best, yet Table 3 counts such kernels as accepted when all checked rules and functional equivalence pass.",,"S1079 Appendix B, line 1877; Section 6, line 452"
+P7-5,right,,,,"S1079 Section 3.4, line 309; Section 5 line 447; Appendix A.6"
+P7-6,right,,,,"S1079 Appendix D, lines 1888-1889; Section 6, line 452"
+P7-7,right,,,,"S1086 Appendix C.2, Listing 11, lines 1193-1221; line 1169"
+P7-8,right,,,,"S1086 Appendix E.2, lines 1941-1943; Table 2; lines 205, 231"
+P7-9,right,,,,"S1086 line 558; Appendix B, Theorem B.1, lines 728-733"
+F1740,agree,The ranking was tested only for the three strongest systems on the DOLFINx track.,"Allowed error = max(10 x calibration error, 1e-6), runtime limit 3 x baseline. Accuracy multipliers 2 to 100 and runtime 1 to 5 preserved the ordering of the three strongest systems, tested on DOLFINx only.",,"S1162 Appendix E, lines 1351-1391; Figures 7-8"
+F1610,agree,"Trainium's NKI.ISA is a tensor-instruction interface that hides native instructions and compiler synchronization, so it is not compiled assembly.","Revolta (authors' measurement) checks PTX and AMD assembly and Trainium's higher-level NKI.ISA, where compiler ordering is assumed: 841 kernels, bugs in 111, 28 fixes accepted by maintainers so far.",,"S1079 line 97; Section 6, line 452; Section 7, line 459; Appendix D"

@@ -3,12 +3,12 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (24 Dec 2026, evening)
+## Where we are (25 Dec 2026, morning)
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
 - [x] Geant4 results written down: `B1_RESULTS.md`
-- [x] Both search rounds: 3,318 papers screened, 1,275 kept with key facts, 299 read (16 of them partly, see the log)
+- [x] Both search rounds: 3,318 papers screened, 1,275 kept with key facts, 299 read, plus NMdose from the last search
 
 **Fixed order (Sabian, 23 Dec 2026, late evening): research final -> all conclusions one last time -> `METHODOLOGY.md` -> build. The paper version comes after the methodology.** No engine code before Sabian said OK to the research and the methodology.
 
@@ -44,12 +44,13 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Build rules checked again: 21 problems, 20 fixed (24 Dec)
 - [ ] Sabian: do the hidden case and the bug runs in B5 count as attempts?
 - [x] The 16 half-read papers read to the end, 57 new findings (24 Dec)
-- [ ] Check those 57 findings and 6 corrections of old ones, then merge them
+- [x] Those 57 findings and 6 corrections of old ones checked by other agents and merged (25 Dec)
 - [x] Four agents searched for new papers and software, 57 hits, 19 of them close (24 Dec)
-- [ ] Read the 177Lu browser paper in full (10.3390/jne7040072)
+- [x] The 177Lu browser paper (NMdose) read, 12 findings, checked by another agent (25 Dec)
 - [ ] Search OpenAlex and Semantic Scholar again, because they refused the agents
-- [ ] Check the 57 hits on the real pages, plus what neon finds
-- [ ] Update R1, R3, B6, the README and the key points with them
+- [x] The 57 hits and neon's 3 checked on the real pages (25 Dec)
+- [x] R1, R3, R4, B6 and the README updated with them (25 Dec)
+- [ ] Key points and build rules updated with them
 - [ ] Last check of the 20 newest fixes in the build rules
 - [ ] When the research is done: a short list for Sabian of what to learn for this project, in order, tied to the parts of the engine (he is learning linear algebra now)
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers

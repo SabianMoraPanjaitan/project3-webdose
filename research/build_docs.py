@@ -10,7 +10,7 @@ H = os.path.dirname(os.path.abspath(__file__)); os.chdir(H); sys.stdout.reconfig
 rd = lambda p: list(csv.DictReader(open(p, encoding='utf-8-sig')))
 nt = lambda t: re.sub(r'[^a-z0-9]', '', t.lower())
 cell = lambda t: re.sub(r'\s+', ' ', t or '').replace('|', '/').strip()
-link = lambda d: 'https://doi.org/' + d
+link = lambda d: d if d.startswith('http') else 'https://doi.org/' + d
 DOCS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'B3', 'B6']
 HOME = {q: q for q in DOCS} | {'B1': 'R3', 'B2': 'R2', 'B4': 'R4', 'B5': 'R6', 'B7': 'R7'}   # where findings for a building question live
 SEARCH = {'R1': ['R1'], 'R2': ['R2'], 'R3': ['R3', 'R3b'], 'B3': ['B3'], 'R4': ['R4a', 'R4b'], 'R5': ['R5'], 'R6': ['R6'], 'R7': ['R7'], 'B6': ['B6a', 'B6b', 'B6c', 'B6d']}

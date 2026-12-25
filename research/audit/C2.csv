@@ -1,0 +1,21 @@
+id,verdict,problem,better_finding,better_use,place
+P4-1,right,,,,"Sec. 2.3.3 (lines 816-845), 5.3.1 (1317-1332), Tables 3.2, 4.1, 5.1"
+P4-2,right,,,,"Task 1 pre-processing (lines 286-291), metric 2 (338-341)"
+P4-3,right,,,,Ranking Methods (lines 441-455)
+P4-4,right,,,,Efficiency: Runtime metric (lines 358-370)
+P4-5,right,,,,"Table 2a (lines 838-930), Table 9 (4336-4385)"
+P4-6,condition missing,The 0.2 mm search on the 2 mm grid is for beamlet-level gamma only. Full-plan gamma was computed on a 1 mm grid after trilinear resampling of the prediction.,"Authors' method: all gamma is global (PyMedPhys 0.40.0). Beamlet gamma interpolates the 2 mm grid ten times finer (0.2 mm search). Full-plan gamma uses a 1 mm grid, with predictions resampled trilinearly.",,Sec. 2.6 Gamma Pass Rate (lines 306-310)
+P4-7,wrong,The 10−14 agreement was not between the two compared routes (analytical projection and resampling). It was between SciPy (CPU) and PyTorch (GPU) interpolators of the resampling route.,"Authors' method: first checked that the CPU and GPU interpolators agree within 10−14; timing used one discarded warm-up call, 5 repeats per unit and their median, with GPU synchronisation.",,"Sec. 2.6 timing text (line 346 ff.), Appendix A.9 (lines 4216-4230)"
+P5-1,right,,,,Appendix Fig. 19 (lines 2484-2540)
+P5-2,too strong,"Dropping data arguments does not mean data buffers go unchecked: their reads and writes are still checked (Fig. 19). Only values are abstracted away, and the unchecked memory kinds are the sync-exempt ones.","Exo-GPU's synchronization check keeps control variables and access effects but no data values; sync-exempt memory, such as CUDA grid constants, is assumed safe without checking.",,"Sec. 5.2.2-5.2.4 (lines 1135-1139), Fig. 19"
+P5-3,right,,,,Sec. 4 and 4.1 (lines 690-737)
+P5-4,right,,,,Sec. 2 and Fig. 1 (lines 110-131)
+P5-5,right,,,,"Theorem A.1 (lines 655-700), Acknowledgments (line 610)"
+P5-6,right,,,,"Sec. 7 TCB (line 523), Sec. 7.4 semantics (lines 1005-1010)"
+P5-7,right,,,,Sec. 4 WRITE-INDEPENDENCE (lines 278-303)
+P5-8,right,,,,Sec. 7.1 (line 583)
+P5-9,right,,,,Sec. 7.1 Counting (line 365)
+P5-10,right,,,,Sec. 7.2 compute-sanitizer (line 505)
+P5-11,right,,,,"Sec. 6, Other (line 356 ff.)"
+P5-12,right,,,,"Sec. 5.3 Idiom templates (line 336), line 54"
+F1889,agree,Only Prostate 1 and Thoracic 1 were recomputed in FP32 (Table 10). The timings are network inference only (Table 6 excludes pre- and postprocessing).,"Network inference alone on an A40, preprocessing excluded: 14.1 ms for one beamlet, 3.14 ms each at batch 200. On only two of eight plans, FP16 changed every gamma criterion by at most 0.025 points.",,"Sec. 3.4, Table 6, Appendix A.11 Table 10"

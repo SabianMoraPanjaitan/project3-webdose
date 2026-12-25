@@ -2,13 +2,13 @@
 
 One document per question. Read these instead of old chats.
 
-**Status (24 Dec 2026, evening): almost final.** Every question has a document, all findings we use were compared with their papers, and all conclusions were checked one last time. 299 papers are read. All of the closest ones are read, except three that nobody could open. Still open: 16 papers read only partly, a last search for new papers, and Sabian's OK. Nothing gets built until this is final ([checklist](../CHECKLIST.md)).
+**Status (25 Dec 2026, morning): almost final.** Every question has a document, all findings we use were compared with their papers, and all conclusions were checked one last time. 300 papers are read. All of the closest ones are read, except three that nobody could open. Still open: the last search results, and Sabian's OK. Nothing gets built until this is final ([checklist](../CHECKLIST.md)).
 
 ## The answers so far
 
 | Question | Short answer | How sure |
 |---|---|---|
-| [R1](R1.md) Browser Monte Carlo | One browser WebGPU code (electrons, DNA scale). We found none for photon dose in voxels checked against Geant4 | Fairly sure, search again before publishing |
+| [R1](R1.md) Browser Monte Carlo | Three browser WebGPU codes for radiation (electrons, neutrons, ions), none with photons. One browser photon code on the CPU was checked against Geant4 (NMdose, the closest to us). We found no browser **WebGPU** engine for photon dose in voxels checked against Geant4 | Fairly sure, four searches agree. Search again before publishing |
 | [R2](R2.md) Fast GPU engines, and B2 | The GPU itself, simpler physics and less noisy scoring. Several of the biggest speed-ups compare with one CPU thread or with other noise | Good, but no result for our case |
 | [R3](R3.md) Checking a dose engine, and B1 | Many papers set no limit in advance. We found an equivalence test with a preset limit for light, not for dose. Gamma can hide large differences. No paper we read shows ±1% per slice at 511 keV | Good |
 | [R4](R4.md) WebGPU limits, and B4 | No atomics for decimals, a small default buffer, a time limit per job and loose math functions. A 64-bit whole-number counter solves the adding, not the rest | Good on the problem, untested on our GPU |
@@ -20,26 +20,26 @@ One document per question. Read these instead of old chats.
 | [Key points](KEY_POINTS.md) | The master sheet: the most important points from all papers, for the methodology | |
 | [Build rules](BUILD_RULES.md) | One answer to each of the 81 things an AI would have to guess while building and testing. Decided on 24 Dec | |
 | [B3](B3.md) Photon-only dose | Depends on electron range against voxel, beam and border. No paper we read tests our exact case. The first centimetre is the weak spot | Medium, few papers |
-| [B6](B6.md) Same numbers on every GPU | Same bits on one device, within a limit between devices. Equal bits across brands were measured for special AI programs, not for dose or WebGPU | Good, but mostly from other fields |
+| [B6](B6.md) Same numbers on every GPU | Same bits on one device, within a limit between devices. Equal bits across brands were measured for special AI programs, one of them in WebGPU, but not for dose | Good, but mostly from other fields |
 
 ## How far the reading is
 
 <!-- AUTO total -->
 | Document | Kept | Need a full read | Read | Open, not read | Sabian has to download | Saved, not read | No access | Findings |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| [R1](R1.md) | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 4 |
-| [R2](R2.md) | 147 | 73 | 37 | 15 | 19 | 0 | 2 | 247 |
-| [R3](R3.md) | 285 | 87 | 56 | 14 | 16 | 0 | 0 | 539 |
+| [R1](R1.md) | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 5 |
+| [R2](R2.md) | 147 | 73 | 37 | 15 | 19 | 0 | 2 | 254 |
+| [R3](R3.md) | 285 | 87 | 56 | 14 | 16 | 0 | 0 | 556 |
 | [R4](R4.md) | 211 | 57 | 37 | 18 | 2 | 0 | 0 | 195 |
-| [R5](R5.md) | 161 | 65 | 44 | 17 | 4 | 0 | 0 | 179 |
-| [R6](R6.md) | 168 | 54 | 37 | 14 | 3 | 0 | 0 | 459 |
+| [R5](R5.md) | 161 | 65 | 44 | 17 | 4 | 0 | 0 | 194 |
+| [R6](R6.md) | 168 | 54 | 37 | 14 | 3 | 0 | 0 | 480 |
 | [R7](R7.md) | 167 | 47 | 26 | 14 | 7 | 0 | 0 | 166 |
 | [B3](B3.md) | 19 | 7 | 5 | 1 | 0 | 0 | 1 | 66 |
-| [B6](B6.md) | 113 | 73 | 52 | 14 | 7 | 0 | 0 | 277 |
-| **Total** | **1,275** | **464** | **295** | **107** | **58** | **0** | **3** | **2,132** |
+| [B6](B6.md) | 113 | 73 | 52 | 14 | 7 | 0 | 0 | 285 |
+| **Total** | **1,275** | **464** | **295** | **107** | **58** | **0** | **3** | **2,201** |
 <!-- END -->
 
-"Need a full read" = closeness 2 or 3. One background paper and three papers we already knew are read too, so 299 in total, 16 of them partly. The list per paper: [reading_list.csv](reading_list.csv).
+"Need a full read" = closeness 2 or 3. One background paper and three papers we already knew are read too, and NMdose from the last search, so 300 in total. The list per paper: [reading_list.csv](reading_list.csv).
 
 ## Final means
 
