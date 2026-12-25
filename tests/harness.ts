@@ -1105,9 +1105,9 @@ async function main(): Promise<void> {
     }
 
     const device = await adapter.requestDevice();
-    let uncapturedError: string | null = null;
+    const uncapturedErrors: string[] = [];
     device.addEventListener("uncapturederror", (ev: GPUUncapturedErrorEvent) => {
-      uncapturedError = ev.error.message;
+      if (uncapturedErrors.length < 10) uncapturedErrors.push(ev.error.message);
     });
 
     setStatus("Fetching test plan...");
@@ -1170,8 +1170,8 @@ async function main(): Promise<void> {
       throw new Error(`Unknown harness mode: ${plan.mode}`);
     }
 
-    if (uncapturedError) {
-      payload.uncapturedError = uncapturedError;
+    if (uncapturedErrors.length > 0) {
+      payload.uncapturedError = uncapturedErrors.join("\n---\n");
       payload.ok = false;
     }
     const lost = await Promise.race([device.lost, Promise.resolve(null)]);
