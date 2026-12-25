@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "esnext",
+    "types": ["@webgpu/types"],
+    "skipLibCheck": true,
+    "rootDir": ".",
+    "outDir": "build"
+  },
+  "include": ["engine/**/*.ts", "tests/**/*.ts"]
+}

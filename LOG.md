@@ -528,3 +528,40 @@ The other corrected rows of the key points went in too. Those only make our clai
 2. **Step 0 of section 10** through the loop: orchestrator writes the prompt, prompt maker checks it, Sabian pastes it into the builder.
 3. The builder writes its report below this line, commits, Sabian pushes, and the orchestrator goes on.
 4. Sabian learns with `LEARN.md` (on his laptop), starting with topic 1.
+
+## 2026-12-25 17:05 · Step 0, try 1 · builder, Claude Opus 5.6, low
+- Prompt: step-00_v2
+- Result: PASS
+- Numbers: no measurements in this step. Versions, read from the installed tools, the same as in `environment.yml` and `package.json`:
+
+| Tool | Version | File |
+|---|---|---|
+| Python | 3.13.18 | `environment.yml` |
+| numpy | 2.5.5 | `environment.yml` |
+| scipy | 1.18.1 | `environment.yml` |
+| Node.js | 26.15.1 | `environment.yml` |
+| TypeScript | 7.0.2 | `environment.yml` |
+| `@webgpu/types` | 0.1.74 | `package.json` |
+
+- Rules built: section 4 (tools, LF), section 5 (folders), 7.5 and 7.6 (`Settings`, `run`, `shaderText`, `layout.json`), section 10 step 0 and 11.4 (`run_b1.sh`).
+- Files changed: `environment.yml`, `package.json`, `package-lock.json`, `tsconfig.json`, `.gitattributes`, `.gitignore`, `engine/layout.json`, `engine/engine.ts`, `geant4-reference/run_b1.sh`, `LOG.md`
+- One extra option in `tsconfig.json`: `skipLibCheck`. TypeScript 7.0.2 has the WebGPU types in its own browser library too, so together with `@webgpu/types` every type exists twice ("Duplicate identifier"). The option only stops `tsc` from checking the type files themselves. Tried with two small files: normal WebGPU code compiles, and a wrong type, a wrong word and a missing function are all still errors.
+- `layout.json` is the same as the block in 7.6, byte for byte (`cmp`).
+- `run_b1.sh`, tested with a fake `b1ref` in a throwaway copy with its own git, now deleted. The script there was the same file (`cmp`). 0 failed checks:
+
+| Test | Real output |
+|---|---|
+| no argument, `0`, `abc`, `01`, `-1`, `1.5`, empty, `1 2` | "give the attempt, a whole number from 1 up (attempt 0 is finished)", code 1, nothing new in `results/` |
+| changed file, new file in `geant4-reference/`, changed `B1_TEST.md` | "not committed, stopping:" and the file, code 1, nothing new in `results/` |
+| attempt 1 stopped during run 53 | `run_50.json run_51.json run_52.json run_53.json.part` |
+| started again | "is finished, skipping" for 50 to 52, then only seeds 1000153 to 1000159. Finished files: same SHA-256 and time. `info.txt` keeps its old lines |
+| attempt 1 at the end | ten files, seeds 1000150 to 1000159, 14000000 photons, 12 threads, no `.part`, "all 10 runs OK" |
+| attempt 2, error in run 51 | code 3, `run_50.json run_51.json.part`, attempt 1 unchanged |
+| attempt 0 after all of this | same SHA-256 and time |
+
+- Failed on the way: the first `tsc` gave "Duplicate identifier" errors (cause and fix above). My first check of `skipLibCheck` found no files, because `tsc` leaves out `build/` by itself. Fixed, then it ran.
+- Also changed in `run_b1.sh`: if `git status` itself fails, the script now stops. Before, that looked the same as "everything is committed".
+- Not checked: `run_b1.sh` with the real `b1ref`. Two starts of the same attempt at the same time would write the same files, the script doesn't notice that.
+- Questions: the script has no highest attempt. Section 9.1 keeps seeds up to 1,999,999 for B1, so from attempt 10000 on the seeds would leave that range. Far away, so nothing was added.
+- Time: 3 min · Usage: before unknown, after unknown, cost unknown
+- Next: Sabian pushes, Claude in the planning chat runs the "done when" checks, then the orchestrator writes the prompt for step 1 (tester).

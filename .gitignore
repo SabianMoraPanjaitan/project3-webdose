@@ -5,3 +5,4 @@ build/
 *.dcm
 *.nii
 *.nii.gz
+__pycache__/
