@@ -4,7 +4,7 @@ A Monte Carlo dose engine that runs in the browser with WebGPU, to be checked ag
 
 Research only, not for treatment planning.
 
-**Status (25 Dec 2026):** the Geant4 reference is done and its test is locked. The literature research is done. The build plan is written, tested and reviewed, and waits for Sabian's OK. Our own engine isn't started yet, and nothing of it has run on a graphics card.
+**Status (25 Dec 2026):** the Geant4 reference is done and its test is locked. The literature research is done. The build plan is written, tested, reviewed and approved by Sabian. The build starts now. There's no engine code yet, and nothing of it has run on a graphics card.
 
 Order: research final, then a fixed methodology, then building.
 

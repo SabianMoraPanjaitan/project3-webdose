@@ -2,7 +2,7 @@
 
 **Project:** a photon dose engine that runs in the browser on the graphics card (WebGPU), checked against Geant4. Built with AI, and every step is documented. Owner: Sabian. He decides.
 
-**Goal of everything right now:** [METHODOLOGY.md](METHODOLOGY.md), a complete instruction for building the engine. It's finished, tested and reviewed (25 Dec 2026, afternoon: 183 points from eighteen checks, all handled, plus 82 planted mistakes, list in [research/METHOD.md](research/METHOD.md)). It only waits for Sabian's OK. **No engine code before Sabian said OK to it.**
+**Goal right now:** build the engine, step by step, exactly as [METHODOLOGY.md](METHODOLOGY.md) says. **Sabian approved it on 25 Dec 2026.** It's finished, tested and reviewed (25 Dec 2026, afternoon: 183 points from eighteen checks, all handled, plus 82 planted mistakes, list in [research/METHOD.md](research/METHOD.md)). **One step at a time, in the order of section 10. Only do the step you got a prompt for.**
 
 ## Where we are
 
@@ -15,9 +15,9 @@ Read those two first. Don't trust a summary in a chat more than these files.
 
 | You need | Read |
 |---|---|
-| **What to build, how to test it, what to do if something goes wrong** (draft) | [METHODOLOGY.md](METHODOLOGY.md) |
+| **What to build, how to test it, what to do if something goes wrong** | [METHODOLOGY.md](METHODOLOGY.md) |
 | The most important points for the engine | [research/KEY_POINTS.md](research/KEY_POINTS.md) |
-| Exact rules for building and testing, decided on 24 Dec 2026. **No building before `METHODOLOGY.md` is approved** | [research/BUILD_RULES.md](research/BUILD_RULES.md) |
+| Exact rules for building and testing, decided on 24 Dec 2026. `METHODOLOGY.md` wins if they differ | [research/BUILD_RULES.md](research/BUILD_RULES.md) |
 | How all of this was checked | section 8 of [research/METHOD.md](research/METHOD.md) |
 | The answer to one question | sections 6 and 7 of `research/R1.md` to `R7.md`, `B3.md`, `B6.md`. Overview: [research/README.md](research/README.md) |
 | One finding with its quote | search for its number, like `F1395`, in `research/prisma/findings_full_text.csv` |

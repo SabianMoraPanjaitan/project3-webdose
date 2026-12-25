@@ -3,7 +3,7 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (25 Dec 2026, 15:45): the methodology is finished and waits for Sabian's OK
+## Where we are (25 Dec 2026, 16:25): the methodology is approved, step 0 of the build is next
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
@@ -47,7 +47,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Last round, only blockers: codex (3 + 2), agy (1 + 1 + 0 + 0) and Opus (0), all right, all fixed (25 Dec)
 - [x] Second look by agy (25 Dec), 8 points fixed
 - [x] Sabian says yes to the five rules Claude added (25 Dec)
-- [ ] Sabian says OK to `METHODOLOGY.md`
+- [x] Sabian says OK to `METHODOLOGY.md` (25 Dec, 16:25)
 - [x] A short list for Sabian of what to learn for this project (`LEARN.md`, only on his laptop, 25 Dec): 10 topics, about 15 hours, with exercises and interview questions
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers
 - [x] `research/KEY_POINTS.md` complete, also with the first 52 papers, as the master sheet for the methodology
@@ -65,14 +65,14 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] **Verified:** a second AI that didn't write it compares every step with its source, and neon reviews it too (agy did it instead, twice, 25 Dec)
 - [x] **Not made up:** every number and constant has a source. Anything without one is marked "open", never filled in
 - [x] **Clear:** an agent that knows nothing about the project can say from the text alone what to build and when a step has passed. We test that with a fresh agent before building
-- [ ] Sabian says OK, then it's locked in git like the B1 test
+- [x] Sabian says OK, then it's locked in git like the B1 test (25 Dec, tag `methodology-approved`)
 
 **4. Build** our engine, following that methodology
 - How we work, chosen by Sabian (23 Dec 2026): one AI writes a full prompt per step, a second AI checks it against `METHODOLOGY.md` and reads the research when unsure, a bad prompt goes back and is checked again, Sabian pastes a good one into the building agent, and the test result goes back to the first AI. Details: `LOG.md`, 23 Dec. Full draft with the graph: `ORCHESTRATOR_DRAFT.md`, only on Sabian's laptop
 - [x] Two folders for the prompt loop, only on Sabian's laptop (25 Dec): the orchestrator (Claude Opus 5.6, high) pulls the results from GitHub and writes the prompt, the prompt maker (Claude Opus 5.6, medium) checks it against the methodology. Not tried yet
 - [x] Three folders for the AIs that do the steps: builder = Claude Opus 5.6 low, tester = Gemini Helium high, checker = GPT Astra (decided by Sabian, 25 Dec). With one template per step and a scoreboard: 51 limits copied from the methodology, 4 gates, a score out of 100. The scoreboard is tested with made-up results, the loop isn't tried yet
 - [x] Skills for all five roles, from one source: a protocol before and after every prompt, a task brief, and one each for building, testing, checking and finding the cause of a failure. The orchestrator names them in the prompt and the AIs start them, not Sabian (25 Dec)
-- [ ] Before step 0: `LOG.md` and `AI_MISTAKES.md` get one home, the repo. Now `publish.py` copies them from the Windows folder and would overwrite what the builder logs
+- [x] `LOG.md` and `AI_MISTAKES.md` have one home, the repo. Agents write there, `publish.py` only copies them back and stops if the Windows copy has lines of its own (25 Dec)
 
 **5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)
 - [ ] One review paper in real paper format: background, questions and goal, method, results, discussion, conclusion, references

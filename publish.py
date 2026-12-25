@@ -8,6 +8,11 @@ LIST = ['AGENTS.md', 'METHODOLOGY.md', '.claude/skills/*/SKILL.md', 'LOG.md', 'C
         'research/prisma/fulltext/instructions.md', 'research/prisma/fulltext/check.py', 'research/prisma/round2/*.py', 'research/prisma/round2/search_log.csv', 'research/prisma/round2/evidence_round2.csv']
 SKIP = re.compile(r'CERN deadline|openlab|21 Jan|Project 1 (still )?comes first', re.I)                                      # these lines are left out of LOG and CHECKLIST
 STOP = re.compile(r'openlab|21 Jan|polimi|simrs|kemenkes|rumah sakit|[\w.]+@gmail|C:\\Users|C:/Users|api[_-]?key\s*=\s*\S|\bsk-[A-Za-z0-9]{8}', re.I)   # nothing may go out with one of these
+for f in ('LOG.md', 'AI_MISTAKES.md'):                 # their home is the repo, because the build agents write there. Never edit the copies here
+    new = open(os.path.join(REPO, f), encoding='utf-8').read(); old = open(f, encoding='utf-8').read() if os.path.exists(f) else ''
+    lost = [l for l in old.split('\n') if l.strip() and l not in set(new.split('\n')) and not SKIP.search(l)]
+    if lost: sys.exit(f'STOPPED: {f} has {len(lost)} lines here that the repo does not have, like: {lost[0][:120]}')
+    open(f, 'w', encoding='utf-8', newline='\n').write(new)
 F = sorted({f.replace('\\', '/') for p in LIST for f in glob.glob(p) if os.path.isfile(f)}); out, bad = {}, []
 for f in F:
     if f.endswith(('.pdf', '.png', '.svg')):

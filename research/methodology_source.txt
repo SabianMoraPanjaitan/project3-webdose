@@ -1,6 +1,6 @@
 # Methodology
 
-**Project 3: a photon dose engine in the browser, checked against Geant4** · Written 25 Dec 2026 · **Status: DRAFT. Not approved by Sabian yet, so nobody builds anything.** When he says OK, this line changes to "approved" with the date, and step 0 of section 10 may start.
+**Project 3: a photon dose engine in the browser, checked against Geant4** · Written 25 Dec 2026 · **Status: APPROVED by Sabian on 25 Dec 2026.** Building starts with step 0 of section 10. From now on every change to this page needs his OK, a date and a reason in the log.
 
 This page tells an AI exactly how to build and test version 0.1. You should never have to guess. If you do, that's a mistake in this page: stop and ask.
 

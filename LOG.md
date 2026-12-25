@@ -509,3 +509,14 @@ The other corrected rows of the key points went in too. Those only make our clai
 2. **Sabian says OK to `METHODOLOGY.md`.** Everything else for it is done.
 3. After his OK: change the status line of `METHODOLOGY.md` (edit `research/methodology_source.txt`, then run `make_methodology.py`), then step 0 of section 10. No engine code before that.
 4. Sabian learns with `LEARN.md` (on his laptop), starting with topic 1.
+
+- **16:25: Sabian approved the methodology** ("OK, approved"). The status line, AGENTS, the checklist and both readmes say so, and the commit gets the tag `methodology-approved`. From now on every change to `METHODOLOGY.md` needs his OK, a date and a reason here.
+- **One home for this log and for `AI_MISTAKES.md`: the repo.** Before, Claude's script copied them from a Windows folder and would have overwritten what the build agents write. Now it copies them the other way, and stops if the Windows copy has lines of its own. The commit script no longer picks up files of a running step.
+- What isn't known yet: nothing has run on the graphics card, and no step has gone through the prompt loop.
+
+## START HERE (25 Dec 2026, 16:25)
+
+1. Sabian pushes.
+2. **Step 0 of section 10** through the loop: orchestrator writes the prompt, prompt maker checks it, Sabian pastes it into the builder.
+3. The builder writes its report below this line, commits, Sabian pushes, and the orchestrator goes on.
+4. Sabian learns with `LEARN.md` (on his laptop), starting with topic 1.
