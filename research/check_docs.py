@@ -11,6 +11,7 @@ for i, x in enumerate(F, 1):
     if sq(x['quote']) not in T[k]: bad.append(f"quote of F{i:03d} not in text {k}")
 E = {x['doi']: x for p in ('prisma/evidence_table.csv', 'prisma/round2/evidence_round2.csv') for x in rd(p) if x['doi']}
 docs = [f for f in sorted(os.listdir('.')) if f.endswith('.md')]; S = {d: open(d, encoding='utf-8').read() for d in docs}; links = 0
+if os.path.exists('../METHODOLOGY.md'): docs.append('METHODOLOGY.md'); S['METHODOLOGY.md'] = open('../METHODOLOGY.md', encoding='utf-8').read().replace('](research/', '](').replace('](B1_TEST.md', '](../B1_TEST.md')
 num = lambda t: set(re.findall(r'\d+(?:\.\d+)?', re.sub(r'(?<=\d),(?=\d{3})', '', t)))
 for d, s in S.items():
     if '{{' in s: bad.append(f'{d}: citation not filled in')
