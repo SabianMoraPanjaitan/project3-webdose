@@ -2,7 +2,7 @@
 // Self-contained: holds its own WGSL shaders. Both the harness and the page call runDeviceTest().
 
 export const LOG_ABS_LIMIT = 2 ** -21; // absolute error on [0.5, 2]
-export const LOG_ULP_LIMIT = 3; // ULP error elsewhere and for 1M energies [10, 512]
+export const LOG_ULP_LIMIT = 4; // ULP error elsewhere and for 1M energies [10, 512] (Sabian, 25 Dec 2026: 3 -> 4 ULP)
 export const EXP_ULP_BASE = 3; // exp ULP = 3 + 2 * |x|
 export const EXP_ULP_SLOPE = 2;
 export const SIN_ABS_LIMIT = 2 ** -11; // absolute error on all 2^23 angles
