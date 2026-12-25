@@ -493,6 +493,13 @@ The other corrected rows of the key points went in too. Those only make our clai
   - The AIs never see their score, only what has to be fixed. B1 and the hidden case never get numbers there.
 - It's all on Sabian's laptop for now, not in the repo.
 
+- **16:23: a protocol and skills for every AI in the build** (Sabian's wish: enough instructions, rules, goals and what to report back, and he doesn't want to start skills himself).
+  - `protocol-project3` runs before and after every prompt: time, usage, right role, clean repo, then the numbers against their limits, what wasn't checked, the cost, and the next step. Taken over from the protocol of an earlier project of his.
+  - The others: `webdose-task-brief`, `webdose-build`, `webdose-test`, `webdose-check`, `webdose-find-cause`, and the public `karpathy-guidelines`.
+  - The orchestrator names the skills in every prompt, the prompt maker checks that they fit, the AI starts them. If a skill is useful for Sabian himself, the prompt maker recommends it with the prompt. If the same mistake comes back, the orchestrator proposes a new line for a skill, and Sabian decides.
+  - One source, copied to the five folders by a script that also checks they're equal. Codex and agy were asked what they see in their folder: their rules and exactly the right skills.
+  - All of it is on Sabian's laptop, not in the repo. No real step has gone through the loop yet.
+
 ## START HERE (25 Dec 2026, 15:54)
 
 1. Sabian pushes.
