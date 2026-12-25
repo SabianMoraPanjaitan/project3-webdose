@@ -45,6 +45,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Four new agents check the fixes, the build order, the whole text and the real Geant4 scripts (25 Dec), 40 points handled
 - [x] Results of the bug hunter worked in: 82 planted mistakes, 16 got past the tests, extra checks added (25 Dec)
 - [x] Second look by agy (25 Dec), 8 points fixed
+- [x] Sabian says yes to the five rules Claude added (25 Dec)
 - [ ] Sabian says OK to `METHODOLOGY.md`
 - [ ] When the research is done: a short list for Sabian of what to learn for this project, in order, tied to the parts of the engine (he is learning linear algebra now)
 - [x] Answers rewritten with everything read so far (23 Dec 2026, evening), each checked by a second AI. Again after the last papers
