@@ -911,7 +911,9 @@ async function runTest22Suite(
   for (const c of list) {
     let dev = device;
     if (c.destroy) {
-      dev = await adapter.requestDevice();
+      const freshAdapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+      if (!freshAdapter) throw new Error("Failed to obtain fresh adapter for device_destroyed check");
+      dev = await freshAdapter.requestDevice();
       dev.destroy();
       await dev.lost;
     } else if (c.scope) {
