@@ -645,6 +645,8 @@ def cmd_stub() -> int:
             "driver": driver,
             "engine_js_sha256": eng_js_sha,
             "error": resp.get("error"),
+            "uncapturedError": resp.get("uncapturedError"),
+            "deviceLost": resp.get("deviceLost"),
             "gpu": resp.get("gpu"),
             "chrome": resp.get("chrome"),
         })
