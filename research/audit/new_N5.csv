@@ -1,0 +1,2 @@
+title,year,doi_or_url,type,question,closeness,what_it_is,why_it_matters,changes_our_answer,quote,read
+Simulation of photon attenuation through aluminium using e-radiation simulator (EGS5 code),2019,https://openalex.org/W2945541765,paper,R1,2,"Web-based teaching front end to EGS5; photon attenuation in a material at 662 keV, compared with XCOM. No voxel dose, no WebGPU or Geant4 mentioned; abstract does not say where the code runs.",Older web-based photon Monte Carlo we had not recorded.,no,easy to use web-based environment radiation simulator,abstract

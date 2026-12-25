@@ -47,7 +47,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Those 57 findings and 6 corrections of old ones checked by other agents and merged (25 Dec)
 - [x] Four agents searched for new papers and software, 57 hits, 19 of them close (24 Dec)
 - [x] The 177Lu browser paper (NMdose) read, 12 findings, checked by another agent (25 Dec)
-- [ ] Search OpenAlex and Semantic Scholar again, because they refused the agents
+- [x] OpenAlex and Semantic Scholar searched again (25 Dec), nothing new that comes close. Four Semantic Scholar searches were still refused
 - [x] The 57 hits and neon's 3 checked on the real pages (25 Dec)
 - [x] R1, R3, R4, B6 and the README updated with them (25 Dec)
 - [ ] Key points and build rules updated with them
