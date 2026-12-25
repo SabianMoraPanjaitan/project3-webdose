@@ -480,6 +480,9 @@ The other corrected rows of the key points went in too. Those only make our clai
 - **Why the engine isn't in Rust** (Sabian asked): WebGPU in the browser only takes WGSL. Rust would need a translator, and then a wrong dose could be our mistake or the translator's. For the code around the shader Rust would work, but B1 gains almost nothing from it.
 - **Order decided by Sabian:** first the web app up to and including the neural network (B7), then a desktop app in Rust.
 
+- **16:04: folder for the prompt maker** (Sabian's wish), the AI that writes one prompt per build step. **Decided by Sabian: Claude Opus 5.6 on medium effort**, before it was high. In the folder: its rules, a template and a history. It only repeats what the methodology says, marks gaps as open, and may not open the B1 results or the tester's own code, so it can't give them away to the builder. Not tried yet.
+- **Found on the way:** once the builder writes in the repo's log, `publish.py` would overwrite it with the version from the Windows folder. Has to be solved before step 0.
+
 ## START HERE (25 Dec 2026, 15:54)
 
 1. Sabian pushes.
