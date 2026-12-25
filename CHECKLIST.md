@@ -3,7 +3,7 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (25 Dec 2026, 16:25): the methodology is approved, step 0 of the build is next
+## Where we are (25 Dec 2026, 17:09): step 0 of the build is done and checked, step 1 (the tests) is next
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
@@ -72,6 +72,8 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Two folders for the prompt loop, only on Sabian's laptop (25 Dec): the orchestrator (Claude Opus 5.6, high) pulls the results from GitHub and writes the prompt, the prompt maker (Claude Opus 5.6, medium) checks it against the methodology. Not tried yet
 - [x] Three folders for the AIs that do the steps: builder = Claude Opus 5.6 low, tester = Gemini Helium high, checker = GPT Astra (decided by Sabian, 25 Dec). With one template per step and a scoreboard: 51 limits copied from the methodology, 4 gates, a score out of 100. The scoreboard is tested with made-up results, the loop isn't tried yet
 - [x] Skills for all five roles, from one source: a protocol before and after every prompt, a task brief, and one each for building, testing, checking and finding the cause of a failure. The orchestrator names them in the prompt and the AIs start them, not Sabian (25 Dec)
+- [x] One command for every agent, `read-project3`. A script puts a prompt that passed its review into the agent's folder (25 Dec)
+- [x] Step 0: tools, layout.json, empty engine.ts, attempts for run_b1.sh. Checked by Claude in the planning chat (25 Dec)
 - [x] `LOG.md` and `AI_MISTAKES.md` have one home, the repo. Agents write there, `publish.py` only copies them back and stops if the Windows copy has lines of its own (25 Dec)
 
 **5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)

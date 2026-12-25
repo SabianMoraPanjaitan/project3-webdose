@@ -565,3 +565,29 @@ The other corrected rows of the key points went in too. Those only make our clai
 - Questions: the script has no highest attempt. Section 9.1 keeps seeds up to 1,999,999 for B1, so from attempt 10000 on the seeds would leave that range. Far away, so nothing was added.
 - Time: 3 min · Usage: before unknown, after unknown, cost unknown
 - Next: Sabian pushes, Claude in the planning chat runs the "done when" checks, then the orchestrator writes the prompt for step 1 (tester).
+
+## 2026-12-25 17:09 · Step 0, try 1 · gate 1, checked by Claude in the planning chat
+
+**Gate 1: pass.** Checked on commit 8f4842e, not from the builder's report:
+
+| Check | Result |
+|---|---|
+| `git status --porcelain -- results/b1/geant4` | nothing |
+| `git diff --quiet methodology-approved -- results/b1/geant4` | 0 |
+| SHA-256 of the 10 locked Geant4 files and `info.txt`, against a list made before step 0 | all 11 the same |
+| `tsc -p .` in the environment `webdose` | no errors. A wrong function name and a wrong type in a test file are both caught, also with `skipLibCheck` |
+| Versions of the installed tools | the same as in `environment.yml` and `package.json` |
+| `layout.json` against section 7.6 | same 21 names, numbers and order |
+| `engine.ts` against section 7.5 | same fields, arguments and types |
+| `run_b1.sh`, with another fake `b1ref` than the builder's, in a throwaway copy | 18 of 18: seven wrong attempts, a new and a changed file, a stop in the middle, going on, seeds, an error in a run, attempts 0 and 1 untouched |
+| Files changed | only the ones in the prompt |
+
+Not checked: `run_b1.sh` with the real Geant4 program. Known and left as it is: two starts of the same attempt at once aren't noticed.
+
+**Decided by Sabian for step 0,** because the methodology doesn't cover it: the exact "done when" commands, `run_b1.sh` refuses no attempt and attempt 0, a run is written as `.part` first and renamed when it's finished, the script is tested with a fake `b1ref`, no filler files for empty folders, the environment is called `webdose`, `module` and `target` are `esnext`.
+
+**How we work, changed today (Sabian's idea):** he only types `read-project3` in every tab. A script copies a prompt that was reviewed as good, word for word, into the folder of the agent. Tested with 13 cases, all right. Step 1 is its first real use. Step 0 was the trial run of the loop and was still pasted by hand.
+
+**Fixed on the way (Claude):** `research/figures/prisma_flow.svg` had Windows line endings, which would have shown up as changed in every new copy because of the new `.gitattributes`.
+
+**Next:** Sabian pushes. The orchestrator scores step 0 and writes the prompt for step 1 (tester).
