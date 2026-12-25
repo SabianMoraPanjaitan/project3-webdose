@@ -972,6 +972,7 @@ def simulate(
 
                 is_c = ~is_pe
                 if not np.any(is_c):
+                    ph = ph[:0]
                     break
                 ph, px, py, pz, dx, dy, dz, e = ph[is_c], px[is_c], py[is_c], pz[is_c], dx[is_c], dy[is_c], dz[is_c], e[is_c]
                 n_hits, first_k, first_bx, first_by = n_hits[is_c], first_k[is_c], first_bx[is_c], first_by[is_c]
