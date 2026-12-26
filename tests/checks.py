@@ -2236,7 +2236,7 @@ def check_test20_six_axes(outs: list[RunOutput], names: list[str] | None = None)
 # ---------------------------------------------------------------------------
 
 STUB_T2_MUTANT_SPECS: dict[str, dict[str, Any]] = {
-    "unit returns non-finite (NaN)": {"non_finite": ("u0",), "finite": ("umax",), "shader_differs": True},
+    "unit returns non-finite (NaN)": {"non_finite": ("u0", "umax"), "finite": (), "shader_differs": True},
 }
 
 STUB_T3_MUTANT_SPECS: dict[str, dict[str, Any]] = {
@@ -2249,7 +2249,7 @@ STUB_T3_MUTANT_SPECS: dict[str, dict[str, Any]] = {
     "cosine wrong by 0.001": {"failed_metrics": ("cos_abs",), "nan_metrics": ()},
     "division error": {"failed_metrics": ("div_ulp",), "nan_metrics": ()},
     "inverseSqrt error": {"failed_metrics": ("invsqrt_ulp",), "nan_metrics": ()},
-    "log returns non-finite (NaN)": {"failed_metrics": (), "nan_metrics": ("log_unit_abs_mid", "log_unit_ulp_out")},
+    "log returns non-finite (NaN)": {"failed_metrics": (), "nan_metrics": ("log_unit_abs_mid", "log_unit_ulp_out", "log_energy_ulp")},
     "log at unit 3085996 gives -(1 + 2^-22)": {"failed_metrics": ("log_unit_ulp_out",), "nan_metrics": ()},
 }
 
