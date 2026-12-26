@@ -1,0 +1,207 @@
+{
+  "command": "selftest",
+  "test": "constants",
+  "seed": 0,
+  "inputs": {
+    "languages": [
+      "wgsl",
+      "ts",
+      "py"
+    ]
+  },
+  "commit": "7f294ac",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "constants",
+      "name": "RIGHT constants (incl make_table.py, 0xffff, 0x1p-23f, page.ts listed)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "0 unsourced; page_listed=['page.ts:640']",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "make_table.py unsourced number 12345",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (make_table.py:12345)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "510.9989 instead of 510.99891",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (engine.wgsl:510.9989)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "0xffff hex literal unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (functions.wgsl:0xffffu)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "0x1p-23f hex float unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (functions.wgsl:0x1p-23f)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "RIGHT identifiers f32/vec3/i32/u32 ignored",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "0 unsourced",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "leading-dot .5 unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "2 unsourced (functions.wgsl:0.5, engine.wgsl:.5)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "trailing-dot 5. unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (engine.wgsl:5.)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "RIGHT trailing-dot 1. allowed",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "0 unsourced",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "underscore integer 1_000_000 unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (engine.ts:1_000_000)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "BigInt literal 4294967296n unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (engine.ts:4294967296n)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "unparseable literal 0xZZ fails",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (engine.ts:UNPARSEABLE:0xZZ)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS // inside double-quoted string does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS // inside single-quoted string does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS // inside backtick template does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS /* inside string does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS number inside string literal still searched",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (engine.ts:9999)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "Python # inside double-quoted string does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (make_table.py:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "Python # inside single-quoted string does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json, constants.csv (exact match)",
+      "measured": "1 unsourced (make_table.py:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

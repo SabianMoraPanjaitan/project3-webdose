@@ -1,0 +1,58 @@
+{
+  "command": "selftest",
+  "test": "17s",
+  "seed": 2001700,
+  "inputs": {
+    "photons": 1000000,
+    "job_sizes": [
+      200000,
+      100000,
+      65536
+    ]
+  },
+  "commit": "7f294ac",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "17s",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "all counters and record identical (except run_number)",
+      "measured": "all identical",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "17s",
+      "name": "dose added in float32 per job",
+      "added": false,
+      "limit": "all counters and record identical (except run_number)",
+      "measured": "rev: 34 result words differ (first=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "17s",
+      "name": "job number used in random numbers",
+      "added": false,
+      "limit": "all counters and record identical (except run_number)",
+      "measured": "J/2: 2156 result words differ (first=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "17s",
+      "name": "record differs",
+      "added": true,
+      "limit": "all counters and record identical (except run_number)",
+      "measured": "J/2: record differs",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

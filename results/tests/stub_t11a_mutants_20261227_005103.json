@@ -1,0 +1,80 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "7f294ac",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "11a",
+  "name": "Test 11a Chrome stub wrong versions",
+  "seed": 2001100,
+  "shader_sha256": "c205c54356070c41807e1b155dda8e0cfcbaff8d73f78ac24c6ee2ffd1cd138e",
+  "name_errors": [],
+  "results": [
+    {
+      "test": "11a",
+      "name": "turns as if always along z",
+      "added": false,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "dot=2.000000, comp=2.000000, chi2=53.58",
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9"
+    },
+    {
+      "test": "11a",
+      "name": "g is always 1",
+      "added": false,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "dot=1.000000, comp=1.998309, chi2=35000000.00",
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9"
+    },
+    {
+      "test": "11a",
+      "name": "old dot new off 0.0008 (dot only)",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "dot=0.000801, comp=0.000800, chi2=53.62",
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9"
+    },
+    {
+      "test": "11a",
+      "name": "phi shifted 0.01 rad (comp only)",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "dot=0.000001, comp=0.010000, chi2=53.16",
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9"
+    },
+    {
+      "test": "11a",
+      "name": "phi + 0.0009*cos(18*phi)/s (chi2 only)",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "dot=0.000001, comp=0.000900, chi2=326.53",
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9"
+    },
+    {
+      "test": "11a",
+      "name": "turn returns non-finite (NaN)",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "NaN/Inf",
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9"
+    }
+  ],
+  "status": "PASS",
+  "expected": "all mutants FAIL"
+}

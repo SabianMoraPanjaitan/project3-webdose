@@ -1,0 +1,19 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "7f294ac",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "11a",
+  "name": "Direction (small)",
+  "seed": 2001100,
+  "shader_sha256": "c205c54356070c41807e1b155dda8e0cfcbaff8d73f78ac24c6ee2ffd1cd138e",
+  "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+  "measured": "dot=0.000001, comp=0.000000, chi2=53.62",
+  "status": "PASS",
+  "expected": "PASS"
+}

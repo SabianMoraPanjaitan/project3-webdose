@@ -1,0 +1,26 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "7f294ac",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "3",
+  "name": "Math of the card",
+  "seed": 2000300,
+  "shader_sha256": "48d1715472c361d34547585b8e6b7b52fcc25c97bcffaa0172655667a8567707",
+  "limit": "device_test.ts limits (all 8 metrics)",
+  "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+  "status": "PASS",
+  "expected": "PASS",
+  "shader_hashes": [
+    "142e99c68fe7eaf401a219247bff64a9e5c405eee037c7f824c6f80cd3f43633",
+    "37d30de18ed306337375efe0019d39ff65e10ed71b8835333bb477c381ea6b79",
+    "5db40323b023c2f49039f4f6d8a0389453b91aec2ffc1e4ef36819aca33b1097",
+    "d62f988a92bbd5aee0d5aae4ff7007131d0caafe724c7bea78f2c9c8abc16f28",
+    "dc894d3f0ca7b762709c17774a7ae7e605bd957d19f20c9bf08071427f657bb7"
+  ]
+}

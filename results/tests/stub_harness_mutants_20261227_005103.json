@@ -1,0 +1,30 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "7f294ac",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "harness_scopes",
+  "name": "Harness 3-error-scope check (point 8)",
+  "seed": 0,
+  "shader_sha256": "4bca66bcb8087e24fb07d4bcd3e4a8ba2bd96506ed1704fd82922d2cccf407b5",
+  "name_errors": [],
+  "results": [
+    {
+      "test": "harness_scopes",
+      "name": "harness submit with out-of-bounds copy caught by error scopes",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "['stub_bad_submit[validation]: Copy range (offset: 0, size: 32) does not fit in [Buffer (unlabeled)] size (16).\\n - While validating source [Buffer (unlabeled)] copy size.\\n - While encoding [CommandEncoder (unlabeled)].CopyBufferToBuffer([Buffer (unlabeled)], 0, [Buffer (unlabeled)], 0, 32).\\n - While finishing [CommandEncoder (unlabeled)].\\n']",
+      "limit": "3 error scopes catch bad harness submit"
+    }
+  ],
+  "status": "PASS",
+  "expected": "all mutants FAIL"
+}
