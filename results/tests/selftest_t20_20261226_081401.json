@@ -1,0 +1,60 @@
+{
+  "command": "selftest",
+  "test": "20",
+  "seed": 2002000,
+  "commit": "32c77ba",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "20",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "compton<=0.17%; pe<=0.6%; left<=0.17%",
+      "measured": "worst c=0.032%, p=0.058%, l=0.028%",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "20",
+      "name": "box ends at x=14 instead of 15",
+      "added": false,
+      "limit": "compton<=0.17%; pe<=0.6%; left<=0.17%",
+      "measured": "worst c=9.749%, p=9.316%, l=17.145% (+x: c=0.605% p=0.157% l=1.372%; -x: c=9.749% p=9.316% l=17.145%)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "20",
+      "name": "-z photoelectric off 1%",
+      "added": true,
+      "limit": "compton<=0.17%; pe<=0.6%; left<=0.17%",
+      "measured": "worst c=0.032%, p=1.058%, l=0.028% (-z: c=0.004% p=1.058% l=0.028%)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "20",
+      "name": "+x compton off 0.3%",
+      "added": true,
+      "limit": "compton<=0.17%; pe<=0.6%; left<=0.17%",
+      "measured": "worst c=0.333%, p=0.058%, l=0.028% (+x: c=0.333% p=0.027% l=0.021%)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "20",
+      "name": "+y escaped energy off 0.3%",
+      "added": true,
+      "limit": "compton<=0.17%; pe<=0.6%; left<=0.17%",
+      "measured": "worst c=0.032%, p=0.058%, l=0.295% (+y: c=0.019% p=0.018% l=0.295%)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

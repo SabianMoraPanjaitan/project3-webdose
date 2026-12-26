@@ -1,0 +1,49 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "32c77ba",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "7",
+  "name": "Test 7 Chrome stub wrong versions",
+  "seed": 2000700,
+  "shader_sha256": "injected_mutants",
+  "results": [
+    {
+      "test": "7",
+      "name": "beam 10.2 cm wide",
+      "added": false,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "outside=38820, chi2=1609.18",
+      "limit": "outside=0; chi2<180.8"
+    },
+    {
+      "test": "7",
+      "name": "x and y from same word",
+      "added": false,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "outside=0, chi2=9000189.72",
+      "limit": "outside=0; chi2<180.8"
+    },
+    {
+      "test": "7",
+      "name": "beam 10.01 cm wide (bounds only)",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "outside=1992, chi2=120.25",
+      "limit": "outside=0; chi2<180.8"
+    }
+  ],
+  "status": "PASS",
+  "expected": "all mutants FAIL"
+}

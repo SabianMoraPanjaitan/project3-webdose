@@ -1,0 +1,110 @@
+{
+  "command": "selftest",
+  "test": "15b",
+  "seed": 2001500,
+  "commit": "32c77ba",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "15b",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "E=5: w2260=999",
+      "added": true,
+      "limit": "E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000",
+      "measured": "E=5: w2260=999 fin=0 dose=0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "E=5: finished=1",
+      "added": true,
+      "limit": "E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000",
+      "measured": "E=5: w2260=1000 fin=1 dose=0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "E=5: dose nonzero",
+      "added": true,
+      "limit": "E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000",
+      "measured": "E=5: w2260=1000 fin=0 dose=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "T=5: w2261=999",
+      "added": true,
+      "limit": "E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000",
+      "measured": "T=5: w2261=999 fin=0 dose=0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "T=5: finished=1",
+      "added": true,
+      "limit": "E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000",
+      "measured": "T=5: w2261=1000 fin=1 dose=0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "T=5: dose nonzero",
+      "added": true,
+      "limit": "E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000",
+      "measured": "T=5: w2261=1000 fin=0 dose=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "dir=1.2: w2266=699 (fin=301)",
+      "added": true,
+      "limit": "E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000",
+      "measured": "dir=1.2: w2266=699 fin=301",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "dir=1.2: w2266=951 (fin=49)",
+      "added": true,
+      "limit": "E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000",
+      "measured": "dir=1.2: w2266=951 fin=49",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "dir=1.2: finished+w2266=999",
+      "added": true,
+      "limit": "E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000",
+      "measured": "dir=1.2: w2266=800 fin=199",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

@@ -1523,3 +1523,167 @@ With `N = 14,000,000` photons, `mu = 0.0961871`, `no_hit_share = 0.055821`, and 
 **For the prompt of steps 4 and 5:** the built `engine.js` is in `build/engine/`, so `engine.ts` has to load its files from `../../engine/`. Two stand-in engines of the tester failed on that. Section 7.6 allows it (relative to `import.meta.url`).
 
 **Next:** the orchestrator judges try 5.
+
+## 2026-12-26 07:58 WIB · Step 2, try 1 · checker, GPT-6, effort unknown
+- Prompt: step-02_v1
+- Result: FAIL
+- Reviewed commit `32c77ba`. Clean at entry. `git diff --stat dbccdd7 HEAD -- tests engine` printed nothing.
+- Hold the lock. In particular, B1 can run the comparison again without recording it, and a complete result that violates 9.2 can be discarded as resumable when another error occurs.
+- Files changed: LOG.md, AI_MISTAKES.md and the 48 result files identified below. No fixes, tags or locks.
+- Commands from the reviewed commit, with `~/.local/bin/micromamba run -n webdose` and shell exit codes:
+
+| What | Measured | Limit | Evidence |
+|---|---|---|---|
+| Differences | 34 including 4 suspected (4, 5, 30, 34) | 0 | numbered table below |
+| `tsc -p .` | no output, exit 0 | 0 | terminal |
+| `python tests/run.py selftest` | 204 version checks, slipped=0, b1_stats_wrong=0 -> PASS, exit 0 | 0 escapes, 0 wrong answers | results/tests/selftest_summary_20261226_081401.json and 29 selftest_t* files at 081401. Counted 30 expected passes, 174 expected failures and 8 statistics cases |
+| `python tests/run.py stub` | 10/10 small PASS, 58/58 wrong versions FAIL, exit 0 | all, zero escapes | 18 results/tests/stub_*_20261226_081538.json files, all counts_as_pass=false |
+| GPU math | log_unit_ulp_out=3.33, log_energy_ulp=1.87, div_ulp=1.96, invsqrt_ulp=1.33 | 4, 4, 2.5, 2 | stub_t3_20261226_081538.json |
+
+Chrome 159.0.8154.113, nvidia ampere, driver 610.91. Battery status 2 at 100%. WebDose window observed Normal, IsOffscreen=False. Test 1 seed 4179743315, official_bad=0, random_bad=0. The wrong-version totals by test (2,3,6,7,10,11a,17,22) were 1+10+3+3+4+6+4+27. Test 17 had two right controls and 22 had 27 right cases. These runs test the test suite only.
+
+- Failed on the way: two quoting errors in scratch calculation launches and an incomplete JavaScript function extract in the ULP probe. Corrected the invocations. No project test was restarted. P834 emitted a divide-by-zero warning in the deliberately wrong z-distance model because NumPy evaluates the unused division too.
+- Questions: please confirm the suspected items before changing requirements. In particular, should the 0.12% investigation threshold be reported separately per side?
+- Time: 18 min · Usage: before used unknown, after used unknown, cost unknown
+- Next: Sabian pushes the review. Orchestrator routes corrections to the tester before a new checker review. No first lock yet.
+
+### Independent calculations
+
+Scratch scripts in ignored build/ used the following inputs. No B1 files were opened.
+
+- Chi-square upper-tail probability 10^-6 for 99, 30, 49 and 35 degrees of freedom gives 180.792015, 82.044143, 111.135905 and 89.946741. The four strict cutoffs match to one decimal. Test 18 uses the merged count minus one.
+- Test 9 with p = exp(-0.0961871) gives 14M × p^k × (1-p) for each k and 14M × p^30 for no hit. First and last expected hits 1283883.183 and 78902.949, no hit 781487.855, share 0.0558205610. Total 14M. In selftest_t9_20261226_081401.json the 0.6% mutation gives 0.641% and 4691 photons, failing both. The only chi-square failure (21871.38) also fails both other limits. Neither has isolated coverage.
+- Index sums n(2f+n-1)/2 with (f,n) = (0,14000000) and (399980000,20000) give 97999993000000 and 7999799990000. Rounded start energy × 2^22 gives 2143284736, hence 30005986304000000 counts. Test 16b gives 30 × 2^22 = 125829120 per hit, total input 125829120000000. Floor then add 15 gives bins 16 and 13, and 17 for 16c.
+- Synthetic only. For i=0..9, k=0..29 use (k+1) × exp(rate × (i-4.5)), rates 0.0002 and 0.0003. Independent log means, sample variances, Welch df and inverse t gave 31/31 inside. Scaling only the last column of the first group by 1.012 gave 30/31 inside, with total still inside. Maximum endpoint discrepancy 4.32e-15 or less across both cases. Noise ratio 4/9 correctly trips the separate rule even when all intervals pass.
+
+### Differences
+
+All references are to the reviewed commit. Under `tests/`, R = run.py, C = checks.py, P = reference.py, W = wrong_versions.py, B = b1_statistics.py, H = harness.ts and D = device_test.ts. The number after a letter is the source line. “Checked” includes direct calculations and deterministic branch traces. A trace does not claim a live B1 run.
+
+| # | File and line | Methodology, exact excerpt | What the code does | Dose or verdict effect | Evidence | Smallest fix |
+|---|---|---|---|---|---|---|
+|1|R2494–2517, B615–617|11.4 Every comparison of our slice doses with Geant4's. The test program writes each one down.|The existence check follows compare_b1.|attempt count|checked by control flow. A second invocation with ten valid files computes 31 more intervals before refusing the existing file. Two comparisons, one record.|Refuse before comparison and reserve the attempt exclusively.|
+|2|H1581–1607, R2304–2339|11.1 One check of 9.2 fails: the whole attempt has failed.|An uncaptured error, loss or external request after complete readback blocks posting the buffers. The receiver also returns early. Same for hidden.|attempt verdict|checked by branch trace. A complete wrong seed plus an uncaptured error takes H1590 before H1602. Zero invariant checks and no failure marker. Metadata-only conflicts do reach R2338.|Judge available complete results for 9.2 first, never save dose on errors. Keep incomplete reads resumable.|
+|3|B78–82,386–390,584–607,129–141|11.1 Any difference: FAIL, before a dose is read.|Both sides inspect slice values before metadata. Numeric tolerances admit unequal data.|eligibility|checked. Ten synthetic rows per side, 510.99891 vs 510.9989101, gave zero metadata errors. Delta 1e-7 is below 5.11e-7.|Compare exact input fields first, then inspect dose.|
+|4|R2460–2494, B233–241,368–414|11.1 only from committed code|Resume trusts existing engine files by name. Nonempty commit and shader strings suffice. The first run supplies the comparison hash on an all-saved restart.|can mix engines|suspected for resumed data, checked by trace. With 9 existing files under hash A and one new under B, zero cross-hash checks. The tag diff checks the current tree only.|Validate saved shader and built JS against tagged inputs and verify relevant paths at each saved commit, allowing log commits.|
+|5|B318–337,457–466,615–617|11.1 the exact counts as text in `slice_counts`|Conservation uses counts but the interval uses an independent energy array. No equality check on reload.|can change B1|suspected for damaged files, checked by calculation. Multiplying one column of saved energies by 1.012 leaves every count check unchanged. Synthetic comparison below changes verdict.|Verify saved energies against integer counts divided by 4194304 before analysis.|
+|6|P957–1031|7.4 Compton + 1;  s = scatter(photon, step, E)|Compton increments after the scatter and both length checks.|error diagnostics|checked. One Compton rejected by word 2266 gets filtered at P993 before P1031, so adds 0 instead of 1.|Count entering Compton photons before scatter.|
+|7|H1131–1194, R1337,1906,2271|7.5 the caller picks it with `crypto.getRandomValues`, a new one for every call|Python picks engine run numbers. Test 22 spreads one base number across all cases.|run identity|checked. 26 calls from one draw. Regular specs use secrets.randbits instead of the required browser API.|Draw per call in the browser and retain the requested number independently.|
+|8|H116–142,1305–1347|7.5 three error scopes (validation, out-of-memory, internal) around buffers, pipelines and every submit|Direct launches and readback submit without scopes. The proxy intercepts existing scope calls only.|can miss errors|checked. Direct test 15 dispatch plus two copies have three submits and zero scope triples.|Scope harness-owned GPU operations and check loss after mapping.|
+|9|H1527–1561, R1450–1491|9.3 test 14 9.2 holds in every engine run of the other tests, except 15 b).|Timing calls the engine and destroys both buffers without checking results. Any nonempty list of jobs qualifies.|can pass bad timing or counters|checked. Two jobs of J/2 instead of one J can time only the first. Zero invariant evaluations.|Verify one job and its settings, read and check both buffers after timing.|
+|10|H218–249,304–306, C374–405|9.1 Before any dose is looked at, the program compares energy, beam, face, direction, cutoff and photon number of the run with the plan.|Only the first settings block survives. Only the last x dispatch size survives per submit.|can change dose|checked. For 14M/200k = 70 jobs, 69 later beam widths are invisible. Dispatch (3125,2,1) records 3125 instead of 6250.|Compare each submitted uniform and the complete dispatch list.|
+|11|C477–485,1052–1054,1138–1163|9.2 In the dose picture, every column adds up to its slice|Unsigned 64-bit sums wrap before comparison.|can hide invalid dose|checked. Added 2^63 to each of two empty cells in one column. Extra 2^64 passed check_run_invariants. B333 uses Python integers correctly.|Use unbounded integer sums for exact checks.|
+|12|C220–227|9.1 each of the nine calls of `check` from 7.4 is there exactly once, spaces aside.|Substring counting accepts another function name.|can miss absent guard|checked. All nine source expressions match the plan. Replacing only check(false with precheck(false still passed.|Match whole identifiers before removing spaces.|
+|13|C121–150,240–250|9.1 A number in the code of `engine/` that isn't in `constants.csv` or `layout.json` is a FAIL.|Comment stripping treats string contents as comments.|can hide constants|checked. A quoted http://localhost followed on the same TS line by const x=98765 gave no findings with allowed set {0,1,2}.|Respect strings when scanning comments.|
+|14|W230–238,865, R996–1005|9.1 Secret seeds: `run.py` draws one from 4,000,000 to 4,294,967,295 at test time and saves it in the result file.|Selftest writes formula seeds for secret cases.|reproduction|checked. Test 1 discards its random seed and reports 2000100. Test 8 uses fixed 4123456 and reports 2000800.|Record the actual shared input seed for each group.|
+|15|C570–582,849–866, R831–835|9.1 A missing test, a skipped test, an empty file, a NaN, or a check that can't run is a FAIL|Incomplete summaries can pass.|false pass|checked. Test 10 accepted only 511 keV with chi-square 50, zero energy error and zero bad flags. Test 3 accepted pass=true and one unrelated finite metric.|Require all named metrics and all four distinct energies.|
+|16|R1040–1079,1094–1119|9.4 Every test has to pass with the right reference and fail with each wrong version in its row.|Missing mutant groups can pass.|false pass|checked. With 3, 17 and 22 mutant lists absent each defaults to [] and all([]) is true. Other groups require only one entry.|Verify the exact required case names before counting outcomes.|
+|17|C752–784, R655–677|9.1 a NaN, or a check that can't run is a FAIL|Record floats are screened only on selected rows. No-hit zero fields are skipped.|bad records pass|checked. For the selftest 8a seed 4123456, replacing photon 12 word 10 with NaN still passed. Section 7.2 says “0 if none”.|Check all float fields for finiteness and enforce absent-scatter zeros before tolerance masks.|
+|18|C732–749, P847–860,1021–1024|9.3 test 8 from the record, against 64-bit Python.|Expected values are reloaded from packed float32 words even when full precision is available.|boundary verdict|checked. Around 16 cm a float32 step is 2^-19 cm. Rounding can move the reference by almost 2^-20 cm before applying the tolerance.|Keep separate full-precision expected fields.|
+|19|C835–846, H565–587|9.3 test 10 50 equally likely bins from the formula|Right-endpoint integration shifts the bin edges.|small statistical bias|checked. Independent quadrature at 511 keV gives expected first and last populations 80006.46 and 79993.76 instead of 80000 each.|Invert a high precision integral and share the edges.|
+|20|C955–956, H706–716|9.3 test 11 Turn angle around the old direction is even: 36 bins, chi-square below 89.9.|An extra cosine cutoff excludes nonpolar samples.|can change histogram|checked. unit(0) gives cosine -1+2^-23, with a defined azimuth but absolute cosine above 0.999999.|Exclude only undefined poles.|
+|21|C1158–1164, R1392|9.3 test 16 **c)** the same at x = 2.1, y = -2.1|Only empty profiles and picture bin 17 are checked. Common first-hit and ending rules of b are absent.|can hide wrong slice|checked. Moving one first hit from slice 0 to 1 kept 9.2 and 16c green despite a 125829120-count mismatch.|Share the b ending and slice checks with c.|
+|22|H1166,1492|9.3 test 22 `face` (15, 0, 0) with direction (0, 0, 1)|The case uses z=15.|misses invalid edge|checked. Planned point touches two faces. Actual point touches only x=15 and tests tangency instead.|Exercise the specified edge and target its mutant.|
+|23|H1193–1200|9.3 test 22 `run()` gives an error and no buffers|Cleanup exceptions count as refusals.|false pass|checked by trace. Resolving with an empty object throws at result.destroy(), setting refused=true even though run resolved.|Only catch rejection of run itself.|
+|24|tests/TESTS.csv:26, C1325–1328|9.3 test 18 Chi-square with false alarm chance 1 in a million, for the number of bins minus 1.|CSV lists p<1e-6 as a passing limit.|documentation only|checked. A statistic below the critical value has upper-tail p>1e-6. The executable uses the correct side.|Correct the CSV inequality.|
+|25|W952–956, C815–823|9.4 every single limit in 9.3 needs at least one wrong version that fails on exactly that limit.|Test 9 lacks isolated share and chi-square failures.|coverage|checked. A 0.55% relative change at 0.055821 times 14M is 4298.217 photons, far above the 100-photon limit. The 0.6% mutation also fails the bin check. There is no isolated chi-square failure either.|Test individual predicates independently and verify which one failed.|
+|26|R1527–1541,1553|9.3 test 3 One value outside: this card gives no dose|A failed small suite is appended to results but execution continues into the engine suite.|dose after device failure|checked by flow. A test 3 failure gives rc_small=1, followed by the engine launch in quick and full. The final exit is still nonzero.|Return on failure before engine dispatch.|
+|27|R956–959,2460,2483–2490|11.1 Run `b1` again: it only does the runs that aren't finished|A final name is created before serialization finishes. Any existing name is treated as finished.|can block recovery|checked by trace. An interruption after exclusive open leaves a zero-byte file. It is never listed as missing and fails to load on every restart. Same path for hidden.|Publish complete files atomically without replacing prior results.|
+|28|W485–502, R852–867|9.3 test 15 the counters go up by exactly the right number, tried with `check` for all nine words|The 15a selftest copies one energy predicate into nine slots, with a different expected vector from the GPU test.|coverage|checked. The synthetic vector expects 5 for every word. The real list has two zero bit patterns, so the final word expects 2. The right/wrong selftest never exercises this rule.|Exercise each predicate with the actual list and per-word expected counts.|
+|29|H1305–1316,1360–1369, C327–328|9.1 The harness makes the device, gives it to `run()`, notes every shader and job, and copies the buffers itself.|Direct 15b/c jobs report planned metadata instead of observing the dispatch.|can hide wrong launch|checked. For 15c, 313 groups are reported from the spec even if the actual dispatch changes. No wrapper is installed until H1371.|Observe direct settings, shader and dispatch through the same recorder.|
+|30|B635–646|11.3 Look for a cause above 0.12%|The only noise magnitude saved is the combined interval standard error.|diagnostic only|suspected. Equal independent 0.07% standard errors yield sqrt(2) × 0.07% = 0.099% combined. The planning target in section 13 is per side.|Report each side separately alongside the combined error and flag above 0.12%.|
+|31|R655–662, H1372–1387|7.5 `BigInt(high) * 4294967296n + BigInt(low)`. Save as text.|Whole runs send raw bytes and reconstruct counters in Python instead of using the specified browser conversion.|none for valid words|checked. hi=1, lo=0 produces 4294967296 by either method. Only H931 uses the prescribed conversion for test 5.|Exercise the browser conversion on engine counters and verify against raw words.|
+|32|H1312–1316,975–977|7.2 `STORAGE`, `COPY_SRC`|The harness adds COPY_DST to result and record for direct runs and writes zeros.|none expected|checked. Two extra writes on direct runs make the usage flags differ from the table.|Use the listed flags and fresh zeroed storage.|
+|33|D22–32,266–288|9.3 test 3 1 ULP = distance between 32-bit numbers at the exact answer.|Spacing is measured after rounding the magnitude to float32.|can accept wrong log|checked. Unit index 3085996 gives x=0.3678794503211975. Absolute log is 0.999999975128387, rounding to 1. Spacing below 1 is 2^-24 but D31 uses 2^-23. A hypothetical log of -(1+2^-22) is 4.417 ULP away yet scores 2.209. This is a limit error, not a measured GPU failure.|Use the exponent of the unrounded magnitude.|
+|34|R2448–2457,2473–2479,2506–2511|11.4 `results/tests/` and `LOG.md` only get PASS or FAIL|The incomplete path writes missing indices and error details into results/tests. Failure paths also print rule details to stderr.|reporting only|suspected for the incomplete path, checked by flow. R2188–2190 constructs three lines instead of a status. Sabian requires the missing list on screen, not in the public result file. No dose is shown.|Separate recovery output from status-only files and restrict failure output to the two decided lines.|
+
+### Outside sections 7, 9 and 11
+
+- §4 “Saved with every run” — R214–227 and H1422–1427 allow unknown driver or a reduced user agent. Checked the two fallback branches. Preserve the exact versions or report missing evidence. The driver shader cache was not checked.
+- §5 “A small test shader = the same `const` lines + `functions.wgsl`, unchanged + its own few lines.” H770 inserts an extra LF. One additional byte changes the hash. Compare the assembled bytes against the planned concatenation. No expected dose effect.
+- §10 “all 1112 counters equal those of test 9 for seed 2000900” — R2135–2166 uses the newest counter file even if failed and only tests seed reservation. Halving photons and doubling both plotted arrays preserves every equality. Verify seed, 14M photons, successful reference and matching counters.
+- §10 “first lock” and “second lock” — R321–339 silently omits missing required files. R1214–1228 validates entries against the working CSV only, so deleting an entry from that CSV before lock 2 leaves it unchecked. Require the complete list and verify the previous lock against its tag for a normal second lock.
+- §10 “Each command prints the same text on the screen as in the file.” R170–175,998–1006 print paths only for selftest details. R1316 uses a file name as the test 3 shader hash. Record the actual hashes and the same output.
+- §13 “an energy from 50 to 511 keV and a beam width from 1 to 28 cm” — R2542–2570 accepts any finite pair at argument validation, e.g. 40 and 29. Tag existence and engine equality alone do not establish that B1 passed under that tag. Check the chosen ranges and tag evidence. No hidden run was started.
+
+### Not caught, for Sabian
+
+These are limits of the prescribed examples. They do not add to the count.
+
+- 1–7 test individual functions. Correct Philox and unit endpoints do not guarantee distinct words in the loop. A function wrong only between sampled table points, or a square reflected about x=0, can pass its own test. A permutation of all valid photon numbers leaves every test 6 bin equal to one.
+- 8 only records the first thousand lifetimes. A record with the wrong photon identifier in word 0 can evade its comparison. A defect confined to later photons can evade it too. 9 tests first flights, not later energy placement.
+- 10–13 check scattering marginals, initial rotations and aggregate rates. Correlation between different photons or later-hit position errors need not change these. A cutoff wrong only at another threshold can escape test 13.
+- 14 permits an equal and opposite redistribution between picture cells in a slice. 15c tests a specific high-index interval. 16d checks a different beam and only aggregate relative errors. A defect limited to intermediate IDs and another beam can survive those checks.
+- 17 permits a reproducibly wrong result. 18 examines one random direction and first hits. 20 cannot see an x/y image transpose that preserves the compared totals. 22 does not enumerate every §7.5 refusal, e.g. fractional seed or job size, or an infinite cutoff. Check those in step 8.
+
+### Comparison by rule
+
+Line references below use the same key as the findings. The last column gives the finding number, or fits for the rule checked. Cross-cutting issues in 9.1 and 9.2 also apply to individual tests.
+
+| Rule | Implementation and checks | Result |
+|---|---|---|
+|7.1|P119–171, H75–114, tests/stub/functions.wgsl:7–20. 16 words including padding, gap by normal|fits|
+|7.2|P39–59,190–207,702–710,748–754,843–878,904–954,1011–1024, H116–142,1310–1338, tests/stub/functions.wgsl:28–31. Result, record and group 0. Group 1 in shaders below|32|
+|7.3|P214–520, tests/stub/functions.wgsl:33–156. High word, Philox vectors and keys, unit, draws, bounds, jobs, start, log interpolation, 128 trials, basis, normalization, bins, counts and carry|fits|
+|7.4 lines 1–11|P535–568,702–916. Exact job ranges stand in for invocation guard. Random block 0, checks 0–3, open x/y, half-open z, no hit, escape and first-hit record|fits|
+|7.4 lines 12–20|P920–1057. Type, scatter, checks 4–8, angle, cutoff, counts difference, finish and hit cap|6|
+|7.4 deposit, finish, records|P635–710,748–754,847–878,911–954,1011–1048. Profiles 5/15/25, orthogonal 2 cm gates, photon sum, all 16 words|fits|
+|7.5|H69–142,156–354,1124–1216,1299–1388,1443–1448,1527–1649. tests/stub/engine.ts:51–208,214–299 covers refusal predicates and empty jobs. R230–245,1427–1491 timing, R655–677 readback|7–10,22–23,26,29,31|
+|7.6|engine/layout.json:1–5, engine/engine.ts:1–12, P39–59, H63–67. All 21 entries and exports. Real loaders deferred|fits|
+|9.1 seeds and inputs|C105–114, R463–486,694–702,1333–1424,2058–2102. Secret range inclusive, fixed runs, independent expectations|14|
+|9.1 plan, missing checks, failure exit|C342–446, R746–870,1112–1119,1573–1585,1777,1956–1963|2,9–10,15–17,26,29|
+|9.1 constants and nine calls|C33–43,117–303, R1522–1525,1756–1776. Nine strings equal section 7.4. Page list reported separately|12–13|
+|9.1 rebuild, hashes and jobs|R305–308,433–453,1011–1019,1282–1301,1496–1519,2105–2121,2249–2258. H156–354, C323–405|9–10,29|
+|9.2 all six rows|C449–504, R1573–1610,1962–1987,2337–2362, B243–337. Error shape and zeros, finished, index sum, endings, first hits, counts, picture sums, three headers and filler|2,9,11|
+|9.3 test 1|R694–702,760–771, H776–812, shaders/t01_philox:2–15, C506–541. 3+4096 vectors × 4|fits|
+|2|H387–421, shaders/t02_unit:2–10, C543–568. Both endpoints exact|fits|
+|3|D4–43,45–245,247–386, H1458–1461, C570–584. Four chunks of 2^21, four million random cases, log/exp/trig/division/inverse square root|15,26,33|
+|4|P89–108, R248–256,1288–1313, H820–865, shaders/t04_mu:2–15, C586–620. 512 exact, 255 midpoint pairs ≤0.002%, endpoints ≤0.01%|fits|
+|5|H868–945, shaders/t05_add64:3–34, R796–814, C622–653. Carry, zero, triple, 67108864 additions twice, 4096 submits|fits|
+|6|H424–466, shaders/t06_photon_number:2–12, C655–683. 42 jobs, last 94304, counts exactly one|fits|
+|7|H468–523, shaders/t07_start_point:2–11, C685–711. Inclusive ±5, 100 bins, strict chi-square|fits|
+|8|R1382–1384,1613–1621, C714–802. Three beams, record tolerances, exclusions, ≤20 lifetime discrepancies and two exact identities|17–18|
+|9|R1412,1692–1711, C804–833. Strict chi-square, inclusive share and 100-photon limits, 1112 strings|fits|
+|10|H525–618, shaders/t10_scatter:2–11, C835–899. Four energies, step 1, 4M each, energy ≤0.0005%, all ok|15,19|
+|11|R259–302,1385, H621–762, shaders/t11_turn:2–19, C901–993. Nine directions, near -z, endpoints, 200k tilted, dot and component limits|20|
+|12|R1413,1713–1716, C59–64,995–1018. Three inclusive relative limits|fits|
+|13|R1414,1718–1721, C65–66,1020–1034. 100 keV, 0.306993 ±0.8% relative|fits|
+|14|R1583–1585,1610,1756–1777, C449–504. Separate 14 lines for decoded runs except 15b|9,11|
+|15|R707–717,844–869,1386–1389,1628–1638, shaders/t15a_errors:4–40, C1036–1082. Nine words, three deliberate errors, inclusive 700–950, 20k high IDs ≤0.5%|8,11,29,32|
+|16|R1390–1392,1640–1657, C1084–1197. Shift, point bins, six profiles, picture and three inclusive L1 limits|11,21|
+|17|R1394–1404,1588–1610,1659–1690, C1199–1221. Three sizes, reverse, fresh browser, 32/128 separately, omit run number only|10|
+|18|R471–486,1415,1723–1728, C1223–1337. Uniform sphere, dominant axis, side z=15.5, ordered merging below 20, unreachable zero, no-hit separate|24|
+|20|R1416–1421,1730–1735, C1339–1382. Six faces at centres, side z=15, +z reference and three relative limits|fits|
+|22|H1124–1216, R1737–1754. Checked 26 calls including all four square signs, 65536 workgroups, destroyed device, scopes and partial copy|7,22–23|
+|9.4 reference modes|P151–171,327–374,391–480,535–537, W782–809. Round uniforms first, then float32 vs float64|6,18|
+|9.4 row 1|W230–256,812–817. Seven rounds, swapped steps and separate bit flips|14|
+|2|W819–830, H1018–1020. Missing half and individual endpoints|fits|
+|3|H1102–1121, R1040–1053. Shader injection for both specified errors and individual limits|15–16,33|
+|4|W259–280,833–840, P330–372. Index 255, +2 ULP, photoelectric scaling, no interpolation, analytic and individual limits|fits|
+|5|W282–342,843–850. Missing carry and each sum|fits|
+|6|W345–362,853–856, H1027–1039. Missing tail guard, offset and size|fits|
+|7|W364–370,859–862, H1047–1049. Width and correlated coordinates|fits|
+|8|W757–778,865–909, P608–622,757–777,808–821,1027–1031. All 12 listed changes, three widths and record perturbations|14,17–18|
+|9|W925–928,949–956. Vacuum loss, inset, share and bin changes|25|
+|10|W372–389,959–963, H1059–1062. Correlated trials, eight tries, energy and ok|15,19|
+|11|W391–483,965–977, H1091–1096. Fixed axis, wrong sign and separate dot/component/angle changes|20|
+|12|W929–931,980–986. Table, reused word and three isolated changes|fits|
+|13|W932–934,989–991. Fixed and scaled cutoffs|fits|
+|14|W994–1007, P637–660. Clear eight bits, shift picture, header and sum changes|11|
+|15|W485–527,1010–1048. Dead word, NaN, synthetic check omissions, individual 15b limits, float and truncated photon index|28|
+|16|W1050–1106. Swaps, mirror, slice, bins, widths, missing profile energies, first-hit reuse and L1 mutations|21|
+|17|W1109–1119, H1233–1296. Float accumulation, job-dependent draws, ignored order and size with empty jobs|10,16|
+|18|W915,935–936,1121–1125. 100 keV, (0.6,0,0.8), z distance and unreachable hit|fits|
+|20|W939–941,1127–1141. x=14 and three independent metric changes|fits|
+|22|H1470–1510,1218–1231. Refusal omissions, x-only and plus-only, scopes, filler|16,22–23|
+|11.1|R141–145,375–391,878–959,2232–2517, B54–414,620–623, geant4-reference/check_runs.py:4–24. Tags, paths, seeds, 10×14M, headers, profiles, exact counts, missing runs, duplicate and noise checks|1–5,27|
+|11.2|B417–466,615–617,655–679,682–822. Logs, sample variances, unequal-variance df, 97.5th percentile, strict ±1%, 31 intervals, eight synthetic cases|fits|
+|11.3|B469–564,626–651. Average log difference and t, spread, 180 bin t values, symmetry ratios and half-height, no hits, interactions and leakage|30|
+|11.4|R1703–1777,2415–2539. Test 12 logging, status output, persistence, attempt protection|1,2,27,34|
+
+
+### Not checked
+
+No real engine exists yet. No live small, quick, big, full, page, B1 or hidden run, no lock or tag operations, no crash injection in Chrome. The B1 paths were reviewed statically with synthetic numerical checks only. The reference and harness comparisons cover the listed rules. I did not independently execute every failure branch or prove absence of additional defects. The driver cache and continuous foreground visibility were not measured.
+
+Differences left: 34

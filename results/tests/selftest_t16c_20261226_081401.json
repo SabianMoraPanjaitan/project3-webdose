@@ -1,0 +1,30 @@
+{
+  "command": "selftest",
+  "test": "16c",
+  "seed": 2001600,
+  "commit": "32c77ba",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "16c",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "profiles=0; picture in x bin 17",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "16c",
+      "name": "picture in x bin 16 instead of 17",
+      "added": true,
+      "limit": "profiles=0; picture in x bin 17",
+      "measured": "picture not all in x bin 17",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

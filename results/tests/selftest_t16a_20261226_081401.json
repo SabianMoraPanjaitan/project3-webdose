@@ -1,0 +1,90 @@
+{
+  "command": "selftest",
+  "test": "16a",
+  "seed": 2001600,
+  "commit": "32c77ba",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "16a",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "16a",
+      "name": "start x out of range (7.1)",
+      "added": true,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "start out of range x=[-3.00,7.10] y=[-6.00,4.00]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16a",
+      "name": "start y out of range (-6.1)",
+      "added": true,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "start out of range x=[-3.00,7.00] y=[-6.10,4.00]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16a",
+      "name": "missing tails (max_x <= 5)",
+      "added": true,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "start missing tails max_x=4.90 min_y=-6.00",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16a",
+      "name": "missing tails (min_y >= -5)",
+      "added": true,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "start missing tails max_x=7.00 min_y=-4.90",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16a",
+      "name": "first hit x out of range",
+      "added": true,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "first hit out of range x=[2.00,12.00] y=[-6.00,4.00]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16a",
+      "name": "first hit y out of range",
+      "added": true,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "first hit out of range x=[-3.00,7.00] y=[-1.00,9.00]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16a",
+      "name": "y profile one bin off",
+      "added": true,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "z=5 mean_y=0.008 not in [-1.6,-0.3]; z=15 mean_y=-0.013 not in [-1.6,-0.3]; z=25 mean_y=0.094 not in [-1.6,-0.3]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}
