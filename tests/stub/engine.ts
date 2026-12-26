@@ -23,6 +23,13 @@ export type StubVariant =
   | "wrong_workgroups_y"
   | "wrong_job_photons"
   | "wrong_later_job_settings"
+  | "partial_uniform_write"
+  | "offset_uniform_write"
+  | "copy_into_uniform"
+  | "clear_uniform"
+  | "second_uniform_buffer"
+  | "mapped_uniform_buffer"
+  | "indirect_dispatch"
   | "missing_energy_check"
   | "missing_nan_check"
   | "square_only_x"
@@ -65,7 +72,10 @@ function computeEntryFace(face: [number, number, number]): { axis: 0 | 1 | 2; si
   return hits[0];
 }
 
-const EMPTY_SHADER = "override WG: u32 = 64u;\n@compute @workgroup_size(WG) fn main() {}\n";
+const EMPTY_SHADER =
+  "override WG: u32 = 64u;\n"
+  + "@group(0) @binding(0) var<uniform> settings: array<vec4<u32>, 4>;\n"
+  + "@compute @workgroup_size(WG) fn main() { let _s = settings[0].x; }\n";
 
 export async function shaderText(): Promise<string> {
   return EMPTY_SHADER;
@@ -84,11 +94,15 @@ export async function runWithVariant(
   }
 
   // Check device lost first (7.5)
-  if (variant !== "missing_lost_check" && skipRefusal !== "device_destroyed") {
-    const lost = await Promise.race([device.lost, Promise.resolve(null)]);
-    if (lost !== null) {
+  const devLost = await Promise.race([device.lost, Promise.resolve(null)]);
+  if (devLost !== null) {
+    if (variant !== "missing_lost_check" && skipRefusal !== "device_destroyed") {
       throw new Error("GPUDevice is already lost");
     }
+    // Mutant skipping device-lost check: return buffers without throwing on the destroyed device
+    const result = device.createBuffer({ size: 2272 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const record = device.createBuffer({ size: 16000 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    return { result, record };
   }
 
   // Whole-number and finite checks
@@ -155,7 +169,10 @@ export async function runWithVariant(
   // Face and direction checks
   let entry = computeEntryFace(s.face);
   if (!entry) {
-    if (skipRefusal === "face_inside_box" || skipRefusal === "face_15_dir_001") {
+    const [fx, fy, fz] = s.face;
+    const isInsideBox = fx > -15 && fx < 15 && fy > -15 && fy < 15 && fz > 0 && fz < 30;
+    const isEdge15_0_0 = fx === 15 && fy === 0 && fz === 0;
+    if ((skipRefusal === "face_inside_box" && isInsideBox) || (skipRefusal === "face_15_dir_001" && isEdge15_0_0)) {
       entry = { axis: 2, sign: 1 };
     } else {
       throw new Error(`face ${s.face.join(",")} is not on exactly one side of the box`);
@@ -163,9 +180,13 @@ export async function runWithVariant(
   }
   const [dx, dy, dz] = s.direction;
   const dlen = Math.hypot(dx, dy, dz);
-  const dlenTol = skipRefusal === "dir_len_1001" ? 0.002 : (skipRefusal === "dir_len_100005" ? 0.0001 : 0.00001);
-  if (Math.abs(dlen - 1) > dlenTol) {
-    throw new Error(`direction length ${dlen} is more than ${dlenTol} from 1`);
+  if (skipRefusal === "dir_len_1001" && Math.abs(dlen - 1.001) < 1e-4) {
+    // Only skip the 1.001 refusal; keep 1.00005 refused
+  } else {
+    const dlenTol = skipRefusal === "dir_len_100005" ? 0.0001 : 0.00001;
+    if (Math.abs(dlen - 1) > dlenTol) {
+      throw new Error(`direction length ${dlen} is more than ${dlenTol} from 1`);
+    }
   }
   const perp = s.direction[entry.axis] * entry.sign;
   if (skipRefusal === "dir_out_of_box") {
@@ -235,10 +256,25 @@ export async function runWithVariant(
   };
 
   pushScopes();
+  const useMappedUniform = variant === "mapped_uniform_buffer";
+  const useOffsetUniform = variant === "offset_uniform_write";
   const settingsBuf = device.createBuffer({
-    size: 64,
+    size: useOffsetUniform ? 80 : 64,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    mappedAtCreation: useMappedUniform,
   });
+  if (useMappedUniform) {
+    settingsBuf.unmap();
+  }
+  const secondSettingsBuf = variant === "second_uniform_buffer"
+    ? device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+    : null;
+  const stageCopyBuf = variant === "copy_into_uniform"
+    ? device.createBuffer({ size: 64, usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST })
+    : null;
+  const indirectBuf = variant === "indirect_dispatch"
+    ? device.createBuffer({ size: 12, usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST })
+    : null;
   const result = device.createBuffer({
     size: 2272 * 4,
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
@@ -252,10 +288,25 @@ export async function runWithVariant(
     layout: "auto",
     compute: { module: mod, entryPoint: "main", constants: { WG: wg } },
   });
+  const bg0 = device.createBindGroup({
+    layout: pipeline.getBindGroupLayout(0),
+    entries: [{ binding: 0, resource: { buffer: secondSettingsBuf ?? settingsBuf, offset: 0, size: 64 } }],
+  });
   await popScopes("setup");
 
-  // Build jobs (avoid launching 5M/2k stub jobs when testing skipRefusal='photonsPerJob_0' or 'photons_400000001')
-  const isStubSkipLoop = skipRefusal === "photonsPerJob_0" || skipRefusal === "photons_400000001" || skipRefusal === "workgroups_65536" || skipRefusal === "photons_999" || skipRefusal === "photons_1000_5";
+  // Build jobs (avoid launching huge stub loops when testing specific skipRefusal cases)
+  const isStubSkipLoop =
+    (skipRefusal === "photonsPerJob_0" && s.photonsPerJob < 1)
+    || (skipRefusal === "photons_400000001" && s.photons > 400_000_000)
+    || (skipRefusal === "workgroups_65536" && maxWorkgroups > 65535)
+    || (skipRefusal === "photons_999" && s.photons < 1000)
+    || (skipRefusal === "photons_1000_5" && !Number.isInteger(s.photons))
+    || Boolean(skipRefusal)
+    || variant === "missing_energy_check"
+    || variant === "missing_nan_check"
+    || variant === "square_only_x"
+    || variant === "square_only_plus"
+    || variant === "ignore_error_scope";
   const safePhotons = isStubSkipLoop ? 1 : Math.max(1, Math.floor(s.photons));
   const safeJobSize = isStubSkipLoop ? 1 : Math.max(1, variant === "ignore_photons_per_job" ? safePhotons : s.photonsPerJob);
   const jobs: Array<{ first: number; count: number }> = [];
@@ -264,9 +315,6 @@ export async function runWithVariant(
   }
   if (s.reverseJobs && variant !== "ignore_reverse_jobs") {
     jobs.reverse();
-  }
-  if (skipRefusal === "device_destroyed") {
-    return { result, record };
   }
 
   for (let jobIdx = 0; jobIdx < jobs.length; jobIdx++) {
@@ -293,19 +341,47 @@ export async function runWithVariant(
     u32[15] = 0;
 
     pushScopes();
-    device.queue.writeBuffer(settingsBuf, 0, ab);
+    if (variant === "offset_uniform_write") {
+      device.queue.writeBuffer(settingsBuf, 16, ab);
+    } else if (variant === "copy_into_uniform" && stageCopyBuf) {
+      device.queue.writeBuffer(stageCopyBuf, 0, ab);
+    } else {
+      device.queue.writeBuffer(secondSettingsBuf ?? settingsBuf, 0, ab);
+    }
+    if (variant === "partial_uniform_write" && jobIdx === jobs.length - 1) {
+      const patch = new Float32Array([8.0]);
+      device.queue.writeBuffer(settingsBuf, 24, patch);
+    }
     const enc = device.createCommandEncoder();
-    const pass = enc.beginComputePass();
-    pass.setPipeline(pipeline);
+    if (variant === "copy_into_uniform" && stageCopyBuf) {
+      enc.copyBufferToBuffer(stageCopyBuf, 0, settingsBuf, 0, 64);
+    }
+    if (variant === "clear_uniform" && jobIdx === jobs.length - 1) {
+      enc.clearBuffer(settingsBuf, 0, 64);
+    }
     const baseWgs = skipRefusal === "workgroups_65536" ? 1 : Math.ceil(job.count / wg);
     const wgs = variant === "wrong_workgroups" ? Math.max(1, baseWgs - 1) : baseWgs;
     const wgy = (variant === "wrong_workgroups_y" && jobIdx === 1) ? 2 : 1;
-    pass.dispatchWorkgroups(wgs, wgy, 1);
+    if (variant === "indirect_dispatch" && indirectBuf) {
+      device.queue.writeBuffer(indirectBuf, 0, new Uint32Array([wgs, 1, 1]));
+    }
+    const pass = enc.beginComputePass();
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, bg0);
+    if (variant === "indirect_dispatch" && indirectBuf) {
+      pass.dispatchWorkgroupsIndirect(indirectBuf, 0);
+    } else {
+      pass.dispatchWorkgroups(wgs, wgy, 1);
+    }
     pass.end();
     device.queue.submit([enc.finish()]);
     await popScopes("submit");
   }
 
+  settingsBuf.destroy();
+  secondSettingsBuf?.destroy();
+  stageCopyBuf?.destroy();
+  indirectBuf?.destroy();
   return { result, record };
 }
 

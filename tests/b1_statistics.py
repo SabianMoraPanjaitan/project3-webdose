@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -173,20 +175,20 @@ REQUIRED_B1_LEN900_NUMS = ("picture_keV",)
 REQUIRED_B1_LEN900_COUNT_STRS = ("picture_counts",)
 
 
+_CANONICAL_UINT_RE = re.compile(r"0|[1-9][0-9]*")
+
+
 def _is_int_strict(v: Any) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
 
 
 def _parse_count_int(v: Any) -> int | None:
-    if isinstance(v, bool) or v is None:
+    """Point 36 (section 11.1): exact counts must be canonical ASCII non-negative decimal text."""
+    if not isinstance(v, str):
         return None
-    if isinstance(v, int):
-        return v if v >= 0 else None
-    if isinstance(v, str):
-        if not v.isdigit():
-            return None
-        return int(v)
-    return None
+    if not _CANONICAL_UINT_RE.fullmatch(v):
+        return None
+    return int(v)
 
 
 def _is_finite_num(v: Any) -> bool:
@@ -388,13 +390,14 @@ def check_engine_runs_list(
     expected_beam_cm: float | None = None,
     expected_shader_sha256: str | None = None,
     expected_engine_js_sha256: str | None = None,
+    commit_validator: Callable[[str], str | None] | None = None,
     check_geometry: bool = False,
     check_92_full: bool = False,
 ) -> list[str]:
     errs: list[str] = []
     if len(engine_runs) != 10:
         return [f"expected 10 engine runs, got {len(engine_runs)}"]
-    seen_counts: set[tuple[str, ...]] = set()
+    seen_counts: set[tuple[int, ...]] = set()
     for i, d in enumerate(engine_runs):
         if expected_seeds is not None:
             exp_seed = expected_seeds[i]
@@ -406,6 +409,14 @@ def check_engine_runs_list(
         if expected_engine_js_sha256 is not None:
             if d.get("engine_js_sha256") != expected_engine_js_sha256:
                 errs.append(f"engine[{i}]: engine_js_hash_mismatch")
+        if commit_validator is not None:
+            c_raw = d.get("commit")
+            if not isinstance(c_raw, str):
+                errs.append(f"engine[{i}]: invalid_commit")
+            else:
+                c_err = commit_validator(c_raw)
+                if c_err is not None:
+                    errs.append(f"engine[{i}]: {c_err}")
         sl: np.ndarray | None = None
         try:
             sl = _check_finite_array(d.get("slice_keV"), SLICES, f"engine[{i}]:slice_keV")
@@ -414,22 +425,22 @@ def check_engine_runs_list(
         except ValueError as exc:
             errs.append(str(exc))
         ev = d.get("errors")
-        if not isinstance(ev, list) or len(ev) != 9:
+        if not isinstance(ev, list) or len(ev) != 9 or not all(_is_int_strict(x) for x in ev):
             errs.append(f"engine[{i}]: error_words_missing")
         elif any(x != 0 for x in ev):
             errs.append(f"engine[{i}]: rule_92:error_words_nonzero")
         sc = d.get("slice_counts")
-        if not isinstance(sc, list) or len(sc) != SLICES or any(_parse_count_int(x) is None for x in sc):
+        sc_ints = [_parse_count_int(x) for x in sc] if isinstance(sc, list) and len(sc) == SLICES else None
+        if sc_ints is None or any(x is None for x in sc_ints):
             errs.append(f"engine[{i}]: missing_or_invalid_slice_counts")
         else:
-            key = tuple(str(x) for x in sc)
+            key = tuple(int(x) for x in sc_ints if x is not None)
             if key in seen_counts:
                 errs.append(f"engine[{i}]: duplicate slice_counts")
             seen_counts.add(key)
             if sl is not None:
                 for k in range(SLICES):
-                    c_int = _parse_count_int(sc[k])
-                    if c_int is None or float(sl[k]) != c_int / COUNTS_PER_KEV:
+                    if float(sl[k]) != key[k] / COUNTS_PER_KEV:
                         errs.append(f"engine[{i}]: slice_keV_counts_mismatch:slice_{k}")
                         break
         if check_92_full and expected_seeds is not None:
@@ -608,6 +619,8 @@ def compare_b1(
     expected_beam_cm: float | None = None,
     expected_shader_sha256: str | None = None,
     expected_engine_js_sha256: str | None = None,
+    commit_validator: Callable[[str], str | None] | None = None,
+    on_before_intervals: Callable[[], None] | None = None,
     check_g4_beam_cm: bool = True,
     check_geometry: bool = False,
     check_92_full: bool = False,
@@ -638,6 +651,7 @@ def compare_b1(
         expected_beam_cm=expected_beam_cm,
         expected_shader_sha256=expected_shader_sha256,
         expected_engine_js_sha256=expected_engine_js_sha256,
+        commit_validator=commit_validator,
         check_geometry=check_geometry,
         check_92_full=check_92_full,
     ))
@@ -652,6 +666,10 @@ def compare_b1(
 
     if np.any(a <= 0) or np.any(b <= 0):
         return {"pass": False, "pre_errors": ["non-positive dose value"]}
+
+    # Point 1 (section 11.4): exclusive attempt reservation AFTER all pre-checks pass, BEFORE first interval!
+    if on_before_intervals is not None:
+        on_before_intervals()
 
     total_ci = welch_log_ci(np.sum(a, axis=1), np.sum(b, axis=1))
     slice_cis = [welch_log_ci(a[:, k], b[:, k]) for k in range(SLICES)]
@@ -931,5 +949,50 @@ def run_selftest() -> tuple[int, list[dict[str, Any]]]:
         noise30_ok,
         f"pass={r_noise30['pass']} eng_warn={diag30.get('engine_noise_warnings_gt_0_12pct')} g4_warn={diag30.get('g4_noise_warnings_gt_0_12pct')}",
     )
+
+    # Point 36: canonical decimal integer strings only (reject leading zeros, plain ints, signs, spaces, underscores, Unicode digits)
+    eng_lz = copy.deepcopy(eng_eq)
+    eng_lz[1]["slice_counts"] = ["0" + s for s in eng_lz[0]["slice_counts"]]
+    eng_lz[1]["slice_keV"] = list(eng_lz[0]["slice_keV"])
+    r_lz = compare_b1(eng_lz, g4)
+    record("slice_counts_leading_zero_rejected", False, bool(r_lz["pass"]), str(r_lz.get("pre_errors", [])))
+
+    eng_int_sc = copy.deepcopy(eng_eq)
+    eng_int_sc[2]["slice_counts"][0] = int(eng_int_sc[2]["slice_counts"][0])
+    r_int_sc = compare_b1(eng_int_sc, g4)
+    record("slice_counts_plain_int_rejected", False, bool(r_int_sc["pass"]), str(r_int_sc.get("pre_errors", [])))
+
+    for bad_lbl, bad_txt in (
+        ("plus_sign", "+" + eng_eq[0]["slice_counts"][0]),
+        ("space_padded", " " + eng_eq[0]["slice_counts"][0]),
+        ("underscore", "1_000"),
+        ("unicode_digit", "\u0665"),
+        ("trailing_newline", eng_eq[0]["slice_counts"][0] + "\n"),
+    ):
+        eng_bad_fmt = copy.deepcopy(eng_eq)
+        eng_bad_fmt[3]["slice_counts"][0] = bad_txt
+        r_bf = compare_b1(eng_bad_fmt, g4)
+        record(f"slice_counts_{bad_lbl}_rejected", False, bool(r_bf["pass"]), str(r_bf.get("pre_errors", [])))
+
+    # Zero itself ("0") is canonical; "00" is not
+    record("canonical_zero_ok_double_zero_bad", True, (_parse_count_int("0") == 0) and (_parse_count_int("00") is None), "0 ok, 00 rejected")
+
+    # Point 4: commit_validator rejects bad commit before comparison
+    eng_c4 = copy.deepcopy(eng_eq)
+    for r in eng_c4:
+        r["commit"] = "a" * 40
+    eng_c4[5]["commit"] = "c" * 64
+    r_c4 = compare_b1(
+        eng_c4,
+        g4,
+        commit_validator=lambda c: None if c == "a" * 40 else "commit_not_found",
+    )
+    record("saved_commit_validator_rejected", False, bool(r_c4["pass"]), str(r_c4.get("pre_errors", [])))
+
+    # Point 1: on_before_intervals NOT called on pre-check failure, IS called before intervals on valid input
+    cb_calls: list[str] = []
+    compare_b1(eng_bad_sh, g4, expected_shader_sha256="a" * 64, on_before_intervals=lambda: cb_calls.append("bad"))
+    compare_b1(eng_eq, g4, on_before_intervals=lambda: cb_calls.append("good"))
+    record("on_before_intervals_order", True, cb_calls == ["good"], f"calls={cb_calls}")
 
     return wrong_answers, results

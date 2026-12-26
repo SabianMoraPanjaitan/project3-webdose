@@ -54,6 +54,16 @@ from b1_statistics import (
 )
 from checks import (
     CheckResult,
+    STUB_HARNESS_MUTANT_SPECS,
+    STUB_T2_MUTANT_SPECS,
+    STUB_T3_MUTANT_SPECS,
+    STUB_T6_MUTANT_SPECS,
+    STUB_T7_MUTANT_SPECS,
+    STUB_T10_MUTANT_SPECS,
+    STUB_T11A_MUTANT_SPECS,
+    STUB_T17_CASE_SPECS,
+    STUB_T22_MUTANT_SPECS,
+    STUB_T22_RIGHT_CASES,
     T15A_BITS,
     TEST6_COUNT_N,
     TEST10_REQUIRED_ENERGIES,
@@ -61,8 +71,10 @@ from checks import (
     check_engine_constants,
     check_engine_wgsl_checks,
     check_run_invariants,
+    check_small_status_fields,
     check_test1_philox,
     check_test2_unit,
+    check_test3_shader_hashes,
     check_test3_summary,
     check_test4_table,
     check_test5_add64,
@@ -85,10 +97,23 @@ from checks import (
     check_test17_same_bits,
     check_test18_random_beam,
     check_test20_six_axes,
+    decode_record_b64,
+    decode_result_only_b64,
     decode_run_output_b64,
     expected_t15a_counts,
+    extract_device_test_shader_hashes,
     judge_job_time_result,
+    judge_stub_harness_mutant,
+    judge_stub_t2_mutant,
+    judge_stub_t3_mutant,
+    judge_stub_t6_mutant,
+    judge_stub_t7_mutant,
+    judge_stub_t10_mutant,
+    judge_stub_t11a_mutant,
+    judge_stub_t17_case,
+    judge_stub_t22_mutant,
     kn_cdf_edges,
+    parse_canonical_uint_str,
     planned_seed,
     spec_to_run_settings,
     validate_chrome_version,
@@ -121,7 +146,7 @@ from reference import (
     unit_vec,
     PI,
 )
-from wrong_versions import run_all_selftests
+from wrong_versions import MutantOutcome, run_all_selftests
 
 RESULTS_TESTS_DIR = REPO_ROOT / "results" / "tests"
 LOCK_CSV = REPO_ROOT / "tests" / "LOCK.csv"
@@ -174,119 +199,7 @@ SMALL_TEST_SHADER_KEYS = {
     "15a": "t15a_errors",
 }
 
-# Point 16: exact canonical case names required in `stub` (FAIL on missing, duplicate, or unknown)
-STUB_T2_MUTANTS = (
-    "unit returns non-finite (NaN)",
-)
-STUB_T3_MUTANTS = (
-    "log relative error 0.00001",
-    "sine wrong by 0.001",
-    "log [0.5,2] abs error 0.00001",
-    "log unit outside [0.5,2] error",
-    "log energies [10,512] error",
-    "exp error",
-    "cosine wrong by 0.001",
-    "division error",
-    "inverseSqrt error",
-    "log returns non-finite (NaN)",
-    "log at unit 3085996 gives -(1 + 2^-22)",
-)
-STUB_T6_MUTANTS = (
-    "end of job not checked",
-    "photon number off by 1",
-    "size mismatch (4194303)",
-)
-STUB_T7_MUTANTS = (
-    "beam 10.2 cm wide",
-    "x and y from same word",
-    "beam 10.01 cm wide (bounds only)",
-)
-STUB_T10_MUTANTS = (
-    "u1 and u2 from same word",
-    "gives up after 8 tries",
-    "new energy off 0.001%",
-    "1 of 16M returns ok=false",
-)
-STUB_T11A_MUTANTS = (
-    "turns as if always along z",
-    "g is always 1",
-    "old dot new off 0.0008 (dot only)",
-    "phi shifted 0.01 rad (comp only)",
-    "phi + 0.0009*cos(18*phi)/s (chi2 only)",
-    "turn returns non-finite (NaN)",
-)
-STUB_HARNESS_MUTANTS = (
-    "harness submit with out-of-bounds copy caught by error scopes",
-)
-STUB_T17_CASES = (
-    "RIGHT stub forward",
-    "RIGHT stub reverse",
-    "ignore photonsPerJob",
-    "ignore reverseJobs",
-    "wrong workgroups count",
-    "wrong workgroups y dimension",
-    "wrong photons per job count",
-    "wrong settings in later job",
-)
-STUB_T22_RIGHT_CASES = (
-    "energy_9",
-    "energy_513",
-    "cutoff_9",
-    "photons_999",
-    "photons_400000001",
-    "photonsPerJob_0",
-    "bad_table_byte",
-    "face_inside_box",
-    "dir_out_of_box",
-    "beam1_on_side_face",
-    "beam_neg1",
-    "beam10_face_14_0_0",
-    "beam10_face_n14_0_0",
-    "beam10_face_0_14_0",
-    "beam10_face_0_n14_0",
-    "grazing_dir",
-    "dir_len_1001",
-    "dir_len_100005",
-    "workgroups_65536",
-    "face_15_dir_001",
-    "start_energy_nan",
-    "photons_1000_5",
-    "device_destroyed",
-    "scope_validation",
-    "scope_oom",
-    "scope_internal",
-    "filler_deadbeef_detected",
-)
-STUB_T22_MUTANTS = (
-    "missing energy refusal",
-    "missing energy_513 refusal",
-    "missing cutoff_9 refusal",
-    "missing photons_999 refusal",
-    "missing photons_400000001 refusal",
-    "missing photonsPerJob_0 refusal",
-    "missing bad_table_byte refusal",
-    "missing face_inside_box refusal",
-    "missing dir_out_of_box refusal",
-    "missing beam1_on_side_face refusal",
-    "missing beam_neg1 refusal",
-    "missing beam10_face_14_0_0 refusal",
-    "square checked only on + side",
-    "square checked only along x",
-    "missing beam10_face_0_n14_0 refusal",
-    "missing grazing_dir refusal",
-    "missing dir_len_1001 refusal",
-    "missing dir_len_100005 refusal",
-    "missing workgroups_65536 refusal",
-    "missing face_15_dir_001 refusal",
-    "missing NaN refusal",
-    "missing photons_1000_5 refusal",
-    "missing device-lost check",
-    "error scope ignored",
-    "missing out-of-memory scope",
-    "missing internal scope",
-    "run() resolves without buffers",
-    "readBufferWithFiller ignores 0xDEADBEEF",
-)
+SMALL_TESTS_WITH_FILLER = frozenset({"1", "2", "4", "5", "6", "7", "15a"})
 
 B1_PATHS = [
     "engine", "tests", "tsconfig.json", "package.json", "package-lock.json",
@@ -526,23 +439,42 @@ def _read_lock_csv() -> dict[str, str]:
     return out
 
 
-def _tag_sort_key(tag: str) -> tuple[int, int, int]:
-    """Rank lock tags on the same commit: harness-locked > tests-locked, higher suffix wins."""
+def _tag_sort_key(tag: str) -> tuple[int, int, int, int]:
+    """Rank lock tags: newer commit timestamp / ancestry depth first; harness-locked > tests-locked on same commit; higher suffix wins."""
     r = _git("log", "-1", "--format=%ct", tag)
     ct = int(r.stdout.strip()) if (r.returncode == 0 and r.stdout.strip().isdigit()) else 0
+    rc = _git("rev-list", "--count", tag)
+    depth = int(rc.stdout.strip()) if (rc.returncode == 0 and rc.stdout.strip().isdigit()) else 0
     m = re.match(r"^(harness-locked|tests-locked)(?:-(\d+))?$", tag)
     if not m:
-        return (ct, 0, 0)
+        return (ct, depth, 0, 0)
     kind_rank = 2 if m.group(1) == "harness-locked" else 1
     num_rank = int(m.group(2)) if m.group(2) else 1
-    return (ct, num_rank, kind_rank)
+    return (ct, depth, num_rank, kind_rank)
 
 
 def _newest_lock_tag() -> str | None:
     r = _git("tag", "--list", "tests-locked*", "harness-locked*")
     if r.returncode != 0:
         return None
-    tags = [t.strip() for t in r.stdout.splitlines() if t.strip()]
+    tags = [t.strip() for t in r.stdout.splitlines() if re.fullmatch(r"(?:tests-locked|harness-locked)(?:-\d+)?", t.strip())]
+    if not tags:
+        return None
+    return max(tags, key=_tag_sort_key)
+
+
+def _has_harness_locked_tag() -> bool:
+    r = _git("tag", "--list", "harness-locked*")
+    if r.returncode != 0:
+        return False
+    return any(re.fullmatch(r"harness-locked(?:-\d+)?", t.strip()) for t in r.stdout.splitlines())
+
+
+def _newest_tests_locked_tag() -> str | None:
+    r = _git("tag", "--list", "tests-locked*")
+    if r.returncode != 0:
+        return None
+    tags = [t.strip() for t in r.stdout.splitlines() if re.fullmatch(r"tests-locked(?:-\d+)?", t.strip())]
     if not tags:
         return None
     return max(tags, key=_tag_sort_key)
@@ -911,13 +843,7 @@ def _verify_small_results(
     sm = resp.get("small", {})
 
     def _apply_small_guards(tid: str, entry: dict[str, Any], cr: CheckResult) -> CheckResult:
-        extra_errs: list[str] = []
-        if entry.get("deviceLost"):
-            extra_errs.append("device lost")
-        if entry.get("scopeErrors"):
-            extra_errs.append(f"scope error: {entry.get('scopeErrors')}")
-        if entry.get("fillerFound") and "filler" not in cr.measured:
-            extra_errs.append("filler left")
+        extra_errs = check_small_status_fields(entry, require_filler=(tid in SMALL_TESTS_WITH_FILLER))
         h_err = _check_small_shader_hash(tid, entry, plan)
         if h_err:
             extra_errs.append(h_err)
@@ -929,17 +855,23 @@ def _verify_small_results(
         )
 
     if want("3"):
-        cr3 = check_test3_summary(resp.get("t3_right"))
-        t3_sha = resp.get("t3_shader_sha256")
-        t3_hashes = resp.get("t3_shader_hashes")
-        if (
-            not isinstance(t3_sha, str)
-            or not re.fullmatch(r"[0-9a-f]{64}", t3_sha)
-            or not isinstance(t3_hashes, list)
-            or len(t3_hashes) != 5
-            or not all(isinstance(h, str) and re.fullmatch(r"[0-9a-f]{64}", h) for h in t3_hashes)
-        ):
-            cr3 = CheckResult("3", "Math of the card", False, cr3.limit, f"{cr3.measured}; missing/invalid test 3 shader hashes", cr3.expected)
+        t3_entry = resp.get("t3_right")
+        cr3 = check_test3_summary(t3_entry)
+        t3_errs = check_small_status_fields(t3_entry, require_filler=False)
+        try:
+            exp_t3_comb, exp_t3_hashes = extract_device_test_shader_hashes(REPO_ROOT / "tests" / "device_test.ts")
+            t3_errs.extend(
+                check_test3_shader_hashes(
+                    resp.get("t3_shader_sha256"),
+                    resp.get("t3_shader_hashes"),
+                    exp_t3_comb,
+                    exp_t3_hashes,
+                )
+            )
+        except Exception as exc:
+            t3_errs.append(f"device_test_hash_extract_error: {type(exc).__name__}")
+        if t3_errs:
+            cr3 = CheckResult("3", "Math of the card", False, cr3.limit, f"{cr3.measured}; {'; '.join(t3_errs)}", cr3.expected)
         out.append(cr3)
 
     if want("1"):
@@ -1005,14 +937,16 @@ def _verify_small_results(
             out.append(CheckResult("6", "Photon numbers", False, f"every counter 0..{TEST6_COUNT_N - 1} == 1", "missing t6", "pass"))
         else:
             t6 = sm["t6"]
-            out.append(_apply_small_guards("6", t6, check_test6_summary(t6.get("size"), t6.get("bad"), bool(t6.get("fillerFound")))))
+            f6 = t6["fillerFound"] if isinstance(t6.get("fillerFound"), bool) else True
+            out.append(_apply_small_guards("6", t6, check_test6_summary(t6.get("size"), t6.get("bad"), f6)))
 
     if want("7"):
         if "t7" not in sm or not isinstance(sm["t7"], dict):
             out.append(check_test7_summary(-1, float("nan"), False))
         else:
             t7 = sm["t7"]
-            out.append(_apply_small_guards("7", t7, check_test7_summary(t7.get("outside"), t7.get("chi2"), bool(t7.get("fillerFound")))))
+            f7 = t7["fillerFound"] if isinstance(t7.get("fillerFound"), bool) else True
+            out.append(_apply_small_guards("7", t7, check_test7_summary(t7.get("outside"), t7.get("chi2"), f7)))
 
     if want("10"):
         if "t10" not in sm or not isinstance(sm["t10"], dict) or not isinstance(sm["t10"].get("energyStats"), list):
@@ -1129,6 +1063,37 @@ def cmd_selftest() -> int:
     print("Running selftest (9.4 wrong versions + 11.2 b1_statistics)...", file=sys.stderr)
     commit = _current_commit()
     slipped, outcomes, group_meta = run_all_selftests()
+    # Point E7: verify `again` routes every emittable test name and refuses unknown names
+    emittable = all_emittable_suite_test_names()
+    again_bad_emittable = []
+    for tname in emittable:
+        try:
+            resolve_again_route(tname)
+        except Exception as exc:
+            again_bad_emittable.append(f"{tname}:{exc}")
+    ok_all_emit = len(again_bad_emittable) == 0 and ("job_time" in emittable) and ("14_job_time" in emittable)
+    outcomes.append(MutantOutcome(
+        "again", "RIGHT all emittable small/quick/big/full names", True, True, ok_all_emit,
+        f"all {len(emittable)} names routed",
+        "OK" if ok_all_emit else "; ".join(again_bad_emittable[:5]),
+        "all routed",
+    ))
+    if not ok_all_emit:
+        slipped += 1
+    for bad_tid in ("unknown_test", "14_bogus", "meta_bogus"):
+        refused = False
+        try:
+            resolve_again_route(bad_tid)
+        except RuntimeError:
+            refused = True
+        got_pass = not refused
+        outcomes.append(MutantOutcome(
+            "again", f"unknown test id refused ({bad_tid})", True, False, got_pass,
+            "RuntimeError", "refused" if refused else "ACCEPTED", "RuntimeError",
+        ))
+        if got_pass:
+            slipped += 1
+    group_meta["again"] = {"seed": 0, "inputs": {"n_emittable": len(emittable)}}
     b1_wrong, b1_cases = run_b1_stats_selftest()
 
     all_ok = (slipped == 0) and (b1_wrong == 0)
@@ -1204,25 +1169,31 @@ def cmd_stub() -> int:
 
     gpu = resp.get("gpu", {})
     small_checks = _verify_small_results(resp, plan, table)
+    exp_t3_comb, exp_t3_hashes = extract_device_test_shader_hashes(REPO_ROOT / "tests" / "device_test.ts")
+    t3_sha = resp.get("t3_shader_sha256")
+    t3_hashes = resp.get("t3_shader_hashes", [])
+    stub_eng_sha = str(resp.get("stub_engine_shader_sha256", ""))
 
-    # Point 16: check exact required case names (missing, duplicate, or unknown -> FAIL)
+    # Point 16 & E5: every wrong version must be complete, valid, and fail on what it is made for, with its real shader hash
     raw_t3_muts = resp.get("t3_mutants")
     t3_mut_checks = []
     t3_name_errs = verify_expected_case_names(
-        [str(m.get("name", "")) for m in raw_t3_muts] if isinstance(raw_t3_muts, list) else [],
-        STUB_T3_MUTANTS,
+        [str(m.get("name", "")) for m in raw_t3_muts if isinstance(m, dict)] if isinstance(raw_t3_muts, list) else [],
+        tuple(STUB_T3_MUTANT_SPECS.keys()),
     )
     if isinstance(raw_t3_muts, list):
         for m in raw_t3_muts:
-            cr3 = check_test3_summary(m if isinstance(m, dict) else None)
-            caught = not cr3.passed
+            ok_m, j_errs, cr3 = judge_stub_t3_mutant(m, exp_t3_comb, exp_t3_hashes)
             t3_mut_checks.append({
                 "test": "3",
-                "name": m["name"],
-                "added": bool(m["added"]),
-                "status": "PASS" if cr3.passed else "FAIL",
+                "name": m.get("name") if isinstance(m, dict) else "",
+                "added": bool(m.get("added")) if isinstance(m, dict) else False,
+                "shader_sha256": m.get("shader_sha256", "") if isinstance(m, dict) else "",
+                "shader_hashes": m.get("shader_hashes", []) if isinstance(m, dict) else [],
+                "status": "FAIL" if (not cr3.passed and ok_m) else "PASS",
                 "expected": "FAIL",
-                "ok": caught,
+                "ok": ok_m,
+                "judge_errors": j_errs,
                 "measured": cr3.measured,
                 "limit": cr3.limit,
             })
@@ -1230,96 +1201,115 @@ def cmd_stub() -> int:
     raw_t17 = resp.get("t17_stub")
     t17_checks = []
     t17_name_errs = verify_expected_case_names(
-        [str(c.get("name", "")) for c in raw_t17] if isinstance(raw_t17, list) else [],
-        STUB_T17_CASES,
+        [str(c.get("name", "")) for c in raw_t17 if isinstance(c, dict)] if isinstance(raw_t17, list) else [],
+        tuple(STUB_T17_CASE_SPECS.keys()),
     )
     if isinstance(raw_t17, list):
         for c in raw_t17:
-            exp_pass = c["name"].startswith("RIGHT")
+            ok_c, j_errs, m_errs = judge_stub_t17_case(c, stub_eng_sha)
+            cname = str(c.get("name", "")) if isinstance(c, dict) else ""
+            exp_pass = bool(STUB_T17_CASE_SPECS.get(cname, {}).get("expect_pass", False))
+            got_pass = len(m_errs) == 0 and isinstance(c, dict) and isinstance(c.get("run"), dict)
             t17_checks.append({
                 "test": "17_stub",
-                "name": c["name"],
-                "status": "PASS" if c["pass"] else "FAIL",
+                "name": cname,
+                "shader_sha256": c.get("shader_sha256", "") if isinstance(c, dict) else "",
+                "status": "PASS" if got_pass else "FAIL",
                 "expected": "PASS" if exp_pass else "FAIL",
-                "ok": bool(c["pass"]) == exp_pass,
-                "measured": f"jobs={c['jobs']}",
-                "limit": "exact job size, y=z=1, settings, and order (stub, NOT test 17 itself)",
+                "ok": ok_c,
+                "judge_errors": j_errs,
+                "meta_errors": m_errs,
+                "measured": f"jobs={c.get('jobs')}" + (f"; {'; '.join(m_errs)}" if m_errs else "") if isinstance(c, dict) else "missing",
+                "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)",
             })
 
     raw_harness_muts = resp.get("harness_mutants")
     harness_mut_checks = []
     harness_name_errs = verify_expected_case_names(
-        [str(m.get("name", "")) for m in raw_harness_muts] if isinstance(raw_harness_muts, list) else [],
-        STUB_HARNESS_MUTANTS,
+        [str(m.get("name", "")) for m in raw_harness_muts if isinstance(m, dict)] if isinstance(raw_harness_muts, list) else [],
+        tuple(STUB_HARNESS_MUTANT_SPECS.keys()),
     )
     if isinstance(raw_harness_muts, list):
         for m in raw_harness_muts:
-            caught = not bool(m.get("pass"))
+            ok_h, j_errs = judge_stub_harness_mutant(m, exp_t3_hashes)
             harness_mut_checks.append({
                 "test": "harness_scopes",
-                "name": m["name"],
-                "added": bool(m.get("added", True)),
-                "status": "FAIL" if caught else "PASS",
+                "name": m.get("name", "") if isinstance(m, dict) else "",
+                "added": bool(m.get("added", True)) if isinstance(m, dict) else True,
+                "shader_hashes": m.get("shader_hashes", []) if isinstance(m, dict) else [],
+                "status": "FAIL" if ok_h else "PASS",
                 "expected": "FAIL",
-                "ok": caught,
-                "measured": str(m.get("scopeErrors")),
-                "limit": "3 error scopes catch bad harness submit",
+                "ok": ok_h,
+                "judge_errors": j_errs,
+                "measured": str(m.get("scopeErrors") if (isinstance(m, dict) and "scopeErrors" in m) else (m.get("worst") if isinstance(m, dict) else "missing")),
+                "limit": "3 error scopes and post-mapAsync device.lost catch GPU errors",
             })
 
     t22r = resp.get("t22_right", {})
     raw_t22_right_cases = t22r.get("cases") if isinstance(t22r, dict) else None
     t22_right_name_errs = verify_expected_case_names(
-        [str(c.get("name", "")) for c in raw_t22_right_cases] if isinstance(raw_t22_right_cases, list) else [],
+        [str(c.get("name", "")) for c in raw_t22_right_cases if isinstance(c, dict)] if isinstance(raw_t22_right_cases, list) else [],
         STUB_T22_RIGHT_CASES,
     )
-    t22_ok = bool(t22r.get("pass")) and not t22_right_name_errs
+    t22_right_all_refused = (
+        isinstance(raw_t22_right_cases, list)
+        and all(isinstance(c, dict) and c.get("refused") is True for c in raw_t22_right_cases)
+    )
+    t22_ok = bool(t22r.get("pass")) and not t22_right_name_errs and t22_right_all_refused
     raw_t22_muts = resp.get("t22_mutants")
     t22_mut_name_errs = verify_expected_case_names(
-        [str(m.get("name", "")) for m in raw_t22_muts] if isinstance(raw_t22_muts, list) else [],
-        STUB_T22_MUTANTS,
+        [str(m.get("name", "")) for m in raw_t22_muts if isinstance(m, dict)] if isinstance(raw_t22_muts, list) else [],
+        tuple(STUB_T22_MUTANT_SPECS.keys()),
     )
     t22_mut_checks = []
     if isinstance(raw_t22_muts, list):
         for m in raw_t22_muts:
-            caught = not bool(m["pass"])
+            ok_22, j_errs = judge_stub_t22_mutant(m, stub_eng_sha)
+            unrefused = [c["name"] for c in (m.get("cases") or []) if isinstance(c, dict) and c.get("refused") is False] if isinstance(m, dict) else []
             t22_mut_checks.append({
                 "test": "22",
-                "name": m["name"],
-                "status": "FAIL" if not m["pass"] else "PASS",
+                "name": m.get("name", "") if isinstance(m, dict) else "",
+                "shader_sha256": m.get("shader_sha256", "") if isinstance(m, dict) else "",
+                "status": "FAIL" if ok_22 else "PASS",
                 "expected": "FAIL",
-                "ok": caught,
-                "measured": str(m.get("cases")),
-                "limit": "all refusals and scopes enforced",
+                "ok": ok_22,
+                "judge_errors": j_errs,
+                "measured": f"unrefused={unrefused}",
+                "limit": "exact intended refusal(s) missing; all other 27 cases present and refused",
             })
 
     sm_mut = resp.get("small_mutants") or {}
     stub_mut_checks: dict[str, list[dict[str, Any]]] = {}
     stub_mut_name_errs: dict[str, list[str]] = {}
-    for tk, exp_names, eval_fn in (
-        ("t2", STUB_T2_MUTANTS, lambda r: check_test2_unit(r.get("u0"), r.get("umax")) if isinstance(r, dict) else check_test2_unit(None, None)),
-        ("t6", STUB_T6_MUTANTS, lambda r: check_test6_summary(r.get("size"), r.get("bad"), bool(r.get("fillerFound"))) if isinstance(r, dict) else check_test6_summary(None, None)),
-        ("t7", STUB_T7_MUTANTS, lambda r: check_test7_summary(r.get("outside"), r.get("chi2"), bool(r.get("fillerFound"))) if isinstance(r, dict) else check_test7_summary(None, None)),
-        ("t10", STUB_T10_MUTANTS, lambda r: check_test10_summary(list(r["energyStats"])) if isinstance(r, dict) and isinstance(r.get("energyStats"), list) else check_test10_summary([])),
-        ("t11a", STUB_T11A_MUTANTS, lambda r: check_test11a_summary(r.get("worstDot"), r.get("worstComp"), r.get("worstChi2")) if isinstance(r, dict) else check_test11a_summary(None, None, None)),
+    for tk, exp_names, judge_fn in (
+        ("t2", tuple(STUB_T2_MUTANT_SPECS.keys()), judge_stub_t2_mutant),
+        ("t6", tuple(STUB_T6_MUTANT_SPECS.keys()), judge_stub_t6_mutant),
+        ("t7", tuple(STUB_T7_MUTANT_SPECS.keys()), judge_stub_t7_mutant),
+        ("t10", tuple(STUB_T10_MUTANT_SPECS.keys()), judge_stub_t10_mutant),
+        ("t11a", tuple(STUB_T11A_MUTANT_SPECS.keys()), judge_stub_t11a_mutant),
     ):
+        ctrl_sha = str(resp.get("small", {}).get(tk, {}).get("shader_sha256", ""))
         items: list[dict[str, Any]] = []
         raw_list = sm_mut.get(tk)
         n_errs = verify_expected_case_names(
-            [str(m.get("name", "")) for m in raw_list] if isinstance(raw_list, list) else [],
+            [str(m.get("name", "")) for m in raw_list if isinstance(m, dict)] if isinstance(raw_list, list) else [],
             exp_names,
         )
         stub_mut_name_errs[tk] = n_errs
         if isinstance(raw_list, list):
             for m in raw_list:
-                cr = eval_fn(m["result"])
-                caught = not cr.passed
+                ok_sm, j_errs, cr = judge_fn(m, ctrl_sha)
+                m_res = m.get("result") if isinstance(m, dict) else None
+                m_sha = m_res.get("shader_sha256", "") if isinstance(m_res, dict) else ""
                 items.append({
                     "test": tk[1:],
-                    "name": m["name"],
-                    "added": bool(m.get("added", False)),
-                    "status": "PASS" if cr.passed else "FAIL",
+                    "name": m.get("name", "") if isinstance(m, dict) else "",
+                    "added": bool(m.get("added", False)) if isinstance(m, dict) else False,
+                    "shader_sha256": m_sha,
+                    "status": "FAIL" if (not cr.passed and ok_sm) else "PASS",
                     "expected": "FAIL",
-                    "ok": caught,
+                    "ok": ok_sm,
+                    "judge_errors": j_errs,
                     "measured": cr.measured,
                     "limit": cr.limit,
                 })
@@ -1340,9 +1330,6 @@ def cmd_stub() -> int:
         and t22_all_ok
     )
 
-    t3_sha = resp.get("t3_shader_sha256")
-    t3_hashes = resp.get("t3_shader_hashes", [])
-    stub_eng_sha = resp.get("stub_engine_shader_sha256", "")
     meta = {
         "counts_as_pass": False,
         "note": "STUB RUN - NEVER COUNTS AS A PASS",
@@ -1383,7 +1370,8 @@ def cmd_stub() -> int:
         "test": "3",
         "name": "Test 3 shader-injection wrong versions",
         "seed": planned_seed(3),
-        "shader_sha256": t3_sha,
+        "control_shader_sha256": t3_sha,
+        "control_shader_hashes": t3_hashes,
         "name_errors": t3_name_errs,
         "results": t3_mut_checks,
         "status": "PASS" if t3_muts_ok else "FAIL",
@@ -1398,7 +1386,7 @@ def cmd_stub() -> int:
             "test": tk[1:],
             "name": f"Test {tk[1:]} Chrome stub wrong versions",
             "seed": planned_seed(t_num),
-            "shader_sha256": resp.get("small", {}).get(tk, {}).get("shader_sha256", ""),
+            "control_shader_sha256": resp.get("small", {}).get(tk, {}).get("shader_sha256", ""),
             "name_errors": stub_mut_name_errs[tk],
             "results": items,
             "status": "PASS" if tk_ok else "FAIL",
@@ -1407,9 +1395,10 @@ def cmd_stub() -> int:
     _emit_and_save("stub_harness_mutants", {
         **meta,
         "test": "harness_scopes",
-        "name": "Harness 3-error-scope check (point 8)",
+        "name": "Harness and device_test 3-error-scope & device-lost checks (point 8)",
         "seed": 0,
-        "shader_sha256": stub_eng_sha,
+        "control_shader_sha256": t3_sha,
+        "control_shader_hashes": t3_hashes,
         "name_errors": harness_name_errs,
         "results": harness_mut_checks,
         "status": "PASS" if harness_muts_ok else "FAIL",
@@ -1418,9 +1407,9 @@ def cmd_stub() -> int:
     _emit_and_save("stub_t17", {
         **meta,
         "test": "17_stub",
-        "name": "Stub job size/order checks (NOT Test 17 itself)",
+        "name": "Stub job size/order and uniform-recorder checks (NOT Test 17 itself)",
         "seed": planned_seed(17),
-        "shader_sha256": stub_eng_sha,
+        "control_shader_sha256": stub_eng_sha,
         "name_errors": t17_name_errs,
         "results": t17_checks,
         "status": "PASS" if t17_all_ok else "FAIL",
@@ -1431,6 +1420,7 @@ def cmd_stub() -> int:
         "test": "22",
         "name": "Refusals, error scopes, and 0xDEADBEEF filler",
         "seed": planned_seed(22),
+        "control_shader_sha256": stub_eng_sha,
         "shader_sha256": stub_eng_sha,
         "right_pass": t22_ok,
         "right_name_errors": t22_right_name_errs,
@@ -1477,6 +1467,22 @@ def cmd_lock(level: str) -> int:
         if not LOCK_CSV.exists():
             print("lock 2 refused: missing tests/LOCK.csv", file=sys.stderr)
             return 1
+        if not (REPO_ROOT / ".git").exists():
+            print("lock 2 refused: not a git repository", file=sys.stderr)
+            return 1
+        # E4 (section 10 step 5b): before harness-locked exists, LOCK.csv MUST equal the newest tests-locked* tag
+        if not _has_harness_locked_tag():
+            t_tag = _newest_tests_locked_tag()
+            if t_tag is None:
+                print("lock 2 refused: no tests-locked tag found", file=sys.stderr)
+                return 1
+            r_show = _git("show", f"{t_tag}:tests/LOCK.csv")
+            if r_show.returncode != 0:
+                print(f"lock 2 refused: failed to read tests/LOCK.csv from tag {t_tag}", file=sys.stderr)
+                return 1
+            if LOCK_CSV.read_text(encoding="utf-8") != r_show.stdout:
+                print(f"lock 2 refused: tests/LOCK.csv differs from tag {t_tag}", file=sys.stderr)
+                return 1
         existing = _read_lock_csv()
         # E4: lock 2 refuses if LOCK.csv lacks any file of lock 1, or any lock 1 file changed/missing, or any lock 2 file is missing
         lock1_files, lock1_missing_disk = _collect_lock1_files()
@@ -1731,11 +1737,24 @@ def _run_job_time_check(
     eng_js_sha: str,
     driver: str,
     j_size: int,
+    *,
+    jt_settings_override: dict[str, Any] | None = None,
 ) -> tuple[bool, dict[str, Any]]:
-    jt_spec = {
-        "id": "job_time",
-        "settings": _mk_engine_spec_settings(command, planned_seed(9), j_size, j_size, photonsPerJob=j_size),
-    }
+    if isinstance(jt_settings_override, dict):
+        base_st = _mk_engine_spec_settings(command, planned_seed(9), j_size, j_size, photonsPerJob=j_size)
+        for k, v in jt_settings_override.items():
+            if k != "runNumber":
+                base_st[k] = v
+        validate_seed_allowed(int(base_st["seed"]), command)
+        j_eff = int(base_st.get("photonsPerJob", base_st.get("photons", j_size)))
+        jt_spec = {"id": "job_time", "settings": base_st}
+    else:
+        j_eff = j_size
+        jt_spec = {
+            "id": "job_time",
+            "settings": _mk_engine_spec_settings(command, planned_seed(9), j_eff, j_eff, photonsPerJob=j_eff),
+        }
+    jt_seed = int(jt_spec["settings"]["seed"])
     jt_plan = {
         "mode": "job_time",
         "table": gpu_table.tolist(),
@@ -1744,7 +1763,7 @@ def _run_job_time_check(
         "functions_wgsl": fn_wgsl,
         "engine_wgsl": eng_wgsl,
         "shaders": {},
-        "photons_per_job": j_size,
+        "photons_per_job": j_eff,
         "job_time_spec": jt_spec,
     }
     jt_resp = _run_in_chrome(jt_plan, timeout_s=300)
@@ -1753,19 +1772,21 @@ def _run_job_time_check(
     if not validate_chrome_version(chrome):
         jt_ok = False
         jt_errs.append(f"invalid/shortened Chrome version: {chrome!r}")
+    saved_inputs = {"settings": jt_spec["settings"], "photons_per_job": j_eff, "suite": command}
     _emit_and_save(f"{prefix}_job_time", {
         "command": command,
         "test": "job_time",
         "name": "Single job timing (section 7.5)",
-        "seed": planned_seed(9),
+        "seed": jt_seed,
         "shader_sha256": exp_shader_sha,
         "commit": commit,
         "engine_js_sha256": eng_js_sha,
         "gpu": jt_resp.get("gpu"),
         "driver": driver,
         "chrome": chrome,
-        "photons_per_job": j_size,
+        "photons_per_job": j_eff,
         "job_time_s": jt_s if math.isfinite(jt_s) else None,
+        "inputs": saved_inputs,
         "limit": "1 job of photons_per_job, job_time_s <= 0.5, settings/hash/9.2 exact",
         "measured": f"{jt_s:.4f}s" if (math.isfinite(jt_s) and jt_ok) else "; ".join(jt_errs),
         "errors": jt_errs,
@@ -1776,16 +1797,17 @@ def _run_job_time_check(
             "command": command,
             "test": inv_res.test,
             "name": inv_res.name,
-            "seed": planned_seed(9),
+            "seed": jt_seed,
             "shader_sha256": exp_shader_sha,
             "commit": commit,
             "engine_js_sha256": eng_js_sha,
             "gpu": jt_resp.get("gpu"),
             "driver": driver,
             "chrome": chrome,
+            "photons_per_job": j_eff,
             "limit": inv_res.limit,
             "measured": inv_res.measured,
-            "inputs": {"settings": jt_spec["settings"], "suite": command},
+            "inputs": saved_inputs,
             "status": "PASS" if inv_res.passed else "FAIL",
         })
     return jt_ok, jt_resp
@@ -2105,8 +2127,64 @@ def _run_engine_suite(tests_to_run: str) -> int:
     return 0 if all(r.passed for r, _, _ in results) else 1
 
 
+def _supported_again_sub_ids() -> set[str]:
+    """All engine spec IDs emitted by quick, big, and full (for 14_<id> and meta_<id> replay in `again`)."""
+    specs_full, _, _, fresh_spec = _build_engine_specs(
+        "again",
+        "full",
+        200_000,
+        secret8=4_000_000,
+        t18_params=(100.0, (0.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+    )
+    ids = {sp["id"] for sp in specs_full}
+    if fresh_spec is not None:
+        ids.add(fresh_spec["id"])
+    return ids
+
+
+def all_emittable_suite_test_names() -> tuple[str, ...]:
+    """Every `test` name that small, quick, big, or full can write to results/tests/ (E7)."""
+    small_names = ["1", "2", "3", "4", "5", "6", "7", "10", "11a", "15a", "small"]
+    static_names = ["15_static", "constants"]
+    timing_names = ["job_time", "14_job_time", "meta_job_time"]
+    engine_names = [
+        "8", "8a", "8b", "8c", "9", "11b", "12", "13",
+        "15b", "15c", "16a", "16b", "16c", "16d",
+        "17s", "17f", "17_wg_info", "18", "20", "22",
+    ]
+    sub_ids = sorted(_supported_again_sub_ids())
+    per_run = [f"meta_{sid}" for sid in sub_ids] + [
+        f"14_{sid}" for sid in sub_ids if sid not in ("15b_e5", "15b_t5", "15b_d12")
+    ]
+    return tuple(small_names + static_names + timing_names + engine_names + per_run)
+
+
+def resolve_again_route(test_id: str) -> str:
+    """Return routing category for `again`, or raise RuntimeError if unsupported (E7)."""
+    if test_id in ("1", "2", "3", "4", "5", "6", "7", "10", "11a", "15a"):
+        return "small_one"
+    if test_id == "small":
+        return "small_all"
+    if test_id in ("15_static", "constants"):
+        return test_id
+    if test_id in ("job_time", "14_job_time", "meta_job_time"):
+        return "job_time"
+    if test_id == "22":
+        return "22"
+    if test_id == "17_wg_info":
+        return "17_wg_info"
+    if test_id in ("8", "8a", "8b", "8c", "9", "11b", "12", "13", "15b", "15c", "16a", "16b", "16c", "16d", "17s", "17f", "18", "20"):
+        return "engine"
+    if test_id.startswith("14_") or test_id.startswith("meta_"):
+        sub_id = test_id[3:] if test_id.startswith("14_") else test_id[5:]
+        if sub_id in _supported_again_sub_ids():
+            return "engine_per_run"
+    raise RuntimeError(f"Unsupported test id for again: {test_id!r}")
+
+
 def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *, prefix: str) -> int:
-    """Run one engine test (or Test 22 / job_time / meta_* / 14_*) for `again` using the shared spec builder."""
+    """Run one engine test (or Test 22 / job_time / 17_wg_info / meta_* / 14_*) for `again` using the shared spec builder."""
+    route = resolve_again_route(test_id)
     _ensure_clean_for_chrome()
     eng_js_sha = _rebuild_ts()
     commit = _current_commit()
@@ -2127,7 +2205,7 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
     exp_shader_sha = _expected_final_shader_sha256(layout, fn_wgsl, eng_wgsl)
     j_size = _read_photons_per_job()
 
-    if test_id == "15_static":
+    if route == "15_static":
         r = check_engine_wgsl_checks(eng_wgsl)
         _emit_and_save(f"{prefix}_t{test_id}", {
             "command": prefix, "test": test_id, "name": r.name, "seed": 0,
@@ -2136,7 +2214,7 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
             "status": "PASS" if r.passed else "FAIL",
         })
         return 0 if r.passed else 1
-    if test_id == "constants":
+    if route == "constants":
         r = check_engine_constants(REPO_ROOT / "engine")
         _emit_and_save(f"{prefix}_t{test_id}", {
             "command": prefix, "test": test_id, "name": r.name, "seed": 0,
@@ -2146,13 +2224,31 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
             "status": "PASS" if r.passed else "FAIL",
         })
         return 0 if r.passed else 1
-    if test_id == "job_time":
+    if route == "job_time":
+        # E7: measure 1 job again with the saved settings, including saved photons_per_job and seed
+        saved_st = inputs.get("settings") if isinstance(inputs.get("settings"), dict) else None
+        raw_j = (
+            inputs.get("photons_per_job")
+            if inputs.get("photons_per_job") is not None
+            else (saved_st.get("photonsPerJob") if isinstance(saved_st, dict) and saved_st.get("photonsPerJob") is not None else j_size)
+        )
+        saved_j = int(raw_j)
+        if saved_j < 1:
+            raise RuntimeError(f"Invalid saved photons_per_job for again: {raw_j!r}")
+        if saved_st is not None:
+            jt_override = dict(saved_st)
+            jt_override.setdefault("seed", seed)
+            jt_override.setdefault("photons", saved_j)
+            jt_override.setdefault("photonsPerJob", saved_j)
+        else:
+            jt_override = _mk_engine_spec_settings("again", seed, saved_j, saved_j, photonsPerJob=saved_j)
         jt_ok, _ = _run_job_time_check(
-            prefix, prefix, gpu_table, layout, fn_wgsl, eng_wgsl,
-            exp_shader_sha, commit, eng_js_sha, driver, j_size,
+            "again", prefix, gpu_table, layout, fn_wgsl, eng_wgsl,
+            exp_shader_sha, commit, eng_js_sha, driver, saved_j,
+            jt_settings_override=jt_override,
         )
         return 0 if jt_ok else 1
-    if test_id == "22":
+    if route == "22":
         t22_resp = _run_in_chrome({
             "mode": "t22", "table": gpu_table.tolist(), "table_sha256": table_sha256(gpu_table),
             "layout": layout, "functions_wgsl": fn_wgsl, "shaders": {},
@@ -2170,7 +2266,7 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
         return 0 if ok else 1
 
     # Single source of truth: pull specs from _build_engine_specs!
-    suite_kind = str(inputs.get("suite") or ("full" if test_id == "17f" else ("quick" if test_id == "17s" else "full")))
+    suite_kind = str(inputs.get("suite") or ("full" if test_id in ("17f", "17_wg_info") else ("quick" if test_id == "17s" else "full")))
     s8_val = int(inputs.get("secret8", seed)) if test_id in ("8", "8a", "8b", "8c", "14_8a", "14_8b", "14_8c", "meta_8a", "meta_8b", "meta_8c") else None
     t18_val: tuple[float, tuple[float, float, float], tuple[float, float, float]] | None = None
     if test_id == "18" or (test_id in ("14_18", "meta_18") and all(k in inputs for k in ("startEnergy", "face", "direction"))):
@@ -2197,7 +2293,7 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
         seed_ov["16b"] = seed
     elif test_id == "16c":
         seed_ov["16c"] = seed
-    elif test_id in ("17s", "17f"):
+    elif test_id in ("17s", "17f", "17_wg_info"):
         seed_ov["17"] = seed
 
     all_specs, _, _, fresh_spec_all = _build_engine_specs(
@@ -2249,6 +2345,8 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
     elif test_id == "17f":
         specs = [spec_by_id["17_J"], spec_by_id["17_J2"], spec_by_id["17_65536"], spec_by_id["17_rev"]]
         fresh_spec = spec_by_id["17_fresh"]
+    elif test_id == "17_wg_info":
+        specs = [spec_by_id["17_J"], spec_by_id["17_wg32"], spec_by_id["17_wg128"]]
     elif test_id == "20":
         specs = [spec_by_id[k] for k in ("20_pz", "20_nz", "20_px", "20_nx", "20_py", "20_ny")]
     else:
@@ -2385,6 +2483,25 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
         elif test_id == "17f":
             others = [(sp["id"], decoded[sp["id"]]) for sp in specs[1:]] + [("17_fresh", decoded["17_fresh"])]
             checks.append(check_test17_same_bits(decoded["17_J"], others, label="17f"))
+        elif test_id == "17_wg_info":
+            wg_info: dict[str, Any] = {}
+            for wk in ("17_wg32", "17_wg128"):
+                wr = check_test17_same_bits(decoded["17_J"], [(wk, decoded[wk])], label=wk)
+                wg_info[wk] = {"identical": wr.passed, "note": wr.measured}
+            _emit_and_save(f"{prefix}_t17_wg_info", {
+                "command": prefix,
+                "test": "17_wg_info",
+                "name": "Workgroup size 32 and 128 (info only, NOT pass/fail)",
+                "seed": seed,
+                "shader_sha256": exp_shader_sha,
+                "commit": commit,
+                "engine_js_sha256": eng_js_sha,
+                "gpu": resp.get("gpu"),
+                "driver": driver,
+                "chrome": resp.get("chrome"),
+                "info": wg_info,
+                "status": "INFO",
+            })
         elif test_id == "18":
             checks.append(check_test18_random_beam(decoded["18"], spec_to_run_settings(specs[0]), exp_table))
         elif test_id == "20":
@@ -2422,9 +2539,14 @@ def cmd_again(result_file: str) -> int:
     seed = int(seed_raw)
     validate_seed_allowed(seed, "again")
     inputs = dict(data.get("inputs") or {})
+    if test_id in ("job_time", "14_job_time", "meta_job_time") and "photons_per_job" not in inputs and data.get("photons_per_job") is not None:
+        inputs["photons_per_job"] = data.get("photons_per_job")
     print(f"again: re-running test {test_id} with saved seed={seed}")
 
-    if test_id in ("1", "2", "3", "4", "5", "6", "7", "10", "11a", "15a"):
+    route = resolve_again_route(test_id)
+    if route == "small_all":
+        return cmd_small(prefix="again")
+    if route == "small_one":
         t1_seed: int | None = None
         if test_id == "1":
             t1_seed = int(inputs.get("t1_secret_seed", seed))
@@ -2499,19 +2621,25 @@ def cmd_page(file_str: str) -> int:
     counters = d.get("counters")
     curve = d.get("curve")
     picture = d.get("picture")
+    c_int: list[int] = []
     if (
         not isinstance(counters, list) or len(counters) != 1112
         or not isinstance(curve, list) or len(curve) != 30
         or not isinstance(picture, list) or len(picture) != 900
     ):
         errs.append("wrong array lengths")
-    elif photons > 0:
-        try:
-            c_int = [int(x) for x in counters]
-        except Exception:
-            c_int = []
-            errs.append("invalid counter value")
-        if len(c_int) == 1112:
+    else:
+        # Point 35 (section 7.5): each of the 1,112 counters MUST be canonical decimal text (never plain JSON numbers)
+        bad_counter_idx: list[int] = []
+        for idx, x in enumerate(counters):
+            parsed = parse_canonical_uint_str(x)
+            if parsed is None:
+                bad_counter_idx.append(idx)
+            else:
+                c_int.append(parsed)
+        if bad_counter_idx:
+            errs.append(f"non-canonical or non-text counter(s) at idx {bad_counter_idx[:5]}")
+        elif photons > 0:
             for k in range(30):
                 exp_c = (c_int[k] / COUNTS_PER_KEV) / (SLICE_MASS_G * photons)
                 raw_c = curve[k]
@@ -2530,11 +2658,15 @@ def cmd_page(file_str: str) -> int:
         errs.append("no saved test9_counters file in results/tests/")
     else:
         t9 = load_json_strict(t9_files[-1])
+        t9_counters = t9.get("counters")
+        t9_parsed = [parse_canonical_uint_str(x) for x in t9_counters] if isinstance(t9_counters, list) and len(t9_counters) == 1112 else None
         if t9.get("status") != "PASS":
             errs.append("latest test9_counters file did not PASS")
         elif t9.get("seed") != planned_seed(9) or t9.get("photons") != 14_000_000:
             errs.append("latest test9_counters file has wrong seed or photons")
-        elif isinstance(counters, list) and t9.get("counters") != [str(x) for x in counters]:
+        elif t9_parsed is None or any(x is None for x in t9_parsed):
+            errs.append("latest test9_counters file has invalid counters")
+        elif len(c_int) == 1112 and (t9_parsed != c_int or t9_counters != counters):
             errs.append("counters differ from test 9")
     ok = len(errs) == 0
     _emit_and_save("page", {
@@ -2596,18 +2728,22 @@ def _sanitize_meta_error_kind(m_errs: list[str]) -> str:
     joined = " ".join(m_errs).lower()
     if "shader" in joined:
         return "shader_hash_mismatch"
+    if "recorder_error" in joined:
+        return "recorder_error"
     if "job_count" in joined or "job_order" in joined or "job_photons" in joined or "job_workgroups" in joined or "job_dispatch" in joined or "no_jobs" in joined:
         return "job_mismatch"
     if "settings" in joined or "requested_run_number" in joined:
         return "settings_mismatch"
-    if "device_lost" in joined:
+    if "device_lost" in joined or "devicelost" in joined:
         return "device_lost"
-    if "scope_error" in joined:
+    if "scope_error" in joined or "scopeerror" in joined:
         return "scope_error"
-    if "uncaptured_error" in joined:
+    if "uncaptured_error" in joined or "uncapturederror" in joined:
         return "uncaptured_error"
     if "external_request" in joined:
         return "external_request"
+    if "filler" in joined:
+        return "missing_filler_status"
     return "meta_mismatch"
 
 
@@ -2682,74 +2818,112 @@ def _run_missing_b1_or_hidden(
             state["rules"] = ["duplicate_existing_run_file"]
             return 409, {"stop": True, "reason": "existing_file"}
 
-        # Point 2: record GPU/external errors, but if a complete result was read back, check 9.2 FIRST!
-        has_gpu_err = bool(data.get("deviceLost") or data.get("uncapturedError") or data.get("scopeError"))
-        has_ext_err = bool(data.get("externalViolation"))
-        if data.get("deviceLost"):
+        # Point 2 & 38: classify GPU/external errors strictly (never coerce missing to False)
+        dev_lost_raw = data.get("deviceLost")
+        scope_err_raw = data.get("scopeError")
+        uncap_err_raw = data.get("uncapturedError")
+        ext_err_raw = data.get("externalViolation")
+        has_dev_lost = dev_lost_raw is True
+        has_scope_err = isinstance(scope_err_raw, str) and bool(scope_err_raw.strip())
+        has_uncap_err = isinstance(uncap_err_raw, str) and bool(uncap_err_raw.strip())
+        has_gpu_err = has_dev_lost or has_scope_err or has_uncap_err
+        has_ext_err = isinstance(ext_err_raw, str) and bool(ext_err_raw.strip())
+        if has_dev_lost:
             other_err_kind: str | None = "device_lost"
-        elif data.get("uncapturedError"):
+        elif has_uncap_err:
             other_err_kind = "uncaptured_error"
-        elif data.get("scopeError"):
+        elif has_scope_err:
             other_err_kind = "scope_error"
-        elif data.get("externalViolation"):
+        elif has_ext_err:
             other_err_kind = "external_request"
         else:
             other_err_kind = None
 
-        # Decode complete raw buffers if present; missing/wrong length/undecodable -> NOT FINISHED (no failed.json)
-        res_b64 = data.get("result_b64")
-        rec_b64 = data.get("record_b64")
-        if not isinstance(res_b64, str) or not isinstance(rec_b64, str):
-            state["outcome"] = "not_finished"
-            state["rules"] = [other_err_kind or "decode_error"]
-            return 409, {"stop": True, "reason": "decode_error"}
-
-        filler_found = bool(data.get("fillerFound"))
-        # [Sabian] Point 2: filler left together with a lost card or uncaptured/scope error counts as NOT complete
-        if filler_found and has_gpu_err:
+        filler_raw = data.get("fillerFound")
+        filler_is_bool = isinstance(filler_raw, bool)
+        # [Sabian, confirmed 27 Dec] Point 2: filler together with a lost card or WebGPU error means NOT complete -> NOT FINISHED
+        if filler_is_bool and filler_raw is True and has_gpu_err:
             state["outcome"] = "not_finished"
             state["rules"] = [other_err_kind or "device_lost"]
             return 409, {"stop": True, "reason": "incomplete_gpu_error"}
 
-        try:
-            ro = decode_run_output_b64(res_b64, rec_b64, filler_found)
-        except Exception:
+        # Point 2: check EVERY rule of 9.2 that can be checked with what is there FIRST!
+        broken_92_tags: list[str] = []
+        if filler_is_bool and filler_raw is True and not has_gpu_err:
+            broken_92_tags.append(f"run {i}: rule_92:filler_left")
+
+        req_rn = data.get("requested_run_number")
+        req_rn_valid = isinstance(req_rn, int) and not isinstance(req_rn, bool) and (0 <= req_rn <= 0xFFFFFFFF)
+
+        ro_res: RunOutput | None = None
+        res_b64 = data.get("result_b64")
+        if isinstance(res_b64, str):
+            try:
+                ro_res = decode_result_only_b64(res_b64, filler_found=(filler_raw is True))
+            except Exception:
+                ro_res = None
+
+        if ro_res is not None:
+            inv = check_run_invariants(
+                ro_res,
+                spec_to_run_settings(sp, run_number_override=(req_rn if req_rn_valid else 0)),
+                label=f"{command}_{sid}",
+                check_run_number=req_rn_valid,
+                check_filler=False,
+            )
+            if not inv.passed:
+                m_txt = inv.measured.lower()
+                for key, tag in (
+                    ("error words", "rule_92:error_words_nonzero"),
+                    ("finished ", "rule_92:finished_mismatch"),
+                    ("photon_sum", "rule_92:photon_sum_mismatch"),
+                    ("endings ", "rule_92:endings_sum_mismatch"),
+                    ("first_hits+no_hit", "rule_92:first_hits_no_hit_sum_mismatch"),
+                    ("energy ", "rule_92:energy_conservation_mismatch"),
+                    ("picture slice", "rule_92:picture_slice_sum_mismatch"),
+                    ("seed ", "rule_92:seed_mismatch"),
+                    ("run_number ", "rule_92:run_number_mismatch"),
+                    ("photons ", "rule_92:photons_mismatch"),
+                ):
+                    if key in m_txt:
+                        broken_92_tags.append(f"run {i}: {tag}")
+                if not broken_92_tags:
+                    broken_92_tags.append(f"run {i}: rule_92:invariant_failed")
+
+        if broken_92_tags:
+            _write_attempt_failed(eng_dir, i, broken_92_tags)
+            state["outcome"] = "failed"
+            state["rules"] = broken_92_tags
+            return 422, {"stop": True, "reason": "rule_92_failed"}
+
+        # No checkable 9.2 rule was broken; if anything needed by 9.2 or completeness is missing -> NOT FINISHED, no failed.json, run NOT saved
+        if ro_res is None:
             state["outcome"] = "not_finished"
             state["rules"] = [other_err_kind or "decode_error"]
             return 409, {"stop": True, "reason": "decode_error"}
 
-        req_rn = data.get("requested_run_number")
-        if isinstance(req_rn, bool) or not isinstance(req_rn, int) or not (0 <= req_rn <= 0xFFFFFFFF):
+        rec_b64 = data.get("record_b64")
+        if not isinstance(rec_b64, str):
             state["outcome"] = "not_finished"
             state["rules"] = [other_err_kind or "decode_error"]
-            return 409, {"stop": True, "reason": "missing_requested_run_number"}
+            return 409, {"stop": True, "reason": "missing_record"}
+        try:
+            ro_res.record = decode_record_b64(rec_b64)
+        except Exception:
+            state["outcome"] = "not_finished"
+            state["rules"] = [other_err_kind or "decode_error"]
+            return 409, {"stop": True, "reason": "decode_error"}
+        ro = ro_res
 
-        # Point 2 & Point 31: check ALL 9.2 invariants FIRST from the raw words!
-        inv = check_run_invariants(ro, spec_to_run_settings(sp, run_number_override=req_rn), label=f"{command}_{sid}")
-        if not inv.passed:
-            rule_tags: list[str] = []
-            m_txt = inv.measured.lower()
-            for key, tag in (
-                ("deadbeef", "rule_92:filler_left"),
-                ("error words", "rule_92:error_words_nonzero"),
-                ("finished ", "rule_92:finished_mismatch"),
-                ("photon_sum", "rule_92:photon_sum_mismatch"),
-                ("endings ", "rule_92:endings_sum_mismatch"),
-                ("first_hits+no_hit", "rule_92:first_hits_no_hit_sum_mismatch"),
-                ("energy ", "rule_92:energy_conservation_mismatch"),
-                ("picture slice", "rule_92:picture_slice_sum_mismatch"),
-                ("seed ", "rule_92:seed_mismatch"),
-                ("run_number ", "rule_92:run_number_mismatch"),
-                ("photons ", "rule_92:photons_mismatch"),
-            ):
-                if key in m_txt:
-                    rule_tags.append(f"run {i}: {tag}")
-            if not rule_tags:
-                rule_tags.append(f"run {i}: rule_92:invariant_failed")
-            _write_attempt_failed(eng_dir, i, rule_tags)
-            state["outcome"] = "failed"
-            state["rules"] = rule_tags
-            return 422, {"stop": True, "reason": "rule_92_failed"}
+        if not filler_is_bool:
+            state["outcome"] = "not_finished"
+            state["rules"] = [other_err_kind or "missing_filler_status"]
+            return 409, {"stop": True, "reason": "missing_filler_status"}
+
+        if not req_rn_valid:
+            state["outcome"] = "not_finished"
+            state["rules"] = [other_err_kind or "missing_requested_run_number"]
+            return 409, {"stop": True, "reason": "missing_requested_run_number"}
 
         # 9.2 holds, but any GPU or external error -> NOT FINISHED without failed.json, run NOT saved (7.5)
         if has_gpu_err or has_ext_err:
@@ -2769,7 +2943,7 @@ def _run_missing_b1_or_hidden(
             state["rules"] = ["decode_error"]
             return 409, {"stop": True, "reason": "counters_text_mismatch"}
 
-        # Section 9.1: shader hash, jobs/workgroups, and settings while 9.2 holds -> NOT FINISHED without failed.json
+        # Section 9.1 (points 10 & 38): shader hash, jobs/workgroups, settings, and strict status fields while 9.2 holds -> NOT FINISHED without failed.json
         m_errs = verify_engine_run_meta(sp, data, exp_shader_sha, sanitize_values=True)
         if m_errs:
             state["outcome"] = "not_finished"
@@ -2836,6 +3010,38 @@ def _compute_committed_engine_hashes() -> tuple[str, str, dict[str, int], str, s
     return exp_shader_sha, eng_js_sha, layout, fn_wgsl, eng_wgsl
 
 
+class _ComparisonReservedError(RuntimeError):
+    pass
+
+
+def _make_commit_validator(tag: str, paths: list[str]) -> Any:
+    """Point 4 (§11.1): verify each saved commit is hex-only, uniquely one commit in this repo,
+    and has no difference from `tag` in `paths` (log commits in between are allowed)."""
+    hex_re = re.compile(r"[0-9a-fA-F]{4,40}")
+    oid_re = re.compile(r"[0-9a-f]{40}")
+    cache: dict[str, str | None] = {}
+
+    def _validate(commit_str: str) -> str | None:
+        if commit_str in cache:
+            return cache[commit_str]
+        if not hex_re.fullmatch(commit_str):
+            cache[commit_str] = "invalid_commit_hex"
+            return cache[commit_str]
+        r_rev = _git("rev-parse", "--verify", "--quiet", "--end-of-options", f"{commit_str}^{{commit}}")
+        full_oid = r_rev.stdout.strip().lower()
+        if r_rev.returncode != 0 or not oid_re.fullmatch(full_oid) or not full_oid.startswith(commit_str.lower()):
+            cache[commit_str] = "commit_not_found_or_ambiguous"
+            return cache[commit_str]
+        r_diff = _git("diff", "--quiet", tag, full_oid, "--", *paths)
+        if r_diff.returncode != 0:
+            cache[commit_str] = "commit_paths_differ_from_tag"
+            return cache[commit_str]
+        cache[commit_str] = None
+        return None
+
+    return _validate
+
+
 def cmd_b1(attempt_str: str) -> int:
     try:
         _verify_lock_and_copy()
@@ -2853,10 +3059,14 @@ def cmd_b1(attempt_str: str) -> int:
             print("b1 refused: uncommitted changes in B1 paths", file=sys.stderr)
             return 1
 
-        # Point 1 (section 11.4): check comparison file existence BEFORE anything is compared or run!
+        # Point 1 (§11.4, [Sabian]): check BOTH finished comparison and unresolved start reservation BEFORE running or touching any file!
         comp_path = REPO_ROOT / "results" / "b1" / f"comparison_attempt_{attempt}.json"
+        start_path = REPO_ROOT / "results" / "b1" / f"comparison_started_attempt_{attempt}.json"
         if comp_path.exists():
             print("b1 refused: comparison file already exists (never overwritten)", file=sys.stderr)
+            return 1
+        if start_path.exists():
+            print("b1 refused: comparison already started for this attempt (unresolved reservation)", file=sys.stderr)
             return 1
 
         g4_dir = REPO_ROOT / "results" / "b1" / "geant4" if attempt == 0 else REPO_ROOT / "results" / "b1" / "geant4" / f"attempt_{attempt}"
@@ -2920,25 +3130,42 @@ def cmd_b1(attempt_str: str) -> int:
                 _emit_and_save_text(f"b1_a{attempt}", "B1: FAIL\nNoise rule: FAIL\n")
                 return 1
 
-        # Double-check comparison file does not exist right before comparing (Point 1)
-        if comp_path.exists():
-            print("b1 refused: comparison file already exists (never overwritten)", file=sys.stderr)
+        # Point 1 (§11.4): atomically and exclusively reserve the attempt AFTER all pre-checks pass, BEFORE first interval!
+        def _reserve_b1_comparison() -> None:
+            if comp_path.exists():
+                raise _ComparisonReservedError("comparison file already exists (never overwritten)")
+            start_obj = {
+                "attempt": attempt,
+                "tag": tag,
+                "commit": commit,
+                "date": datetime.now().isoformat(timespec="seconds"),
+            }
+            try:
+                _save_json_exclusive(start_path, start_obj)
+            except FileExistsError:
+                raise _ComparisonReservedError("comparison already started for this attempt")
+
+        try:
+            res = compare_b1(
+                eng_runs,
+                g4_runs,
+                expected_engine_seeds=eng_seeds,
+                expected_g4_seeds=g4_seeds,
+                expected_photons=14_000_000,
+                expected_energy_keV=ELECTRON_MASS_KEV,
+                expected_beam_cm=10.0,
+                expected_shader_sha256=exp_shader_sha,
+                expected_engine_js_sha256=eng_js_sha,
+                commit_validator=_make_commit_validator(tag, B1_PATHS),
+                on_before_intervals=_reserve_b1_comparison,
+                check_g4_beam_cm=False,
+                check_geometry=True,
+                check_92_full=True,
+            )
+        except _ComparisonReservedError as exc:
+            print(f"b1 refused: {exc}", file=sys.stderr)
             return 1
 
-        res = compare_b1(
-            eng_runs,
-            g4_runs,
-            expected_engine_seeds=eng_seeds,
-            expected_g4_seeds=g4_seeds,
-            expected_photons=14_000_000,
-            expected_energy_keV=ELECTRON_MASS_KEV,
-            expected_beam_cm=10.0,
-            expected_shader_sha256=exp_shader_sha,
-            expected_engine_js_sha256=eng_js_sha,
-            check_g4_beam_cm=False,
-            check_geometry=True,
-            check_92_full=True,
-        )
         if res.get("pre_errors"):
             rules = [str(x) for x in res["pre_errors"]]
             if any("rule_92:" in r for r in rules):
@@ -3093,6 +3320,7 @@ def cmd_hidden(tag: str, energy_s: str, width_s: str, photons_s: str) -> int:
             expected_beam_cm=width,
             expected_shader_sha256=exp_shader_sha,
             expected_engine_js_sha256=eng_js_sha,
+            commit_validator=_make_commit_validator(tag, ["engine"]),
             check_geometry=True,
             check_92_full=True,
         )

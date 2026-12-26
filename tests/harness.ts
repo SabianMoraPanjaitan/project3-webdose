@@ -227,7 +227,7 @@ function u32ToBase64(arr: Uint32Array): string {
   return btoa(bin);
 }
 
-// Wrap a GPUDevice to intercept shader modules, jobs, and submits (§9.1)
+// Wrap a GPUDevice to intercept shader modules, jobs, uniform writes, bind groups, and submits (§9.1, point 10)
 function wrapDevice(
   device: GPUDevice,
   opts: {
@@ -240,7 +240,9 @@ function wrapDevice(
   wrapped: GPUDevice;
   shaders: Array<{ sha256: string; code: string }>;
   jobs: JobLog[];
+  observedScopeErrors: string[];
   actualSettings: () => Record<string, unknown> | null;
+  recorderError: () => string | null;
   jobDonePromise: () => Promise<number> | null;
   jobSubmitStartMs: () => number | null;
   clearLog: () => void;
@@ -250,7 +252,13 @@ function wrapDevice(
   const shaderPromises: Promise<void>[] = [];
   const jobs: JobLog[] = [];
   const scopeStack: GPUErrorFilter[] = [];
+  const observedScopeErrors: string[] = [];
+  const recorderErrors: string[] = [];
+  const bufferMeta = new Map<GPUBuffer, { size: number; usage: number; mappedAtCreation: boolean }>();
+  const uniformBuffers = new Set<GPUBuffer>();
+  const bindGroupBinding0 = new Map<GPUBindGroup, { buffer: GPUBuffer; offset: number; size?: number }>();
   let pendingSettings: RecordedSettings | null = null;
+  let pendingWriteBuf: GPUBuffer | null = null;
   let pendingDispatches: DispatchLog[] = [];
   let firstSettings: RecordedSettings | null = null;
   let forceErr = opts.forceErrorScopeKind ?? null;
@@ -258,7 +266,17 @@ function wrapDevice(
   let submitDonePromise: Promise<number> | null = null;
   let nonFiniteInjected = false;
 
+  const recordViolation = (msg: string) => {
+    if (recorderErrors.length < 20) recorderErrors.push(msg);
+  };
+
+  const isUniformBuffer = (buf: GPUBuffer): boolean => {
+    const m = bufferMeta.get(buf);
+    return m !== undefined && (m.usage & GPUBufferUsage.UNIFORM) !== 0;
+  };
+
   const origCreateBuffer = device.createBuffer.bind(device);
+  const origCreateBindGroup = device.createBindGroup.bind(device);
   const origCreateShaderModule = device.createShaderModule.bind(device);
   const origCreateCommandEncoder = device.createCommandEncoder.bind(device);
   const origWriteBuffer = device.queue.writeBuffer.bind(device.queue);
@@ -278,38 +296,53 @@ function wrapDevice(
           size?: number
         ) => {
           let ab: ArrayBuffer | null = null;
-          if (data instanceof ArrayBuffer) {
+          let byteLen = 0;
+          if (data instanceof ArrayBuffer || (typeof SharedArrayBuffer !== "undefined" && data instanceof SharedArrayBuffer)) {
             const off = dataOffset ?? 0;
-            const len = size ?? (data.byteLength - off);
-            if (len === 64) ab = data.slice(off, off + 64);
+            byteLen = size ?? (data.byteLength - off);
+            if (byteLen === 64 && off >= 0 && off + 64 <= data.byteLength) {
+              ab = data.slice(off, off + 64) as ArrayBuffer;
+            }
           } else if (ArrayBuffer.isView(data)) {
             const elemBytes = "BYTES_PER_ELEMENT" in data
               ? (data as unknown as { BYTES_PER_ELEMENT: number }).BYTES_PER_ELEMENT
               : 1;
             const off = data.byteOffset + (dataOffset ?? 0) * elemBytes;
-            const len = (size ?? (data.byteLength / elemBytes - (dataOffset ?? 0))) * elemBytes;
-            if (len === 64) ab = data.buffer.slice(off, off + 64) as ArrayBuffer;
+            byteLen = (size ?? (data.byteLength / elemBytes - (dataOffset ?? 0))) * elemBytes;
+            if (byteLen === 64 && off >= 0 && off + 64 <= data.buffer.byteLength) {
+              ab = data.buffer.slice(off, off + 64) as ArrayBuffer;
+            }
           }
-          if (ab) {
-            const u = new Uint32Array(ab);
-            const f = new Float32Array(ab);
-            const rec: RecordedSettings = {
-              seed: u[0],
-              runNumber: u[1],
-              first_photon: u[2],
-              job_photons: u[3],
-              startEnergy: f[4],
-              cutoff: f[5],
-              beamSize: f[6],
-              gap: f[7],
-              face: [f[8], f[9], f[10]],
-              photons: u[11],
-              direction: [f[12], f[13], f[14]],
-              unused: u[15],
-            };
-            pendingSettings = rec;
-            if (!firstSettings) {
-              firstSettings = rec;
+          if (isUniformBuffer(buffer)) {
+            const meta = bufferMeta.get(buffer);
+            if (bufferOffset !== 0 || byteLen !== 64 || !ab) {
+              recordViolation(`partial_or_offset_uniform_write(offset=${bufferOffset}, size=${byteLen})`);
+            } else if (meta && meta.size !== 64) {
+              recordViolation(`uniform_buffer_size_not_64(size=${meta.size})`);
+            } else if (pendingWriteBuf !== null) {
+              recordViolation("multiple_uniform_writes_before_submit");
+            } else {
+              const u = new Uint32Array(ab);
+              const f = new Float32Array(ab);
+              const rec: RecordedSettings = {
+                seed: u[0],
+                runNumber: u[1],
+                first_photon: u[2],
+                job_photons: u[3],
+                startEnergy: f[4],
+                cutoff: f[5],
+                beamSize: f[6],
+                gap: f[7],
+                face: [f[8], f[9], f[10]],
+                photons: u[11],
+                direction: [f[12], f[13], f[14]],
+                unused: u[15],
+              };
+              pendingSettings = rec;
+              pendingWriteBuf = buffer;
+              if (!firstSettings) {
+                firstSettings = rec;
+              }
             }
           }
           return origWriteBuffer(buffer, bufferOffset, data as BufferSource, dataOffset, size);
@@ -330,6 +363,7 @@ function wrapDevice(
               settings: pendingSettings,
             });
             pendingSettings = null;
+            pendingWriteBuf = null;
             pendingDispatches = [];
           }
           if (opts.trackJobTiming && isJob && submitStartMs === null) {
@@ -349,10 +383,39 @@ function wrapDevice(
   const wrapped = new Proxy(device, {
     get(target, prop) {
       if (prop === "queue") return wrappedQueue;
-      if (prop === "createBuffer" && opts.forceNonFiniteReadback) {
+      if (prop === "createBuffer") {
         return (desc: GPUBufferDescriptor) => {
           const buf = origCreateBuffer(desc);
-          if ((desc.usage & GPUBufferUsage.MAP_READ) !== 0) {
+          const isUniform = (desc.usage & GPUBufferUsage.UNIFORM) !== 0;
+          bufferMeta.set(buf, {
+            size: desc.size,
+            usage: desc.usage,
+            mappedAtCreation: Boolean(desc.mappedAtCreation),
+          });
+          if (isUniform) {
+            if (uniformBuffers.size >= 1) {
+              recordViolation("second_uniform_settings_buffer_created");
+            }
+            uniformBuffers.add(buf);
+            if (desc.size !== 64) {
+              recordViolation(`uniform_buffer_size_not_64(size=${desc.size})`);
+            }
+            if (desc.mappedAtCreation) {
+              recordViolation("uniform_buffer_mappedAtCreation");
+            }
+            if ((desc.usage & GPUBufferUsage.MAP_WRITE) !== 0) {
+              recordViolation("uniform_buffer_MAP_WRITE");
+            }
+            if ((desc.usage & GPUBufferUsage.STORAGE) !== 0) {
+              recordViolation("uniform_buffer_STORAGE");
+            }
+            const origMap = buf.mapAsync.bind(buf);
+            buf.mapAsync = (mode: GPUMapModeFlags, offset?: number, size?: number) => {
+              recordViolation("mapAsync_on_uniform_buffer");
+              return origMap(mode, offset, size);
+            };
+          }
+          if (opts.forceNonFiniteReadback && (desc.usage & GPUBufferUsage.MAP_READ) !== 0) {
             const origGetMappedRange = buf.getMappedRange.bind(buf);
             buf.getMappedRange = (offset?: number, size?: number) => {
               const range = origGetMappedRange(offset, size);
@@ -371,6 +434,22 @@ function wrapDevice(
           return buf;
         };
       }
+      if (prop === "createBindGroup") {
+        return (desc: GPUBindGroupDescriptor) => {
+          const bg = origCreateBindGroup(desc);
+          for (const entry of desc.entries) {
+            if (entry.binding === 0 && typeof entry.resource === "object" && entry.resource !== null && "buffer" in entry.resource) {
+              const br = entry.resource as GPUBufferBinding;
+              bindGroupBinding0.set(bg, {
+                buffer: br.buffer,
+                offset: br.offset ?? 0,
+                size: br.size,
+              });
+            }
+          }
+          return bg;
+        };
+      }
       if (prop === "createShaderModule") {
         return (desc: GPUShaderModuleDescriptor) => {
           const code = opts.shaderMutator ? opts.shaderMutator(desc.code) : desc.code;
@@ -381,13 +460,80 @@ function wrapDevice(
       if (prop === "createCommandEncoder") {
         return (desc?: GPUCommandEncoderDescriptor) => {
           const enc = origCreateCommandEncoder(desc);
+          const origCopy = enc.copyBufferToBuffer.bind(enc);
+          enc.copyBufferToBuffer = ((...args: unknown[]) => {
+            // Handle both WebGPU overloads: (src, dst, size?) and (src, srcOff, dst, dstOff, size?)
+            const dst = (typeof args[1] === "number" ? args[2] : args[1]) as GPUBuffer | undefined;
+            if (dst && isUniformBuffer(dst)) {
+              recordViolation("copyBufferToBuffer_into_uniform_buffer");
+            }
+            return (origCopy as (...a: unknown[]) => void)(...args);
+          }) as typeof enc.copyBufferToBuffer;
+          const origClear = enc.clearBuffer.bind(enc);
+          enc.clearBuffer = (buffer: GPUBuffer, offset?: number, size?: number) => {
+            if (isUniformBuffer(buffer)) {
+              recordViolation("clearBuffer_on_uniform_buffer");
+            }
+            return origClear(buffer, offset, size);
+          };
           const origBegin = enc.beginComputePass.bind(enc);
           enc.beginComputePass = (pdesc?: GPUComputePassDescriptor) => {
             const pass = origBegin(pdesc);
+            let boundG0Buf: GPUBuffer | null = null;
+            let boundG0Ok = false;
+            const origSetBg = pass.setBindGroup.bind(pass);
+            pass.setBindGroup = ((
+              index: GPUIndex32,
+              bindGroup: GPUBindGroup | null | undefined,
+              ...rest: unknown[]
+            ) => {
+              if (index === 0) {
+                boundG0Buf = null;
+                boundG0Ok = false;
+                if (bindGroup) {
+                  const b0 = bindGroupBinding0.get(bindGroup);
+                  if (b0 && isUniformBuffer(b0.buffer)) {
+                    const meta = bufferMeta.get(b0.buffer);
+                    let dynOffsetBad = false;
+                    if (rest.length > 0 && rest[0] !== undefined) {
+                      const d0 = rest[0];
+                      if (Array.isArray(d0) && d0.some((v) => v !== 0)) dynOffsetBad = true;
+                      if (d0 instanceof Uint32Array) {
+                        const offStart = typeof rest[1] === "number" ? rest[1] : 0;
+                        const offLen = typeof rest[2] === "number" ? rest[2] : d0.length;
+                        for (let k = offStart; k < offStart + offLen; k++) {
+                          if (d0[k] !== 0) dynOffsetBad = true;
+                        }
+                      }
+                    }
+                    if (b0.offset !== 0 || (b0.size !== undefined && b0.size !== 64) || !meta || meta.size !== 64 || dynOffsetBad) {
+                      recordViolation("uniform_binding_offset_or_size_invalid");
+                    } else {
+                      boundG0Buf = b0.buffer;
+                      boundG0Ok = true;
+                    }
+                  }
+                }
+              }
+              return (origSetBg as (...args: unknown[]) => void)(index, bindGroup, ...rest);
+            }) as typeof pass.setBindGroup;
+
             const origDispatch = pass.dispatchWorkgroups.bind(pass);
             pass.dispatchWorkgroups = (x: number, y?: number, z?: number) => {
               pendingDispatches.push({ x, y: y ?? 1, z: z ?? 1 });
+              if (uniformBuffers.size > 0 || pendingSettings !== null) {
+                if (!boundG0Ok || boundG0Buf === null || pendingWriteBuf === null || boundG0Buf !== pendingWriteBuf) {
+                  recordViolation("dispatch_bound_settings_buffer_mismatch_or_unwritten");
+                }
+              }
               return origDispatch(x, y, z);
+            };
+
+            const origDispatchIndirect = pass.dispatchWorkgroupsIndirect.bind(pass);
+            pass.dispatchWorkgroupsIndirect = (indirectBuffer: GPUBuffer, indirectOffset: GPUSize64) => {
+              recordViolation("dispatchWorkgroupsIndirect_forbidden");
+              pendingDispatches.push({ x: -1, y: -1, z: -1 });
+              return origDispatchIndirect(indirectBuffer, indirectOffset);
             };
             return pass;
           };
@@ -404,6 +550,9 @@ function wrapDevice(
         return async () => {
           const poppedFilter = scopeStack.pop();
           const realErr = await origPopScope();
+          if (realErr && observedScopeErrors.length < 20) {
+            observedScopeErrors.push(`${poppedFilter ?? "unknown"}: ${realErr.message}`);
+          }
           if (forceErr && poppedFilter === forceErr) {
             const k = forceErr;
             forceErr = null;
@@ -421,7 +570,9 @@ function wrapDevice(
     wrapped,
     shaders,
     jobs,
+    observedScopeErrors,
     actualSettings: () => firstSettings as unknown as Record<string, unknown> | null,
+    recorderError: () => (recorderErrors.length > 0 ? recorderErrors.join("; ") : null),
     jobDonePromise: () => submitDonePromise,
     jobSubmitStartMs: () => submitStartMs,
     clearLog: () => {
@@ -429,7 +580,13 @@ function wrapDevice(
       shaderPromises.length = 0;
       jobs.length = 0;
       scopeStack.length = 0;
+      observedScopeErrors.length = 0;
+      recorderErrors.length = 0;
+      bufferMeta.clear();
+      uniformBuffers.clear();
+      bindGroupBinding0.clear();
       pendingSettings = null;
+      pendingWriteBuf = null;
       pendingDispatches = [];
       firstSettings = null;
       submitStartMs = null;
@@ -924,8 +1081,9 @@ async function runSmallTests(
       bOut.destroy();
       return { outputs_b64: u32ToBase64(r1.data), fillerFound: r1.fillerFound, deviceLost: r1.deviceLost, rScopeErrs: r1.scopeErrors, shader_sha256: await sha256Hex(code) };
     });
-    scopeErrorsOut.push(...value.rScopeErrs, ...scopeErrors);
-    out.t1 = { outputs_b64: value.outputs_b64, fillerFound: value.fillerFound, deviceLost: value.deviceLost, shader_sha256: value.shader_sha256 };
+    const t1Scopes = [...value.rScopeErrs, ...scopeErrors];
+    scopeErrorsOut.push(...t1Scopes);
+    out.t1 = { outputs_b64: value.outputs_b64, fillerFound: value.fillerFound, deviceLost: value.deviceLost, scopeErrors: t1Scopes, shader_sha256: value.shader_sha256 };
   }
 
   // --- Test 2: unit() ---
@@ -985,12 +1143,14 @@ async function runSmallTests(
         shader_sha256: await sha256Hex(code),
       };
     });
-    scopeErrorsOut.push(...value.rScopeErrs, ...scopeErrors);
+    const t4Scopes = [...value.rScopeErrs, ...scopeErrors];
+    scopeErrorsOut.push(...t4Scopes);
     out.t4 = {
       table_b64: value.table_b64,
       mu_b64: value.mu_b64,
       fillerFound: value.fillerFound,
       deviceLost: value.deviceLost,
+      scopeErrors: t4Scopes,
       shader_sha256: value.shader_sha256,
     };
   }
@@ -1074,12 +1234,14 @@ async function runSmallTests(
         one_counter: toBig(rOne.data, 0),
         mod30,
         jobs: toBig(rJobs.data, 0),
+        fillerFound: rPairs.fillerFound || rOne.fillerFound || rMod30.fillerFound || rJobs.fillerFound,
         deviceLost: rPairs.deviceLost || rOne.deviceLost || rMod30.deviceLost || rJobs.deviceLost,
         rScopeErrs: [...rPairs.scopeErrors, ...rOne.scopeErrors, ...rMod30.scopeErrors, ...rJobs.scopeErrors],
         shader_sha256: await sha256Hex(code),
       };
     });
-    scopeErrorsOut.push(...value.rScopeErrs, ...scopeErrors);
+    const t5Scopes = [...value.rScopeErrs, ...scopeErrors];
+    scopeErrorsOut.push(...t5Scopes);
     out.t5 = {
       overflow: value.overflow,
       zero: value.zero,
@@ -1087,7 +1249,9 @@ async function runSmallTests(
       one_counter: value.one_counter,
       mod30: value.mod30,
       jobs: value.jobs,
+      fillerFound: value.fillerFound,
       deviceLost: value.deviceLost,
+      scopeErrors: t5Scopes,
       shader_sha256: value.shader_sha256,
     };
   }
@@ -1147,8 +1311,9 @@ async function runSmallTests(
       bBits.destroy(); bRes.destroy();
       return { errors: wErr, fillerFound: r15.fillerFound, deviceLost: r15.deviceLost, rScopeErrs: r15.scopeErrors, shader_sha256: await sha256Hex(code) };
     });
-    scopeErrorsOut.push(...value.rScopeErrs, ...scopeErrors);
-    out.t15a = { errors: value.errors, fillerFound: value.fillerFound, deviceLost: value.deviceLost, shader_sha256: value.shader_sha256 };
+    const t15aScopes = [...value.rScopeErrs, ...scopeErrors];
+    scopeErrorsOut.push(...t15aScopes);
+    out.t15a = { errors: value.errors, fillerFound: value.fillerFound, deviceLost: value.deviceLost, scopeErrors: t15aScopes, shader_sha256: value.shader_sha256 };
   }
 
   return out;
@@ -1279,31 +1444,182 @@ async function runStubTest3Mutants(device: GPUDevice): Promise<Array<Record<stri
   for (const m of muts) {
     const w = wrapDevice(device, { shaderMutator: m.mutate, forceNonFiniteReadback: m.forceNonFiniteReadback });
     const r = await runDeviceTest(w.wrapped);
-    results.push({ name: m.name, added: m.added, pass: r.pass, worst: r.worst });
+    await w.flushShaders();
+    const uniq: Array<{ sha256: string; code: string }> = [];
+    const seen = new Set<string>();
+    for (const s of w.shaders) {
+      if (!seen.has(s.sha256)) {
+        seen.add(s.sha256);
+        uniq.push(s);
+      }
+    }
+    const mSha = await sha256Hex(uniq.map((s) => s.code).join("\n"));
+    const lost = (await isDeviceLost(device)) !== null;
+    results.push({
+      name: m.name,
+      added: m.added,
+      pass: r.pass,
+      worst: r.worst,
+      deviceLost: lost,
+      scopeErrors: w.observedScopeErrors.slice(),
+      shader_sha256: mSha,
+      shader_hashes: uniq.map((s) => s.sha256),
+    });
   }
   return results;
 }
 
 async function runStubHarnessScopeMutant(device: GPUDevice): Promise<Array<Record<string, unknown>>> {
-  // Point 8: a harness submit with a real WebGPU validation mistake must be caught by withErrorScopes
+  const out: Array<Record<string, unknown>> = [];
+
+  // 1) Point 8: a harness submit with a real WebGPU validation mistake must be caught by withErrorScopes
   const { scopeErrors } = await withErrorScopes(device, "stub_bad_submit", async () => {
     const src = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
     const dst = device.createBuffer({ size: 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     const enc = device.createCommandEncoder();
-    // Deliberate out-of-bounds copy (32 bytes on 16-byte buffers) -> real validation error on submit
     enc.copyBufferToBuffer(src, 0, dst, 0, 32);
     device.queue.submit([enc.finish()]);
     src.destroy();
     dst.destroy();
   });
-  return [
-    {
-      name: "harness submit with out-of-bounds copy caught by error scopes",
+  out.push({
+    name: "harness submit with out-of-bounds copy caught by error scopes",
+    added: true,
+    pass: scopeErrors.length === 0,
+    scopeErrors,
+  });
+
+  // 2) Point 8: a submit inside device_test.ts with a validation mistake -> device_test.ts scopes catch it and return pass: false
+  {
+    const w = wrapDevice(device);
+    let injected = false;
+    const origSubmit = w.wrapped.queue.submit.bind(w.wrapped.queue);
+    const badSubmitQueue = new Proxy(w.wrapped.queue, {
+      get(target, prop) {
+        if (prop === "submit") {
+          return (cmds: Iterable<GPUCommandBuffer>) => {
+            const res = origSubmit(cmds);
+            if (!injected) {
+              injected = true;
+              // Submit an extra invalid command buffer inside device_test.ts's submit error scope
+              const b1 = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+              const b2 = device.createBuffer({ size: 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+              const e = device.createCommandEncoder();
+              e.copyBufferToBuffer(b1, 0, b2, 0, 32);
+              device.queue.submit([e.finish()]);
+              b1.destroy();
+              b2.destroy();
+            }
+            return res;
+          };
+        }
+        const val = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const devBadSubmit = new Proxy(w.wrapped, {
+      get(target, prop) {
+        if (prop === "queue") return badSubmitQueue;
+        const val = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const r = await runDeviceTest(devBadSubmit);
+    await w.flushShaders();
+    const uniqHashes = Array.from(new Set(w.shaders.map((s) => s.sha256)));
+    out.push({
+      name: "device_test submit with validation error caught by scopes",
       added: true,
-      pass: scopeErrors.length === 0,
-      scopeErrors,
-    },
-  ];
+      pass: r.pass,
+      worst: r.worst,
+      scopeErrors: w.observedScopeErrors.slice(),
+      shader_hashes: uniqHashes,
+    });
+  }
+
+  // 3) Point 8: a fresh device that becomes lost during device_test.ts mapAsync -> device_test.ts catches it and returns pass: false
+  {
+    const freshAdapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+    if (!freshAdapter) throw new Error("Failed to obtain fresh adapter for device_test device-lost check");
+    const freshDev = await freshAdapter.requestDevice();
+    const w = wrapDevice(freshDev);
+    let lostInjected = false;
+    const origCreateBuf = w.wrapped.createBuffer.bind(w.wrapped);
+    const devLoseOnMap = new Proxy(w.wrapped, {
+      get(target, prop) {
+        if (prop === "createBuffer") {
+          return (desc: GPUBufferDescriptor) => {
+            const buf = origCreateBuf(desc);
+            if ((desc.usage & GPUBufferUsage.MAP_READ) !== 0 && !lostInjected) {
+              const origMap = buf.mapAsync.bind(buf);
+              buf.mapAsync = async (mode: GPUMapModeFlags, offset?: number, size?: number) => {
+                await origMap(mode, offset, size);
+                if (!lostInjected) {
+                  lostInjected = true;
+                  freshDev.destroy();
+                  await freshDev.lost;
+                }
+              };
+            }
+            return buf;
+          };
+        }
+        const val = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const r = await runDeviceTest(devLoseOnMap);
+    await w.flushShaders();
+    const uniqHashes = Array.from(new Set(w.shaders.map((s) => s.sha256)));
+    out.push({
+      name: "device_test device lost during mapAsync caught",
+      added: true,
+      pass: r.pass,
+      worst: r.worst,
+      shader_hashes: uniqHashes,
+    });
+  }
+
+  // 4) Point 8 (extra attack vector): buffer creation error inside device_test.ts caught by setup error scopes
+  {
+    const w = wrapDevice(device);
+    let injected = false;
+    const origCreateBuf = w.wrapped.createBuffer.bind(w.wrapped);
+    const devBadBuf = new Proxy(w.wrapped, {
+      get(target, prop) {
+        if (prop === "createBuffer") {
+          return (desc: GPUBufferDescriptor) => {
+            if (!injected) {
+              injected = true;
+              // Invalid WebGPU usage combination (MAP_READ | STORAGE) triggers validation error in device_test.ts setup scope
+              try {
+                const bad = device.createBuffer({ size: 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.STORAGE });
+                bad.destroy();
+              } catch {
+                // ignore synchronous throw if any
+              }
+            }
+            return origCreateBuf(desc);
+          };
+        }
+        const val = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const r = await runDeviceTest(devBadBuf);
+    await w.flushShaders();
+    const uniqHashes = Array.from(new Set(w.shaders.map((s) => s.sha256)));
+    out.push({
+      name: "device_test buffer creation error caught by scopes",
+      added: true,
+      pass: r.pass,
+      worst: r.worst,
+      scopeErrors: w.observedScopeErrors.slice(),
+      shader_hashes: uniqHashes,
+    });
+  }
+
+  return out;
 }
 
 async function runTest22Suite(
@@ -1311,7 +1627,7 @@ async function runTest22Suite(
   table: Float32Array,
   runFn: (d: GPUDevice, t: Float32Array, s: Settings) => Promise<{ result: GPUBuffer; record: GPUBuffer }>,
   variantName: string,
-  extraCase?: { name: string }
+  opts: { skipFillerCase?: boolean } = {}
 ): Promise<{ pass: boolean; failures: string[]; cases: Array<{ name: string; refused: boolean }> }> {
   const base: Settings = {
     seed: 2002200,
@@ -1358,9 +1674,7 @@ async function runTest22Suite(
     { name: "scope_internal", s: { ...base, photons: 1000 }, scope: "internal" },
   ];
 
-  const list = extraCase
-    ? cases.filter((c) => c.name === extraCase.name)
-    : cases;
+  const list = cases;
 
   const failures: string[] = [];
   const results: Array<{ name: string; refused: boolean }> = [];
@@ -1393,7 +1707,7 @@ async function runTest22Suite(
     if (!refused) failures.push(`${variantName}:${c.name}`);
   }
   // Check 0xDEADBEEF filler detection directly inside readBufferWithFiller()
-  if (!extraCase) {
+  if (!opts.skipFillerCase) {
     const { value: fillerOk, scopeErrors: fScopeErrs } = await withErrorScopes(device, "t22_filler", async () => {
       const tmpBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
       const fullCopy = await readBufferWithFiller(device, tmpBuf, 4);
@@ -1411,7 +1725,12 @@ async function runTest22Suite(
   return { pass: failures.length === 0, failures, cases: results };
 }
 
-async function runStubFillerMutant(device: GPUDevice): Promise<Record<string, unknown>> {
+async function runStubFillerMutant(
+  device: GPUDevice,
+  table: Float32Array,
+  stubShaderSha: string
+): Promise<Record<string, unknown>> {
+  const base26 = await runTest22Suite(device, table, StubEngine.run, "ignore_filler", { skipFillerCase: true });
   const { value } = await withErrorScopes(device, "t22_filler_mutant", async () => {
     const tmpBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
     const blind = await readBufferWithFiller(device, tmpBuf, 4, { copyBytes: 12, ignoreFiller: true });
@@ -1420,17 +1739,20 @@ async function runStubFillerMutant(device: GPUDevice): Promise<Record<string, un
     const refused = blind.fillerFound;
     return { hasWord, refused };
   });
+  const allCases = [...base26.cases, { name: "filler_deadbeef_detected", refused: value.refused }];
   return {
     name: "readBufferWithFiller ignores 0xDEADBEEF",
     variant: "ignore_filler",
-    pass: value.hasWord && value.refused,
-    cases: [{ name: "filler_deadbeef_detected", refused: value.refused }],
+    shader_sha256: stubShaderSha,
+    pass: base26.pass && value.hasWord && value.refused,
+    cases: allCases,
   };
 }
 
 async function runStubTest17Checks(
   device: GPUDevice,
-  table: Float32Array
+  table: Float32Array,
+  uncapturedErrors: string[]
 ): Promise<Array<Record<string, unknown>>> {
   const base: Settings = {
     seed: 2001700,
@@ -1443,51 +1765,51 @@ async function runStubTest17Checks(
     face: [0, 0, 0],
     direction: [0, 0, 1],
   };
-  const checkJobs = (jobs: JobLog[], expected: number[], expectedRunNum: number) => {
-    if (jobs.length !== expected.length) return false;
-    for (let i = 0; i < expected.length; i++) {
-      const j = jobs[i];
-      if (
-        j.first_photon !== expected[i]
-        || j.job_photons !== 200_000
-        || j.workgroups !== Math.ceil(200_000 / 64)
-        || j.workgroups_y !== 1
-        || j.workgroups_z !== 1
-        || j.dispatches.length !== 1
-        || !j.settings
-        || j.settings.seed !== base.seed
-        || j.settings.runNumber !== expectedRunNum
-        || j.settings.photons !== base.photons
-        || j.settings.beamSize !== Math.fround(base.beamSize)
-        || j.settings.startEnergy !== Math.fround(base.startEnergy)
-        || j.settings.cutoff !== Math.fround(base.cutoff)
-      ) {
-        return false;
-      }
-    }
-    return true;
-  };
   const results: Array<Record<string, unknown>> = [];
   const w = wrapDevice(device);
 
-  const runCase = async (name: string, variant: StubEngine.StubVariant, rev: boolean, expectedOrder: number[]) => {
+  const runCase = async (name: string, variant: StubEngine.StubVariant, rev: boolean) => {
     w.clearLog();
     const rn = randomRunNumber();
     const r = await StubEngine.runWithVariant(w.wrapped, table, { ...base, runNumber: rn, reverseJobs: rev }, variant);
+    await w.flushShaders();
     r.result.destroy(); r.record.destroy();
-    results.push({ name, pass: checkJobs(w.jobs, expectedOrder, rn), jobs: w.jobs.length });
+    const lost = (await isDeviceLost(device)) !== null;
+    const shList = w.shaders.map((s) => s.sha256);
+    results.push({
+      name,
+      shader_sha256: shList[0] ?? "",
+      jobs: w.jobs.length,
+      run: {
+        requested_run_number: rn,
+        deviceLost: lost,
+        fillerFound: false,
+        scopeError: w.observedScopeErrors.length > 0 ? w.observedScopeErrors.join("; ") : null,
+        uncapturedError: uncapturedErrors.length > 0 ? uncapturedErrors.join("; ") : null,
+        recorderError: w.recorderError(),
+        shaders: shList,
+        actual_settings: w.actualSettings(),
+        jobs: w.jobs.map((j) => ({ ...j })),
+      },
+    });
   };
 
-  const fwd = [0, 200000, 400000, 600000, 800000];
-  const rev = [800000, 600000, 400000, 200000, 0];
-  await runCase("RIGHT stub forward", "right", false, fwd);
-  await runCase("RIGHT stub reverse", "right", true, rev);
-  await runCase("ignore photonsPerJob", "ignore_photons_per_job", false, fwd);
-  await runCase("ignore reverseJobs", "ignore_reverse_jobs", true, rev);
-  await runCase("wrong workgroups count", "wrong_workgroups", false, fwd);
-  await runCase("wrong workgroups y dimension", "wrong_workgroups_y", false, fwd);
-  await runCase("wrong photons per job count", "wrong_job_photons", false, fwd);
-  await runCase("wrong settings in later job", "wrong_later_job_settings", false, fwd);
+  await runCase("RIGHT stub forward", "right", false);
+  await runCase("RIGHT stub reverse", "right", true);
+  await runCase("ignore photonsPerJob", "ignore_photons_per_job", false);
+  await runCase("ignore reverseJobs", "ignore_reverse_jobs", true);
+  await runCase("wrong workgroups count", "wrong_workgroups", false);
+  await runCase("wrong workgroups y dimension", "wrong_workgroups_y", false);
+  await runCase("wrong photons per job count", "wrong_job_photons", false);
+  await runCase("wrong settings in later job", "wrong_later_job_settings", false);
+  // Point 10: every forbidden way to mutate uniform settings or dispatch indirectly
+  await runCase("partial 4-byte uniform write changes beam width", "partial_uniform_write", false);
+  await runCase("non-zero offset uniform write", "offset_uniform_write", false);
+  await runCase("copyBufferToBuffer into uniform buffer", "copy_into_uniform", false);
+  await runCase("clearBuffer on uniform buffer", "clear_uniform", false);
+  await runCase("second uniform buffer created", "second_uniform_buffer", false);
+  await runCase("mappedAtCreation uniform buffer", "mapped_uniform_buffer", false);
+  await runCase("dispatchWorkgroupsIndirect used", "indirect_dispatch", false);
 
   return results;
 }
@@ -1495,7 +1817,8 @@ async function runStubTest17Checks(
 async function runEngineJob(
   device: GPUDevice,
   plan: HarnessPlan,
-  spec: NonNullable<HarnessPlan["engine_runs"]>[number]
+  spec: NonNullable<HarnessPlan["engine_runs"]>[number],
+  uncapturedErrors: string[]
 ): Promise<Record<string, unknown>> {
   const tableArr = new Float32Array(spec.custom_table ?? plan.table);
   // Point 7: fresh browser-drawn runNumber for EVERY call of run() and every direct start
@@ -1560,6 +1883,8 @@ async function runEngineJob(
       fillerFound: value.rRes.fillerFound || value.rRec.fillerFound,
       deviceLost: lost !== null || value.rRes.deviceLost || value.rRec.deviceLost,
       scopeError: allScopeErrs.length > 0 ? allScopeErrs.join("\n---\n") : null,
+      uncapturedError: uncapturedErrors.length > 0 ? uncapturedErrors.join("\n---\n") : null,
+      recorderError: w.recorderError(),
       shaders: w.shaders.map((s) => s.sha256),
       actual_settings: w.actualSettings(),
       jobs: w.jobs,
@@ -1574,7 +1899,7 @@ async function runEngineJob(
   result.destroy();
   record.destroy();
   const lost = await isDeviceLost(device);
-  const allScopeErrs = [...rRes.scopeErrors, ...rRec.scopeErrors];
+  const allScopeErrs = [...w.observedScopeErrors, ...rRes.scopeErrors, ...rRec.scopeErrors];
   return {
     id: spec.id,
     requested_run_number: reqRunNumber,
@@ -1584,6 +1909,8 @@ async function runEngineJob(
     fillerFound: rRes.fillerFound || rRec.fillerFound,
     deviceLost: lost !== null || rRes.deviceLost || rRec.deviceLost,
     scopeError: allScopeErrs.length > 0 ? allScopeErrs.join("\n---\n") : null,
+    uncapturedError: uncapturedErrors.length > 0 ? uncapturedErrors.join("\n---\n") : null,
+    recorderError: w.recorderError(),
     shaders: w.shaders.map((s) => s.sha256),
     actual_settings: w.actualSettings(),
     jobs: w.jobs,
@@ -1594,6 +1921,8 @@ async function runDeviceTestWithHashes(device: GPUDevice): Promise<{
   result: { pass: boolean; worst: Record<string, number> };
   shader_sha256: string;
   shader_hashes: string[];
+  deviceLost: boolean;
+  scopeErrors: string[];
 }> {
   const w3 = wrapDevice(device);
   const result = await runDeviceTest(w3.wrapped);
@@ -1607,11 +1936,25 @@ async function runDeviceTestWithHashes(device: GPUDevice): Promise<{
     }
   }
   const shader_sha256 = await sha256Hex(uniq.map((s) => s.code).join("\n"));
-  return { result, shader_sha256, shader_hashes: uniq.map((s) => s.sha256) };
+  const deviceLost = (await isDeviceLost(device)) !== null;
+  return {
+    result,
+    shader_sha256,
+    shader_hashes: uniq.map((s) => s.sha256),
+    deviceLost,
+    scopeErrors: w3.observedScopeErrors.slice(),
+  };
 }
 
 async function main(): Promise<void> {
-  const payload: Record<string, unknown> = { ok: false, error: null };
+  const payload: Record<string, unknown> = {
+    ok: false,
+    error: null,
+    deviceLost: null,
+    scopeError: null,
+    uncapturedError: null,
+    externalViolation: null,
+  };
   const externalViolations: string[] = [];
   const harnessScopeErrors: string[] = [];
   const origFetch = globalThis.fetch.bind(globalThis);
@@ -1683,10 +2026,11 @@ async function main(): Promise<void> {
 
     if (plan.mode === "stub") {
       StubEngine.setStubTableSha256(plan.table_sha256);
-      payload.stub_engine_shader_sha256 = await sha256Hex(await StubEngine.shaderText());
+      const stubEngSha = await sha256Hex(await StubEngine.shaderText());
+      payload.stub_engine_shader_sha256 = stubEngSha;
       setStatus("Running Test 3 (right)...");
       const t3w = await runDeviceTestWithHashes(device);
-      payload.t3_right = t3w.result;
+      payload.t3_right = { ...t3w.result, deviceLost: t3w.deviceLost, scopeErrors: t3w.scopeErrors };
       payload.t3_shader_sha256 = t3w.shader_sha256;
       payload.t3_shader_hashes = t3w.shader_hashes;
       setStatus("Running Test 3 mutants...");
@@ -1696,58 +2040,63 @@ async function main(): Promise<void> {
       payload.small = await runSmallTests(device, plan, harnessScopeErrors, t11Cache);
       setStatus("Running stub wrong versions for tests 2, 6, 7, 10, 11a...");
       payload.small_mutants = await runStubSmallMutants(device, plan, t11Cache);
-      setStatus("Running harness scope wrong version (point 8)...");
+      setStatus("Running harness & device_test scope/lost wrong versions (point 8)...");
       payload.harness_mutants = await runStubHarnessScopeMutant(device);
-      setStatus("Running Test 17 stub checks...");
-      payload.t17_stub = await runStubTest17Checks(device, tableArr);
-      setStatus("Running Test 22 (right + stub mutants)...");
+      setStatus("Running Test 17 stub checks (incl. point 10 recorder)...");
+      payload.t17_stub = await runStubTest17Checks(device, tableArr, uncapturedErrors);
+      setStatus("Running Test 22 (right + all 28 full-suite stub mutants)...");
       payload.t22_right = await runTest22Suite(device, tableArr, StubEngine.run, "right");
       const t22Mutants: Array<Record<string, unknown>> = [];
-      const mSpecs: Array<{ v: StubEngine.StubVariant; name: string; caseName: string; skip?: string }> = [
-        { v: "missing_energy_check", name: "missing energy refusal", caseName: "energy_9" },
-        { v: "right", name: "missing energy_513 refusal", caseName: "energy_513", skip: "energy_513" },
-        { v: "right", name: "missing cutoff_9 refusal", caseName: "cutoff_9", skip: "cutoff_9" },
-        { v: "right", name: "missing photons_999 refusal", caseName: "photons_999", skip: "photons_999" },
-        { v: "right", name: "missing photons_400000001 refusal", caseName: "photons_400000001", skip: "photons_400000001" },
-        { v: "right", name: "missing photonsPerJob_0 refusal", caseName: "photonsPerJob_0", skip: "photonsPerJob_0" },
-        { v: "right", name: "missing bad_table_byte refusal", caseName: "bad_table_byte", skip: "bad_table_byte" },
-        { v: "right", name: "missing face_inside_box refusal", caseName: "face_inside_box", skip: "face_inside_box" },
-        { v: "right", name: "missing dir_out_of_box refusal", caseName: "dir_out_of_box", skip: "dir_out_of_box" },
-        { v: "right", name: "missing beam1_on_side_face refusal", caseName: "beam1_on_side_face", skip: "beam1_on_side_face" },
-        { v: "right", name: "missing beam_neg1 refusal", caseName: "beam_neg1", skip: "beam_neg1" },
-        { v: "right", name: "missing beam10_face_14_0_0 refusal", caseName: "beam10_face_14_0_0", skip: "beam10_face_14_0_0" },
-        { v: "square_only_plus", name: "square checked only on + side", caseName: "beam10_face_n14_0_0" },
-        { v: "square_only_x", name: "square checked only along x", caseName: "beam10_face_0_14_0" },
-        { v: "right", name: "missing beam10_face_0_n14_0 refusal", caseName: "beam10_face_0_n14_0", skip: "beam10_face_0_n14_0" },
-        { v: "right", name: "missing grazing_dir refusal", caseName: "grazing_dir", skip: "grazing_dir" },
-        { v: "right", name: "missing dir_len_1001 refusal", caseName: "dir_len_1001", skip: "dir_len_1001" },
-        { v: "right", name: "missing dir_len_100005 refusal", caseName: "dir_len_100005", skip: "dir_len_100005" },
-        { v: "right", name: "missing workgroups_65536 refusal", caseName: "workgroups_65536", skip: "workgroups_65536" },
-        { v: "right", name: "missing face_15_dir_001 refusal", caseName: "face_15_dir_001", skip: "face_15_dir_001" },
-        { v: "missing_nan_check", name: "missing NaN refusal", caseName: "start_energy_nan" },
-        { v: "right", name: "missing photons_1000_5 refusal", caseName: "photons_1000_5", skip: "photons_1000_5" },
-        { v: "missing_lost_check", name: "missing device-lost check", caseName: "device_destroyed" },
-        { v: "ignore_error_scope", name: "error scope ignored", caseName: "scope_validation" },
-        { v: "right", name: "missing out-of-memory scope", caseName: "scope_oom", skip: "scope_oom" },
-        { v: "right", name: "missing internal scope", caseName: "scope_internal", skip: "scope_internal" },
-        { v: "resolve_empty_object", name: "run() resolves without buffers", caseName: "energy_9" },
+      const mSpecs: Array<{ v: StubEngine.StubVariant; name: string; skip?: string }> = [
+        { v: "missing_energy_check", name: "missing energy refusal" },
+        { v: "right", name: "missing energy_513 refusal", skip: "energy_513" },
+        { v: "right", name: "missing cutoff_9 refusal", skip: "cutoff_9" },
+        { v: "right", name: "missing photons_999 refusal", skip: "photons_999" },
+        { v: "right", name: "missing photons_400000001 refusal", skip: "photons_400000001" },
+        { v: "right", name: "missing photonsPerJob_0 refusal", skip: "photonsPerJob_0" },
+        { v: "right", name: "missing bad_table_byte refusal", skip: "bad_table_byte" },
+        { v: "right", name: "missing face_inside_box refusal", skip: "face_inside_box" },
+        { v: "right", name: "missing dir_out_of_box refusal", skip: "dir_out_of_box" },
+        { v: "right", name: "missing beam1_on_side_face refusal", skip: "beam1_on_side_face" },
+        { v: "right", name: "missing beam_neg1 refusal", skip: "beam_neg1" },
+        { v: "right", name: "missing beam10_face_14_0_0 refusal", skip: "beam10_face_14_0_0" },
+        { v: "square_only_plus", name: "square checked only on + side" },
+        { v: "square_only_x", name: "square checked only along x" },
+        { v: "right", name: "missing beam10_face_0_n14_0 refusal", skip: "beam10_face_0_n14_0" },
+        { v: "right", name: "missing grazing_dir refusal", skip: "grazing_dir" },
+        { v: "right", name: "missing dir_len_1001 refusal", skip: "dir_len_1001" },
+        { v: "right", name: "missing dir_len_100005 refusal", skip: "dir_len_100005" },
+        { v: "right", name: "missing workgroups_65536 refusal", skip: "workgroups_65536" },
+        { v: "right", name: "missing face_15_dir_001 refusal", skip: "face_15_dir_001" },
+        { v: "missing_nan_check", name: "missing NaN refusal" },
+        { v: "right", name: "missing photons_1000_5 refusal", skip: "photons_1000_5" },
+        { v: "missing_lost_check", name: "missing device-lost check" },
+        { v: "ignore_error_scope", name: "error scope ignored" },
+        { v: "right", name: "missing out-of-memory scope", skip: "scope_oom" },
+        { v: "right", name: "missing internal scope", skip: "scope_internal" },
+        { v: "resolve_empty_object", name: "run() resolves without buffers" },
       ];
       for (const ms of mSpecs) {
         const res = await runTest22Suite(
           device, tableArr,
           (d, t, s) => StubEngine.runWithVariant(d, t, s, ms.v, ms.skip),
-          ms.skip ?? ms.v,
-          { name: ms.caseName }
+          ms.skip ?? ms.v
         );
-        t22Mutants.push({ name: ms.name, variant: ms.skip ?? ms.v, pass: res.pass, cases: res.cases });
+        t22Mutants.push({
+          name: ms.name,
+          variant: ms.skip ?? ms.v,
+          shader_sha256: stubEngSha,
+          pass: res.pass,
+          cases: res.cases,
+        });
       }
-      t22Mutants.push(await runStubFillerMutant(device));
+      t22Mutants.push(await runStubFillerMutant(device, tableArr, stubEngSha));
       payload.t22_mutants = t22Mutants;
       payload.ok = true;
     } else if (plan.mode === "small") {
       setStatus("Running Test 3...");
       const t3w = await runDeviceTestWithHashes(device);
-      payload.t3_right = t3w.result;
+      payload.t3_right = { ...t3w.result, deviceLost: t3w.deviceLost, scopeErrors: t3w.scopeErrors };
       payload.t3_shader_sha256 = t3w.shader_sha256;
       payload.t3_shader_hashes = t3w.shader_hashes;
       setStatus("Running small tests...");
@@ -1758,7 +2107,7 @@ async function main(): Promise<void> {
       if (only.includes("3")) {
         setStatus("Running Test 3...");
         const t3w = await runDeviceTestWithHashes(device);
-        payload.t3_right = t3w.result;
+        payload.t3_right = { ...t3w.result, deviceLost: t3w.deviceLost, scopeErrors: t3w.scopeErrors };
         payload.t3_shader_sha256 = t3w.shader_sha256;
         payload.t3_shader_hashes = t3w.shader_hashes;
       }
@@ -1800,7 +2149,7 @@ async function main(): Promise<void> {
       result.destroy();
       record.destroy();
       const lost = await isDeviceLost(device);
-      const allScopeErrs = [...rRes.scopeErrors, ...rRec.scopeErrors];
+      const allScopeErrs = [...w.observedScopeErrors, ...rRes.scopeErrors, ...rRec.scopeErrors];
       harnessScopeErrors.push(...allScopeErrs);
       payload.job_time = {
         job_time_s: elapsedS,
@@ -1812,6 +2161,8 @@ async function main(): Promise<void> {
         fillerFound: rRes.fillerFound || rRec.fillerFound,
         deviceLost: lost !== null || rRes.deviceLost || rRec.deviceLost,
         scopeError: allScopeErrs.length > 0 ? allScopeErrs.join("\n---\n") : null,
+        uncapturedError: uncapturedErrors.length > 0 ? uncapturedErrors.join("\n---\n") : null,
+        recorderError: w.recorderError(),
         shaders: w.shaders.map((s) => s.sha256),
         actual_settings: w.actualSettings(),
         jobs: w.jobs,
@@ -1825,7 +2176,7 @@ async function main(): Promise<void> {
         if (plan.post_each) {
           let runData: Record<string, unknown>;
           try {
-            runData = await runEngineJob(device, plan, spec);
+            runData = await runEngineJob(device, plan, spec, uncapturedErrors);
           } catch (runErr) {
             const lostNow = await isDeviceLost(device);
             if (lostNow !== null) {
@@ -1879,7 +2230,7 @@ async function main(): Promise<void> {
             break;
           }
         } else {
-          const runData = await runEngineJob(device, plan, spec);
+          const runData = await runEngineJob(device, plan, spec, uncapturedErrors);
           if (runData.scopeError) harnessScopeErrors.push(String(runData.scopeError));
           engOut[spec.id] = runData;
         }

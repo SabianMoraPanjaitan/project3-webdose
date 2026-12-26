@@ -96,100 +96,196 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 }
 `;
 
+const ERROR_SCOPES: readonly GPUErrorFilter[] = ["validation", "out-of-memory", "internal"];
+
+async function isDeviceLost(device: GPUDevice): Promise<boolean> {
+  try {
+    return (await Promise.race([device.lost, Promise.resolve(null)])) !== null;
+  } catch {
+    return true;
+  }
+}
+
+async function runInErrorScopes<T>(
+  device: GPUDevice,
+  fn: () => T | Promise<T>
+): Promise<{ ok: boolean; value?: T }> {
+  let pushed = 0;
+  let value: T | undefined;
+  let threw = false;
+  try {
+    for (const sc of ERROR_SCOPES) {
+      device.pushErrorScope(sc);
+      pushed++;
+    }
+    value = await fn();
+  } catch {
+    threw = true;
+  }
+  let scopeFailed = false;
+  for (let i = 0; i < pushed; i++) {
+    try {
+      const err = await device.popErrorScope();
+      if (err) scopeFailed = true;
+    } catch {
+      scopeFailed = true;
+    }
+  }
+  if (threw || scopeFailed) return { ok: false };
+  return { ok: true, value };
+}
+
+function safeDestroy(...bufs: Array<GPUBuffer | undefined>): void {
+  for (const b of bufs) {
+    try {
+      b?.destroy();
+    } catch {
+      // ignore cleanup error after GPU fault
+    }
+  }
+}
+
 async function runUnary(
   device: GPUDevice,
   code: string,
   input: Float32Array
-): Promise<Float32Array> {
+): Promise<Float32Array | null> {
   const n = input.length;
   const bytes = n * 4;
-  const inBuf = device.createBuffer({
-    size: bytes,
-    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-  });
-  const outBuf = device.createBuffer({
-    size: bytes,
-    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
-  });
-  const readBuf = device.createBuffer({
-    size: bytes,
-    usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
-  });
-  device.queue.writeBuffer(inBuf, 0, input.buffer, input.byteOffset, input.byteLength);
-  const mod = device.createShaderModule({ code });
-  const pipe = device.createComputePipeline({
-    layout: "auto",
-    compute: { module: mod, entryPoint: "main" },
-  });
-  const bg = device.createBindGroup({
-    layout: pipe.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: { buffer: inBuf } },
-      { binding: 1, resource: { buffer: outBuf } },
-    ],
-  });
-  const enc = device.createCommandEncoder();
-  const pass = enc.beginComputePass();
-  pass.setPipeline(pipe);
-  pass.setBindGroup(0, bg);
-  pass.dispatchWorkgroups(Math.ceil(n / 64));
-  pass.end();
-  enc.copyBufferToBuffer(outBuf, 0, readBuf, 0, bytes);
-  device.queue.submit([enc.finish()]);
-  await readBuf.mapAsync(GPUMapMode.READ);
-  const res = new Float32Array(readBuf.getMappedRange().slice(0));
-  readBuf.unmap();
-  inBuf.destroy();
-  outBuf.destroy();
-  readBuf.destroy();
-  return res;
+  let inBuf: GPUBuffer | undefined;
+  let outBuf: GPUBuffer | undefined;
+  let readBuf: GPUBuffer | undefined;
+  try {
+    const setup = await runInErrorScopes(device, () => {
+      inBuf = device.createBuffer({
+        size: bytes,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      });
+      outBuf = device.createBuffer({
+        size: bytes,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
+      });
+      readBuf = device.createBuffer({
+        size: bytes,
+        usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+      });
+      device.queue.writeBuffer(inBuf, 0, input.buffer, input.byteOffset, input.byteLength);
+      const mod = device.createShaderModule({ code });
+      const pipe = device.createComputePipeline({
+        layout: "auto",
+        compute: { module: mod, entryPoint: "main" },
+      });
+      const bg = device.createBindGroup({
+        layout: pipe.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: inBuf } },
+          { binding: 1, resource: { buffer: outBuf } },
+        ],
+      });
+      return { pipe, bg };
+    });
+    if (!setup.ok || !setup.value || !outBuf || !readBuf) return null;
+
+    const { pipe, bg } = setup.value;
+    const outB = outBuf;
+    const readB = readBuf;
+    const sub = await runInErrorScopes(device, () => {
+      const enc = device.createCommandEncoder();
+      const pass = enc.beginComputePass();
+      pass.setPipeline(pipe);
+      pass.setBindGroup(0, bg);
+      pass.dispatchWorkgroups(Math.ceil(n / 64));
+      pass.end();
+      enc.copyBufferToBuffer(outB, 0, readB, 0, bytes);
+      device.queue.submit([enc.finish()]);
+    });
+    if (!sub.ok) return null;
+
+    await readB.mapAsync(GPUMapMode.READ);
+    if (await isDeviceLost(device)) {
+      try { readB.unmap(); } catch { /* ignore */ }
+      return null;
+    }
+    const res = new Float32Array(readB.getMappedRange().slice(0));
+    readB.unmap();
+    return res;
+  } catch {
+    return null;
+  } finally {
+    safeDestroy(inBuf, outBuf, readBuf);
+  }
 }
 
 async function runSinCos(
   device: GPUDevice,
   input: Float32Array
-): Promise<{ sin: Float32Array; cos: Float32Array }> {
+): Promise<{ sin: Float32Array; cos: Float32Array } | null> {
   const n = input.length;
   const bytes = n * 4;
-  const inBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-  const sinBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-  const cosBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-  const rSin = device.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
-  const rCos = device.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
-  device.queue.writeBuffer(inBuf, 0, input.buffer, input.byteOffset, input.byteLength);
-  const mod = device.createShaderModule({ code: SHADER_SINCOS });
-  const pipe = device.createComputePipeline({
-    layout: "auto",
-    compute: { module: mod, entryPoint: "main" },
-  });
-  const bg = device.createBindGroup({
-    layout: pipe.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: { buffer: inBuf } },
-      { binding: 1, resource: { buffer: sinBuf } },
-      { binding: 2, resource: { buffer: cosBuf } },
-    ],
-  });
-  const enc = device.createCommandEncoder();
-  const pass = enc.beginComputePass();
-  pass.setPipeline(pipe);
-  pass.setBindGroup(0, bg);
-  pass.dispatchWorkgroups(Math.ceil(n / 64));
-  pass.end();
-  enc.copyBufferToBuffer(sinBuf, 0, rSin, 0, bytes);
-  enc.copyBufferToBuffer(cosBuf, 0, rCos, 0, bytes);
-  device.queue.submit([enc.finish()]);
-  await Promise.all([rSin.mapAsync(GPUMapMode.READ), rCos.mapAsync(GPUMapMode.READ)]);
-  const sin = new Float32Array(rSin.getMappedRange().slice(0));
-  const cos = new Float32Array(rCos.getMappedRange().slice(0));
-  rSin.unmap();
-  rCos.unmap();
-  inBuf.destroy();
-  sinBuf.destroy();
-  cosBuf.destroy();
-  rSin.destroy();
-  rCos.destroy();
-  return { sin, cos };
+  let inBuf: GPUBuffer | undefined;
+  let sinBuf: GPUBuffer | undefined;
+  let cosBuf: GPUBuffer | undefined;
+  let rSin: GPUBuffer | undefined;
+  let rCos: GPUBuffer | undefined;
+  try {
+    const setup = await runInErrorScopes(device, () => {
+      inBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      sinBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+      cosBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+      rSin = device.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+      rCos = device.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+      device.queue.writeBuffer(inBuf, 0, input.buffer, input.byteOffset, input.byteLength);
+      const mod = device.createShaderModule({ code: SHADER_SINCOS });
+      const pipe = device.createComputePipeline({
+        layout: "auto",
+        compute: { module: mod, entryPoint: "main" },
+      });
+      const bg = device.createBindGroup({
+        layout: pipe.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: inBuf } },
+          { binding: 1, resource: { buffer: sinBuf } },
+          { binding: 2, resource: { buffer: cosBuf } },
+        ],
+      });
+      return { pipe, bg };
+    });
+    if (!setup.ok || !setup.value || !sinBuf || !cosBuf || !rSin || !rCos) return null;
+
+    const { pipe, bg } = setup.value;
+    const sB = sinBuf;
+    const cB = cosBuf;
+    const rsB = rSin;
+    const rcB = rCos;
+    const sub = await runInErrorScopes(device, () => {
+      const enc = device.createCommandEncoder();
+      const pass = enc.beginComputePass();
+      pass.setPipeline(pipe);
+      pass.setBindGroup(0, bg);
+      pass.dispatchWorkgroups(Math.ceil(n / 64));
+      pass.end();
+      enc.copyBufferToBuffer(sB, 0, rsB, 0, bytes);
+      enc.copyBufferToBuffer(cB, 0, rcB, 0, bytes);
+      device.queue.submit([enc.finish()]);
+    });
+    if (!sub.ok) return null;
+
+    await Promise.all([rsB.mapAsync(GPUMapMode.READ), rcB.mapAsync(GPUMapMode.READ)]);
+    if (await isDeviceLost(device)) {
+      try { rsB.unmap(); } catch { /* ignore */ }
+      try { rcB.unmap(); } catch { /* ignore */ }
+      return null;
+    }
+    const sin = new Float32Array(rsB.getMappedRange().slice(0));
+    const cos = new Float32Array(rcB.getMappedRange().slice(0));
+    rsB.unmap();
+    rcB.unmap();
+    return { sin, cos };
+  } catch {
+    return null;
+  } finally {
+    safeDestroy(inBuf, sinBuf, cosBuf, rSin, rCos);
+  }
 }
 
 async function runBinary(
@@ -197,44 +293,66 @@ async function runBinary(
   code: string,
   a: Float32Array,
   b: Float32Array
-): Promise<Float32Array> {
+): Promise<Float32Array | null> {
   const n = a.length;
   const bytes = n * 4;
-  const aBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-  const bBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-  const outBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-  const readBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
-  device.queue.writeBuffer(aBuf, 0, a.buffer, a.byteOffset, a.byteLength);
-  device.queue.writeBuffer(bBuf, 0, b.buffer, b.byteOffset, b.byteLength);
-  const mod = device.createShaderModule({ code });
-  const pipe = device.createComputePipeline({
-    layout: "auto",
-    compute: { module: mod, entryPoint: "main" },
-  });
-  const bg = device.createBindGroup({
-    layout: pipe.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: { buffer: aBuf } },
-      { binding: 1, resource: { buffer: bBuf } },
-      { binding: 2, resource: { buffer: outBuf } },
-    ],
-  });
-  const enc = device.createCommandEncoder();
-  const pass = enc.beginComputePass();
-  pass.setPipeline(pipe);
-  pass.setBindGroup(0, bg);
-  pass.dispatchWorkgroups(Math.ceil(n / 64));
-  pass.end();
-  enc.copyBufferToBuffer(outBuf, 0, readBuf, 0, bytes);
-  device.queue.submit([enc.finish()]);
-  await readBuf.mapAsync(GPUMapMode.READ);
-  const res = new Float32Array(readBuf.getMappedRange().slice(0));
-  readBuf.unmap();
-  aBuf.destroy();
-  bBuf.destroy();
-  outBuf.destroy();
-  readBuf.destroy();
-  return res;
+  let aBuf: GPUBuffer | undefined;
+  let bBuf: GPUBuffer | undefined;
+  let outBuf: GPUBuffer | undefined;
+  let readBuf: GPUBuffer | undefined;
+  try {
+    const setup = await runInErrorScopes(device, () => {
+      aBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      bBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      outBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+      readBuf = device.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+      device.queue.writeBuffer(aBuf, 0, a.buffer, a.byteOffset, a.byteLength);
+      device.queue.writeBuffer(bBuf, 0, b.buffer, b.byteOffset, b.byteLength);
+      const mod = device.createShaderModule({ code });
+      const pipe = device.createComputePipeline({
+        layout: "auto",
+        compute: { module: mod, entryPoint: "main" },
+      });
+      const bg = device.createBindGroup({
+        layout: pipe.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: aBuf } },
+          { binding: 1, resource: { buffer: bBuf } },
+          { binding: 2, resource: { buffer: outBuf } },
+        ],
+      });
+      return { pipe, bg };
+    });
+    if (!setup.ok || !setup.value || !outBuf || !readBuf) return null;
+
+    const { pipe, bg } = setup.value;
+    const outB = outBuf;
+    const readB = readBuf;
+    const sub = await runInErrorScopes(device, () => {
+      const enc = device.createCommandEncoder();
+      const pass = enc.beginComputePass();
+      pass.setPipeline(pipe);
+      pass.setBindGroup(0, bg);
+      pass.dispatchWorkgroups(Math.ceil(n / 64));
+      pass.end();
+      enc.copyBufferToBuffer(outB, 0, readB, 0, bytes);
+      device.queue.submit([enc.finish()]);
+    });
+    if (!sub.ok) return null;
+
+    await readB.mapAsync(GPUMapMode.READ);
+    if (await isDeviceLost(device)) {
+      try { readB.unmap(); } catch { /* ignore */ }
+      return null;
+    }
+    const res = new Float32Array(readB.getMappedRange().slice(0));
+    readB.unmap();
+    return res;
+  } catch {
+    return null;
+  } finally {
+    safeDestroy(aBuf, bBuf, outBuf, readBuf);
+  }
 }
 
 export async function runDeviceTest(
@@ -253,6 +371,10 @@ export async function runDeviceTest(
     invsqrt_ulp: 0,
   };
 
+  if (await isDeviceLost(device)) {
+    return { pass: false, worst };
+  }
+
   // 1) All 2^23 unit values: log, sin, cos (split into 4 chunks of 2^21)
   const chunkBuf = new Float32Array(CHUNK);
   const angBuf = new Float32Array(CHUNK);
@@ -263,6 +385,7 @@ export async function runDeviceTest(
       angBuf[j] = Math.fround(PI_F64 * (2 * u - 1));
     }
     const logOut = await runUnary(device, SHADER_LOG, chunkBuf);
+    if (logOut === null) return { pass: false, worst };
     for (let j = 0; j < CHUNK; j++) {
       const x = chunkBuf[j];
       const exact = Math.log(x);
@@ -285,6 +408,7 @@ export async function runDeviceTest(
     }
 
     const sc = await runSinCos(device, angBuf);
+    if (sc === null) return { pass: false, worst };
     for (let j = 0; j < CHUNK; j++) {
       const a = angBuf[j];
       const gs = sc.sin[j];
@@ -307,6 +431,7 @@ export async function runDeviceTest(
   const energies = new Float32Array(RAND_COUNT);
   for (let i = 0; i < RAND_COUNT; i++) energies[i] = Math.fround(10 + rng() * 502);
   const logE = await runUnary(device, SHADER_LOG, energies);
+  if (logE === null) return { pass: false, worst };
   for (let i = 0; i < RAND_COUNT; i++) {
     const exact = Math.log(energies[i]);
     const got = logE[i];
@@ -324,6 +449,7 @@ export async function runDeviceTest(
   const expIn = new Float32Array(RAND_COUNT);
   for (let i = 0; i < RAND_COUNT; i++) expIn[i] = Math.fround(-11 + rng() * 13);
   const expOut = await runUnary(device, SHADER_EXP, expIn);
+  if (expOut === null) return { pass: false, worst };
   for (let i = 0; i < RAND_COUNT; i++) {
     const x = expIn[i];
     const exact = Math.exp(x);
@@ -347,6 +473,7 @@ export async function runDeviceTest(
     den[i] = Math.fround(0.09 + rng() * (511 - 0.09));
   }
   const divOut = await runBinary(device, SHADER_DIV, num, den);
+  if (divOut === null) return { pass: false, worst };
   for (let i = 0; i < RAND_COUNT; i++) {
     const exact = num[i] / den[i];
     const got = divOut[i];
@@ -364,6 +491,7 @@ export async function runDeviceTest(
   const sqIn = new Float32Array(RAND_COUNT);
   for (let i = 0; i < RAND_COUNT; i++) sqIn[i] = Math.fround(0.99 + rng() * 0.02);
   const sqOut = await runUnary(device, SHADER_INVSQRT, sqIn);
+  if (sqOut === null) return { pass: false, worst };
   for (let i = 0; i < RAND_COUNT; i++) {
     const exact = 1 / Math.sqrt(sqIn[i]);
     const got = sqOut[i];
@@ -375,6 +503,10 @@ export async function runDeviceTest(
     const uErr = Math.abs(got - exact) / ulp32(exact);
     if (uErr > worst.invsqrt_ulp) worst.invsqrt_ulp = uErr;
     if (uErr > INVSQRT_ULP_LIMIT) pass = false;
+  }
+
+  if (await isDeviceLost(device)) {
+    return { pass: false, worst };
   }
 
   return { pass, worst };

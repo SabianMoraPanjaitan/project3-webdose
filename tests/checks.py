@@ -4,8 +4,10 @@ from __future__ import annotations
 import base64
 import csv
 import functools
+import hashlib
 import math
 import re
+import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -102,6 +104,71 @@ TEST3_WORST_LIMITS: dict[str, float] = {
     "invsqrt_ulp": 2.0,
 }
 TEST10_REQUIRED_ENERGIES: tuple[float, ...] = (511.0, 200.0, 60.0, 20.0)
+DEVICE_TEST_SHADER_NAMES: tuple[str, ...] = (
+    "SHADER_LOG",
+    "SHADER_SINCOS",
+    "SHADER_EXP",
+    "SHADER_DIV",
+    "SHADER_INVSQRT",
+)
+_CANONICAL_UINT_STR_RE = re.compile(r"0|[1-9][0-9]*")
+_HEX64_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def parse_canonical_uint_str(v: Any) -> int | None:
+    """Points 35 & 36: non-negative whole number as canonical ASCII decimal text (no leading zeros, sign, space, or _)."""
+    if not isinstance(v, str) or not _CANONICAL_UINT_STR_RE.fullmatch(v):
+        return None
+    return int(v)
+
+
+def extract_device_test_shader_hashes(device_test_ts: Path) -> tuple[str, list[str]]:
+    """Point 37 (§9.1): derive the 5 shader SHA-256 hashes and combined hash directly from committed device_test.ts."""
+    text = device_test_ts.read_text(encoding="utf-8")
+    codes: list[str] = []
+    hashes: list[str] = []
+    for name in DEVICE_TEST_SHADER_NAMES:
+        pat = re.compile(rf"const\s+{re.escape(name)}\s*=\s*(?:/\*\s*wgsl\s*\*/\s*)?`([^`]*)`\s*;")
+        matches = pat.findall(text)
+        if len(matches) != 1:
+            raise ValueError(f"Expected exactly 1 definition of {name} in {device_test_ts}, found {len(matches)}")
+        code = matches[0]
+        codes.append(code)
+        hashes.append(hashlib.sha256(code.encode("utf-8")).hexdigest())
+    combined = hashlib.sha256("\n".join(codes).encode("utf-8")).hexdigest()
+    return combined, hashes
+
+
+def check_test3_shader_hashes(
+    got_combined: Any,
+    got_hashes: Any,
+    expected_combined: str,
+    expected_hashes: list[str],
+) -> list[str]:
+    """Point 37 (§9.1): compare observed Test 3 shader hashes against committed device_test.ts."""
+    errs: list[str] = []
+    if not isinstance(got_combined, str) or not _HEX64_RE.fullmatch(got_combined):
+        errs.append("invalid test 3 combined shader hash")
+    elif got_combined != expected_combined:
+        errs.append(f"test 3 combined shader hash mismatch ({got_combined} != {expected_combined})")
+    if (
+        not isinstance(got_hashes, list)
+        or not all(isinstance(h, str) and _HEX64_RE.fullmatch(h) for h in got_hashes)
+    ):
+        errs.append("invalid test 3 shader hash list")
+        return errs
+    if len(got_hashes) != len(expected_hashes):
+        errs.append(f"test 3 shader count mismatch ({len(got_hashes)} != {len(expected_hashes)})")
+    elif len(set(got_hashes)) != len(expected_hashes):
+        errs.append("duplicate hash in test 3 shader hash list")
+    elif got_hashes != expected_hashes:
+        missing = [h for h in expected_hashes if h not in got_hashes]
+        extra = [h for h in got_hashes if h not in expected_hashes]
+        if missing or extra:
+            errs.append(f"test 3 shader hashes mismatch (missing={len(missing)}, extra={len(extra)})")
+        else:
+            errs.append("test 3 shader hash order mismatch")
+    return errs
 
 
 def _f2u(val: float) -> int:
@@ -179,27 +246,24 @@ def verify_expected_case_names(got_names: list[str], expected_names: tuple[str, 
 
 
 def check_counters_text_match(counters_text: Any, raw_counters: np.ndarray) -> list[str]:
-    """Section 7.5 (point 31): compare 1,112 BigInt text counters from harness against raw words."""
+    """Section 7.5 (point 31 & 35/36): compare 1,112 canonical BigInt text counters against raw words."""
     if not isinstance(counters_text, list) or len(counters_text) != 1112:
         got_len = len(counters_text) if isinstance(counters_text, list) else type(counters_text).__name__
         return [f"counters_text_invalid_length:{got_len}"]
     for i in range(1112):
         v = counters_text[i]
-        if not isinstance(v, str) or v != str(int(raw_counters[i])):
+        parsed = parse_canonical_uint_str(v)
+        if parsed is None or parsed != int(raw_counters[i]):
             return [f"counters_text_mismatch:idx_{i}"]
     return []
 
 
-def decode_run_output_b64(res_b64: str, rec_b64: str, filler_found: bool) -> RunOutput:
-    """Decode base64 result and record buffers with exact byte-length validation."""
+def decode_result_only_b64(res_b64: str, filler_found: bool) -> RunOutput:
+    """Decode base64 result buffer alone (Point 2: allows checking 9.2 even if record_b64 is missing)."""
     raw_res = base64.b64decode(res_b64, validate=True)
     if len(raw_res) != RESULT_WORDS * 4:
         raise ValueError(f"Expected {RESULT_WORDS * 4} result bytes, got {len(raw_res)}")
     w = np.frombuffer(raw_res, dtype="<u4").copy()
-    raw_rec = base64.b64decode(rec_b64, validate=True)
-    if len(raw_rec) != RECORD_PHOTONS * RECORD_WORDS * 4:
-        raise ValueError(f"Expected {RECORD_PHOTONS * RECORD_WORDS * 4} record bytes, got {len(raw_rec)}")
-    rec = np.frombuffer(raw_rec, dtype="<u4").copy().reshape(RECORD_PHOTONS, RECORD_WORDS)
     lo = w[0:2224:2].astype(np.uint64)
     hi = w[1:2224:2].astype(np.uint64)
     counters = lo + (hi << np.uint64(32))
@@ -216,9 +280,24 @@ def decode_run_output_b64(res_b64: str, rec_b64: str, filler_found: bool) -> Run
         seed=int(w[W_SEED]),
         run_number=int(w[W_RUN_NUMBER]),
         photons=int(w[W_PHOTONS]),
-        record=rec,
+        record=np.zeros((RECORD_PHOTONS, RECORD_WORDS), dtype=np.uint32),
         filler_ok=not filler_found,
     )
+
+
+def decode_record_b64(rec_b64: str) -> np.ndarray:
+    """Decode base64 record buffer with exact byte-length validation."""
+    raw_rec = base64.b64decode(rec_b64, validate=True)
+    if len(raw_rec) != RECORD_PHOTONS * RECORD_WORDS * 4:
+        raise ValueError(f"Expected {RECORD_PHOTONS * RECORD_WORDS * 4} record bytes, got {len(raw_rec)}")
+    return np.frombuffer(raw_rec, dtype="<u4").copy().reshape(RECORD_PHOTONS, RECORD_WORDS)
+
+
+def decode_run_output_b64(res_b64: str, rec_b64: str, filler_found: bool) -> RunOutput:
+    """Decode base64 result and record buffers with exact byte-length validation."""
+    ro = decode_result_only_b64(res_b64, filler_found)
+    ro.record = decode_record_b64(rec_b64)
+    return ro
 
 
 @dataclass
@@ -262,7 +341,7 @@ def validate_seed_allowed(seed: int, command: str) -> None:
         raise ValueError(f"Seed {seed} belongs to hidden (3,000,000..3,999,999) and is refused in {command}")
 
 
-def _strip_wgsl_comments(text: str) -> str:
+def _strip_wgsl_comments(text: str) -> tuple[str, list[str]]:
     """Strip // line comments and nesting-aware /* ... */ block comments (WGSL spec), replacing with spaces."""
     out: list[str] = []
     i = 0
@@ -290,73 +369,308 @@ def _strip_wgsl_comments(text: str) -> str:
         if depth == 0:
             out.append(ch)
         i += 1
-    return "".join(out)
+    errs = ["unterminated_wgsl_block_comment"] if depth > 0 else []
+    return "".join(out), errs
 
 
-def _strip_ts_comments(text: str) -> str:
-    """Strip TypeScript // and /* ... */ comments ONLY outside ', ", and ` string/template literals (point 13)."""
+_TS_REGEX_PRECEDING_KEYWORDS = frozenset({
+    "return", "case", "throw", "delete", "void", "typeof", "in",
+    "instanceof", "new", "of", "await", "yield", "do", "else",
+    "export", "default",
+})
+_TS_CTRL_PAREN_KEYWORDS = frozenset({"if", "while", "for", "with"})
+
+
+def _is_ts_ident_start(ch: str) -> bool:
+    return ch in ("_", "$") or ch.isalpha()
+
+
+def _is_ts_ident_part(ch: str) -> bool:
+    return ch in ("_", "$") or ch.isalnum() or ("a" + ch).isidentifier()
+
+
+def _strip_ts_comments(text: str) -> tuple[str, list[str]]:
+    """Strip TypeScript // and /* ... */ comments ONLY outside strings, templates, and regex literals (point 13).
+
+    Numbers inside strings and regex literals are preserved so _NUM_LITERAL_RE searches them.
+    Any unterminated string, template, block comment, or regex literal returns a scan error (FAIL).
+    """
     out: list[str] = []
+    scan_errors: list[str] = []
     i = 0
     n = len(text)
-    # Stack of brace depths for active `${...}` expressions inside template literals
-    tpl_expr_braces: list[int] = []
+    # Brace stack entries: ("tpl", None) for `${...}` or ("block", None) for `{...}`
+    brace_stack: list[str] = []
+    # Paren stack entries: True if `(` followed if/while/for/with, else False
+    paren_stack: list[bool] = []
     in_quote: str | None = None  # "'", '"', or "`"
+    can_start_regex = True
+    prev_kw: str | None = None
+    prev_was_dot = False
+
     while i < n:
         ch = text[i]
         nxt = text[i + 1] if i + 1 < n else ""
+
         if in_quote is not None:
             if ch == "\\" and i + 1 < n:
                 out.append(ch)
                 out.append(nxt)
                 i += 2
                 continue
+            if in_quote in ("'", '"') and ch in ("\n", "\r"):
+                scan_errors.append("unterminated_ts_string")
+                in_quote = None
+                out.append(ch)
+                i += 1
+                continue
             if in_quote == "`" and ch == "$" and nxt == "{":
                 out.append(ch)
                 out.append(nxt)
-                tpl_expr_braces.append(0)
+                brace_stack.append("tpl")
                 in_quote = None
+                can_start_regex = True
+                prev_kw = None
+                prev_was_dot = False
                 i += 2
                 continue
             out.append(ch)
             if ch == in_quote:
                 in_quote = None
+                can_start_regex = False
+                prev_kw = None
+                prev_was_dot = False
             i += 1
             continue
-        # Outside strings/templates
+
+        # Whitespace: preserve without changing token state
+        if ch.isspace():
+            out.append(ch)
+            i += 1
+            continue
+
+        # Line comment //
         if ch == "/" and nxt == "/":
             out.append(" ")
             i += 2
             while i < n and text[i] != "\n":
                 i += 1
             continue
+
+        # Block comment /* ... */
         if ch == "/" and nxt == "*":
             out.append(" ")
             i += 2
-            while i < n and not (text[i] == "*" and i + 1 < n and text[i + 1] == "/"):
+            closed = False
+            while i < n:
+                if text[i] == "*" and i + 1 < n and text[i + 1] == "/":
+                    i += 2
+                    closed = True
+                    break
                 i += 1
-            if i < n:
-                i += 2
+            if not closed:
+                scan_errors.append("unterminated_ts_block_comment")
             continue
+
+        # Regex literal vs division operator /
+        if ch == "/":
+            if can_start_regex:
+                out.append(ch)
+                i += 1
+                in_class = False
+                closed = False
+                while i < n:
+                    rc = text[i]
+                    if rc in ("\n", "\r"):
+                        break
+                    if rc == "\\":
+                        if i + 1 < n and text[i + 1] not in ("\n", "\r"):
+                            out.append(rc)
+                            out.append(text[i + 1])
+                            i += 2
+                            continue
+                        break
+                    out.append(rc)
+                    i += 1
+                    if in_class:
+                        if rc == "]":
+                            in_class = False
+                    else:
+                        if rc == "[":
+                            in_class = True
+                        elif rc == "/":
+                            closed = True
+                            break
+                if not closed:
+                    scan_errors.append("unterminated_ts_regex")
+                else:
+                    # Consume regex flags
+                    while i < n and text[i].isalpha():
+                        out.append(text[i])
+                        i += 1
+                can_start_regex = False
+                prev_kw = None
+                prev_was_dot = False
+                continue
+            else:
+                # Division `/` or `/=`
+                out.append(ch)
+                i += 1
+                if i < n and text[i] == "=":
+                    out.append("=")
+                    i += 1
+                can_start_regex = True
+                prev_kw = None
+                prev_was_dot = False
+                continue
+
+        # String / template start
         if ch in ("'", '"', "`"):
             in_quote = ch
             out.append(ch)
+            prev_kw = None
+            prev_was_dot = False
             i += 1
             continue
-        if tpl_expr_braces:
-            if ch == "{":
-                tpl_expr_braces[-1] += 1
-            elif ch == "}":
-                if tpl_expr_braces[-1] == 0:
-                    tpl_expr_braces.pop()
+
+        # Identifiers / keywords
+        if _is_ts_ident_start(ch):
+            start = i
+            i += 1
+            while i < n and _is_ts_ident_part(text[i]):
+                i += 1
+            word = text[start:i]
+            out.append(word)
+            if not prev_was_dot and word in _TS_REGEX_PRECEDING_KEYWORDS:
+                can_start_regex = True
+                prev_kw = word
+            elif not prev_was_dot and word in _TS_CTRL_PAREN_KEYWORDS:
+                can_start_regex = False
+                prev_kw = word
+            else:
+                can_start_regex = False
+                prev_kw = None
+            prev_was_dot = False
+            continue
+
+        # Numeric literal (keep intact and mark division-follows)
+        if ch.isdigit() or (ch == "." and nxt.isdigit()):
+            start = i
+            i += 1
+            while i < n and (text[i].isalnum() or text[i] in ("_", ".")):
+                if text[i] in ("e", "E", "p", "P") and i + 1 < n and text[i + 1] in ("+", "-"):
+                    i += 2
+                    continue
+                i += 1
+            out.append(text[start:i])
+            can_start_regex = False
+            prev_kw = None
+            prev_was_dot = False
+            continue
+
+        # Delimiters & operators
+        if ch == "{":
+            brace_stack.append("block")
+            out.append(ch)
+            can_start_regex = True
+            prev_kw = None
+            prev_was_dot = False
+            i += 1
+            continue
+        if ch == "}":
+            out.append(ch)
+            i += 1
+            if brace_stack:
+                kind = brace_stack.pop()
+                if kind == "tpl":
                     in_quote = "`"
-                else:
-                    tpl_expr_braces[-1] -= 1
+                    prev_kw = None
+                    prev_was_dot = False
+                    continue
+            can_start_regex = True
+            prev_kw = None
+            prev_was_dot = False
+            continue
+        if ch == "(":
+            paren_stack.append(prev_kw in _TS_CTRL_PAREN_KEYWORDS)
+            out.append(ch)
+            can_start_regex = True
+            prev_kw = None
+            prev_was_dot = False
+            i += 1
+            continue
+        if ch == ")":
+            is_ctrl = paren_stack.pop() if paren_stack else False
+            out.append(ch)
+            can_start_regex = is_ctrl
+            prev_kw = None
+            prev_was_dot = False
+            i += 1
+            continue
+        if ch == "[":
+            out.append(ch)
+            can_start_regex = True
+            prev_kw = None
+            prev_was_dot = False
+            i += 1
+            continue
+        if ch == "]":
+            out.append(ch)
+            can_start_regex = False
+            prev_kw = None
+            prev_was_dot = False
+            i += 1
+            continue
+        if (ch == "+" and nxt == "+") or (ch == "-" and nxt == "-"):
+            out.append(ch)
+            out.append(nxt)
+            # Postfix ++/-- keeps can_start_regex=False; prefix keeps True
+            prev_kw = None
+            prev_was_dot = False
+            i += 2
+            continue
+        if ch == "!":
+            out.append(ch)
+            if nxt == "=":
+                out.append("=")
+                i += 2
+                if i < n and text[i] == "=":
+                    out.append("=")
+                    i += 1
+                can_start_regex = True
+            else:
+                # Prefix `!x` when can_start_regex is True; TS postfix `x!` when False
+                i += 1
+            prev_kw = None
+            prev_was_dot = False
+            continue
+        if ch == ".":
+            if text[i : i + 3] == "...":
+                out.append("...")
+                can_start_regex = True
+                prev_was_dot = False
+                i += 3
+            else:
+                out.append(".")
+                can_start_regex = False
+                prev_was_dot = True
+                i += 1
+            prev_kw = None
+            continue
+
+        # Any other punctuation/operator (=, :, ;, ,, ?, +, -, *, %, &, |, ^, ~, <, >)
         out.append(ch)
+        can_start_regex = True
+        prev_kw = None
+        prev_was_dot = False
         i += 1
-    return "".join(out)
+
+    if in_quote is not None:
+        scan_errors.append("unterminated_ts_string")
+    return "".join(out), scan_errors
 
 
-def _strip_py_comments(text: str) -> str:
+def _strip_py_comments(text: str) -> tuple[str, list[str]]:
     """Strip Python # comments ONLY outside single, double, and triple-quoted strings (point 13)."""
     out: list[str] = []
     i = 0
@@ -401,7 +715,8 @@ def _strip_py_comments(text: str) -> str:
             continue
         out.append(ch)
         i += 1
-    return "".join(out)
+    errs = ["unterminated_py_string"] if in_quote is not None else []
+    return "".join(out), errs
 
 
 _NUM_LITERAL_RE = re.compile(
@@ -472,11 +787,19 @@ def _parse_numeric_token(tok: str) -> int | float | None:
 _CHECK_TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\d+(?:\.\d+)?[a-zA-Z]?|&&|>=|<=|[(),.+]")
 
 
+def _is_wgsl_ident_continue_or_dot(ch: str) -> bool:
+    """Point 12: WGSL identifiers allow Unicode XID_Continue (letters, digits, combining marks like U+0301, _); '.' is member access."""
+    if ch in (".", "_"):
+        return True
+    if ("a" + ch).isidentifier():
+        return True
+    return unicodedata.category(ch) in ("Lu", "Ll", "Lt", "Lm", "Lo", "Mn", "Mc", "Nd", "Nl", "Pc")
+
+
 def _compile_wgsl_check_regex(call: str) -> re.Pattern[str]:
     tokens = _CHECK_TOKEN_RE.findall(call)
     assert "".join(tokens) == re.sub(r"\s+", "", call), f"Unmatched token in {call!r}"
-    # Whole identifier 'check' only (point 12: precheck(...) must NOT match!)
-    pattern = r"(?<![A-Za-z0-9_.])" + r"\s*".join(re.escape(t) for t in tokens)
+    pattern = r"\s*".join(re.escape(t) for t in tokens)
     return re.compile(pattern)
 
 
@@ -485,11 +808,24 @@ _EXPECTED_ENGINE_CHECK_PATTERNS = [(call, _compile_wgsl_check_regex(call)) for c
 
 def check_engine_wgsl_checks(wgsl_text: str) -> CheckResult:
     """Section 9.1 & 7.4: each of the 9 exact check() calls appears exactly once (comments and whitespace ignored)."""
-    stripped = _strip_wgsl_comments(wgsl_text)
+    stripped, scan_errs = _strip_wgsl_comments(wgsl_text)
+    if scan_errs:
+        return CheckResult(
+            test="15_static",
+            name="engine.wgsl 9 check() calls",
+            passed=False,
+            limit="each of 9 calls exactly once",
+            measured=f"scan error: {', '.join(scan_errs)}",
+            expected="9/9 count=1",
+        )
     counts = {}
     bad = []
     for call, pat in _EXPECTED_ENGINE_CHECK_PATTERNS:
-        c = len(pat.findall(stripped))
+        c = 0
+        for m in pat.finditer(stripped):
+            if m.start() > 0 and _is_wgsl_ident_continue_or_dot(stripped[m.start() - 1]):
+                continue
+            c += 1
         counts[call] = c
         if c != 1:
             bad.append(f"{call} (count={c})")
@@ -506,12 +842,12 @@ def check_engine_wgsl_checks(wgsl_text: str) -> CheckResult:
 
 def _find_unsourced_literals(text: str, fname: str, allowed: set[int | float], *, lang: str = "wgsl") -> list[str]:
     if lang == "py":
-        stripped = _strip_py_comments(text)
+        stripped, scan_errs = _strip_py_comments(text)
     elif lang == "ts":
-        stripped = _strip_ts_comments(text)
+        stripped, scan_errs = _strip_ts_comments(text)
     else:
-        stripped = _strip_wgsl_comments(text)
-    found: list[str] = []
+        stripped, scan_errs = _strip_wgsl_comments(text)
+    found: list[str] = [f"{fname}:SCAN_ERROR:{e}" for e in scan_errs]
     for m in _NUM_LITERAL_RE.finditer(stripped):
         raw = m.group(0)
         val = _parse_numeric_token(raw)
@@ -617,6 +953,28 @@ def expected_jobs_for_spec(spec: dict[str, Any]) -> list[tuple[int, int, int]]:
     return jobs
 
 
+def check_small_status_fields(entry: Any, *, require_filler: bool) -> list[str]:
+    """Point 38 (§9.1): require explicit deviceLost (bool False), scopeErrors (list[str] empty),
+    and fillerFound (bool False when filler is used); missing or wrong type is ALWAYS FAIL."""
+    if not isinstance(entry, dict):
+        return ["missing_entry"]
+    errs: list[str] = []
+    if "deviceLost" not in entry or not isinstance(entry["deviceLost"], bool):
+        errs.append("missing_or_invalid_deviceLost")
+    elif entry["deviceLost"]:
+        errs.append("device_lost")
+    if "scopeErrors" not in entry or not isinstance(entry["scopeErrors"], list) or not all(isinstance(x, str) for x in entry["scopeErrors"]):
+        errs.append("missing_or_invalid_scopeErrors")
+    elif len(entry["scopeErrors"]) > 0:
+        errs.append(f"scope_error: {entry['scopeErrors']}")
+    if require_filler:
+        if "fillerFound" not in entry or not isinstance(entry["fillerFound"], bool):
+            errs.append("missing_or_invalid_fillerFound")
+        elif entry["fillerFound"]:
+            errs.append("filler_left")
+    return errs
+
+
 def verify_engine_run_meta(
     spec: dict[str, Any],
     data: dict[str, Any] | None,
@@ -624,21 +982,33 @@ def verify_engine_run_meta(
     *,
     sanitize_values: bool = False,
 ) -> list[str]:
-    """Section 9.1 / 7.4 / 7.5: verify presence, deviceLost, scopeError, filler, shader hash,
-    requested_run_number, and every job's dispatch (x, 1, 1) + settings BEFORE dose."""
+    """Section 9.1 / 7.4 / 7.5 (points 10 & 38): verify strict presence/types of status fields,
+    shader hash, requested_run_number, recorder integrity, and every job's dispatch (x, 1, 1) + settings BEFORE dose."""
     sid = spec["id"]
-    if data is None:
+    if not isinstance(data, dict):
         return [f"{sid}: missing_run"]
     errs: list[str] = []
-    if data.get("deviceLost"):
-        errs.append(f"{sid}: device_lost")
-    if data.get("scopeError"):
-        errs.append(f"{sid}: scope_error")
-    if data.get("uncapturedError"):
-        errs.append(f"{sid}: uncaptured_error")
-    if data.get("fillerFound"):
-        errs.append(f"{sid}: filler_deadbeef_left")
-    if data.get("externalViolation"):
+
+    # Point 38: missing or wrong-typed status fields are ALWAYS FAIL (never treated as "no error")
+    for key, err_tag in (("deviceLost", "device_lost"), ("fillerFound", "filler_deadbeef_left")):
+        if key not in data or not isinstance(data[key], bool):
+            errs.append(f"{sid}: missing_or_invalid_{key}")
+        elif data[key]:
+            errs.append(f"{sid}: {err_tag}")
+    for key, err_tag in (
+        ("scopeError", "scope_error"),
+        ("uncapturedError", "uncaptured_error"),
+        ("recorderError", "recorder_error"),
+    ):
+        if key not in data:
+            errs.append(f"{sid}: missing_{key}")
+        elif data[key] is None:
+            pass
+        elif isinstance(data[key], str) and data[key].strip():
+            errs.append(f"{sid}: {err_tag}" if sanitize_values else f"{sid}: {err_tag} ({data[key]})")
+        else:
+            errs.append(f"{sid}: invalid_{key}")
+    if "externalViolation" in data and data["externalViolation"] is not None:
         errs.append(f"{sid}: external_request")
 
     # Point 7: browser-drawn run number must be reported and valid uint32
@@ -670,23 +1040,31 @@ def verify_engine_run_meta(
             if not isinstance(g, dict):
                 errs.append(f"{sid}: invalid_job")
                 break
-            if g.get("first_photon") != ef:
-                errs.append(f"{sid}: job_order_mismatch" if sanitize_values else f"{sid}: job[{i}] first_photon mismatch got={g.get('first_photon')} exp={ef}")
+            g_fp = g.get("first_photon")
+            g_jp = g.get("job_photons")
+            if isinstance(g_fp, bool) or not isinstance(g_fp, int) or g_fp != ef:
+                errs.append(f"{sid}: job_order_mismatch" if sanitize_values else f"{sid}: job[{i}] first_photon mismatch got={g_fp} exp={ef}")
                 break
-            if g.get("job_photons") != ec:
-                errs.append(f"{sid}: job_photons_mismatch" if sanitize_values else f"{sid}: job[{i}] job_photons mismatch got={g.get('job_photons')} exp={ec}")
+            if isinstance(g_jp, bool) or not isinstance(g_jp, int) or g_jp != ec:
+                errs.append(f"{sid}: job_photons_mismatch" if sanitize_values else f"{sid}: job[{i}] job_photons mismatch got={g_jp} exp={ec}")
                 break
+            # Point 10: dispatches list MUST be present, length 1, and match x, y, z and (ew, 1, 1)
             dispatches = g.get("dispatches")
-            if dispatches is not None and (not isinstance(dispatches, list) or len(dispatches) != 1):
-                errs.append(f"{sid}: job_dispatch_count_mismatch" if sanitize_values else f"{sid}: job[{i}] expected 1 dispatch, got {dispatches}")
+            if not isinstance(dispatches, list) or len(dispatches) != 1 or not isinstance(dispatches[0], dict):
+                errs.append(f"{sid}: job_dispatch_count_mismatch" if sanitize_values else f"{sid}: job[{i}] missing or invalid dispatches={dispatches}")
                 break
-            wy = g.get("workgroups_y")
-            wz = g.get("workgroups_z")
-            if g.get("workgroups") != ew or isinstance(wy, bool) or wy != 1 or isinstance(wz, bool) or wz != 1:
+            d0 = dispatches[0]
+            dx, dy, dz = d0.get("x"), d0.get("y"), d0.get("z")
+            wx, wy, wz = g.get("workgroups"), g.get("workgroups_y"), g.get("workgroups_z")
+            if (
+                any(isinstance(v, bool) or not isinstance(v, int) for v in (dx, dy, dz, wx, wy, wz))
+                or (dx, dy, dz) != (wx, wy, wz)
+                or (wx, wy, wz) != (ew, 1, 1)
+            ):
                 errs.append(
                     f"{sid}: job_workgroups_mismatch"
                     if sanitize_values
-                    else f"{sid}: job[{i}] workgroups mismatch got=({g.get('workgroups')},{wy},{wz}) exp=({ew},1,1)"
+                    else f"{sid}: job[{i}] dispatch/workgroups mismatch scalar=({wx},{wy},{wz}) dispatch=({dx},{dy},{dz}) exp=({ew},1,1)"
                 )
                 break
             job_settings = g.get("settings")
@@ -701,8 +1079,16 @@ def verify_engine_run_meta(
                 else:
                     errs.append(f"{sid}: job[{i}] settings mismatch ({jsr.measured})")
                 break
+            js_fp = job_settings.get("first_photon")
+            js_jp = job_settings.get("job_photons")
+            if isinstance(js_fp, bool) or not isinstance(js_fp, int) or js_fp != ef:
+                errs.append(f"{sid}: settings_mismatch(first_photon)" if sanitize_values else f"{sid}: job[{i}] settings first_photon mismatch ({js_fp}!={ef})")
+                break
+            if isinstance(js_jp, bool) or not isinstance(js_jp, int) or js_jp != ec:
+                errs.append(f"{sid}: settings_mismatch(job_photons)" if sanitize_values else f"{sid}: job[{i}] settings job_photons mismatch ({js_jp}!={ec})")
+                break
 
-    # Also verify top-level actual_settings if present
+    # Also verify top-level actual_settings (all required fields incl. gap & unused, point 10)
     actual_settings = data.get("actual_settings")
     if not isinstance(actual_settings, dict):
         errs.append(f"{sid}: missing_actual_settings")
@@ -723,38 +1109,36 @@ def check_settings_match_plan(
     *,
     check_run_number: bool = True,
 ) -> CheckResult:
-    """Section 9.1 / 7.1: verify run settings before inspecting any dose.
+    """Section 9.1 / 7.1 (point 10): verify ALL run settings (including gap and unused) before inspecting any dose.
 
-    Integer fields (photons, seed, runNumber, unused) must match exactly; float fields
-    are compared as exact IEEE-754 float32 values (matching the GPU uniform buffer).
+    Integer fields (photons, seed, runNumber, unused) must be present and match exactly;
+    float fields (startEnergy, cutoff, beamSize, gap, face, direction) must be present and match as IEEE-754 float32.
     """
     mismatches = []
     int_checks: list[tuple[str, Any, int]] = [
         ("photons", actual.get("photons"), expected.photons),
         ("seed", actual.get("seed"), expected.seed),
+        ("unused", actual.get("unused"), 0),
     ]
     if check_run_number:
         int_checks.append(("runNumber", actual.get("runNumber"), expected.run_number))
-    if "unused" in actual:
-        int_checks.append(("unused", actual.get("unused"), 0))
     for name, a, e in int_checks:
-        if isinstance(a, bool) or not isinstance(a, int) or a != e:
+        if name not in actual or isinstance(a, bool) or not isinstance(a, int) or a != e:
             mismatches.append(f"{name}:{a}!={e}")
+    exp_gap = expected.gap if expected.gap is not None else compute_gap(expected.face, expected.direction)
     float_checks: list[tuple[str, Any, float]] = [
         ("startEnergy", actual.get("startEnergy"), expected.start_energy),
         ("cutoff", actual.get("cutoff"), expected.cutoff),
         ("beamSize", actual.get("beamSize"), expected.beam_size),
+        ("gap", actual.get("gap"), exp_gap),
     ]
-    if "gap" in actual:
-        exp_gap = expected.gap if expected.gap is not None else compute_gap(expected.face, expected.direction)
-        float_checks.append(("gap", actual.get("gap"), exp_gap))
     for name, a, e in float_checks:
         fa = _as_float(a)
-        if not math.isfinite(fa) or float(np.float32(fa)) != float(np.float32(e)):
+        if name not in actual or not math.isfinite(fa) or float(np.float32(fa)) != float(np.float32(e)):
             mismatches.append(f"{name}:{a}!={e}")
     for key, exp_vec in (("face", expected.face), ("direction", expected.direction)):
         av = actual.get(key)
-        if not isinstance(av, (list, tuple)) or len(av) != 3:
+        if key not in actual or not isinstance(av, (list, tuple)) or len(av) != 3:
             mismatches.append(f"{key}:{av}!={exp_vec}")
         else:
             for a, e in zip(av, exp_vec):
@@ -777,7 +1161,7 @@ def judge_job_time_result(
     jt_resp: dict[str, Any],
     exp_shader_sha: str,
 ) -> tuple[bool, list[str], float, CheckResult | None]:
-    """Section 7.5 & 9.3 test 14 (point 9): judge job_time run including exact 1-job meta, counters_text, and 9.2."""
+    """Section 7.5 & 9.3 test 14 (points 9, 10, 38): judge job_time run including exact 1-job meta, status fields, counters_text, and 9.2."""
     jt_errs: list[str] = []
     jt_s = float("nan")
     inv_res: CheckResult | None = None
@@ -787,6 +1171,8 @@ def judge_job_time_result(
         jt_errs.append(f"uncapturedError: {jt_resp.get('uncapturedError')}")
     if jt_resp.get("scopeError"):
         jt_errs.append(f"scopeError: {jt_resp.get('scopeError')}")
+    if jt_resp.get("deviceLost"):
+        jt_errs.append(f"deviceLost: {jt_resp.get('deviceLost')}")
     jt = jt_resp.get("job_time") if jt_resp.get("ok") else None
     if not isinstance(jt, dict):
         jt_errs.append(f"job_time run failed: {jt_resp.get('error')}")
@@ -808,8 +1194,10 @@ def judge_job_time_result(
         jt_errs.append("missing result_b64 or record_b64")
         return False, jt_errs, jt_s, None
 
+    filler_raw = jt.get("fillerFound")
+    filler_flag = filler_raw if isinstance(filler_raw, bool) else True
     try:
-        ro = decode_run_output_b64(res_b64, rec_b64, bool(jt.get("fillerFound")))
+        ro = decode_run_output_b64(res_b64, rec_b64, filler_flag)
     except Exception as exc:
         jt_errs.append(f"decode_error: {type(exc).__name__}")
         return False, jt_errs, jt_s, None
@@ -827,13 +1215,20 @@ def judge_job_time_result(
     return len(jt_errs) == 0, jt_errs, jt_s, inv_res
 
 
-def check_run_invariants(out: RunOutput, s: RunSettings, *, label: str = "14") -> CheckResult:
+def check_run_invariants(
+    out: RunOutput,
+    s: RunSettings,
+    *,
+    label: str = "14",
+    check_run_number: bool = True,
+    check_filler: bool = True,
+) -> CheckResult:
     """Section 9.2: exact invariants required in every engine run except 15 b)."""
     rs = s.rounded_f32()
     n = rs.photons
     errs: list[str] = []
 
-    if not out.filler_ok:
+    if check_filler and not out.filler_ok:
         errs.append("0xDEADBEEF filler left in reading buffer")
     if out.errors.shape != (9,) or np.any(out.errors != 0):
         errs.append(f"error words nonzero: {out.errors.tolist()}")
@@ -871,7 +1266,7 @@ def check_run_invariants(out: RunOutput, s: RunSettings, *, label: str = "14") -
 
     if out.seed != rs.seed:
         errs.append(f"seed {out.seed} != {rs.seed}")
-    if out.run_number != rs.run_number:
+    if check_run_number and out.run_number != rs.run_number:
         errs.append(f"run_number {out.run_number} != {rs.run_number}")
     if out.photons != n:
         errs.append(f"photons {out.photons} != {n}")
@@ -1834,3 +2229,492 @@ def check_test20_six_axes(outs: list[RunOutput], names: list[str] | None = None)
         measured=f"worst c={worst_c*100:.3f}%, p={worst_p*100:.3f}%, l={worst_l*100:.3f}%" + (f" ({'; '.join(errs)})" if errs else ""),
         expected="all within limits",
     )
+
+
+# ---------------------------------------------------------------------------
+# Point 16 & E5: Canonical stub wrong-version specifications & strict judges
+# ---------------------------------------------------------------------------
+
+STUB_T2_MUTANT_SPECS: dict[str, dict[str, Any]] = {
+    "unit returns non-finite (NaN)": {"non_finite": ("u0",), "finite": ("umax",), "shader_differs": True},
+}
+
+STUB_T3_MUTANT_SPECS: dict[str, dict[str, Any]] = {
+    "log relative error 0.00001": {"failed_metrics": ("log_unit_abs_mid", "log_unit_ulp_out", "log_energy_ulp"), "nan_metrics": ()},
+    "sine wrong by 0.001": {"failed_metrics": ("sin_abs",), "nan_metrics": ()},
+    "log [0.5,2] abs error 0.00001": {"failed_metrics": ("log_unit_abs_mid",), "nan_metrics": ()},
+    "log unit outside [0.5,2] error": {"failed_metrics": ("log_unit_ulp_out",), "nan_metrics": ()},
+    "log energies [10,512] error": {"failed_metrics": ("log_energy_ulp",), "nan_metrics": ()},
+    "exp error": {"failed_metrics": ("exp_ulp_ratio",), "nan_metrics": ()},
+    "cosine wrong by 0.001": {"failed_metrics": ("cos_abs",), "nan_metrics": ()},
+    "division error": {"failed_metrics": ("div_ulp",), "nan_metrics": ()},
+    "inverseSqrt error": {"failed_metrics": ("invsqrt_ulp",), "nan_metrics": ()},
+    "log returns non-finite (NaN)": {"failed_metrics": (), "nan_metrics": ("log_unit_abs_mid", "log_unit_ulp_out")},
+    "log at unit 3085996 gives -(1 + 2^-22)": {"failed_metrics": ("log_unit_ulp_out",), "nan_metrics": ()},
+}
+
+STUB_T6_MUTANT_SPECS: dict[str, dict[str, Any]] = {
+    "end of job not checked": {"expect_size": TEST6_COUNT_N, "expect_bad_gt0": True, "shader_differs": True},
+    "photon number off by 1": {"expect_size": TEST6_COUNT_N, "expect_bad_gt0": True, "shader_differs": True},
+    "size mismatch (4194303)": {"expect_size": TEST6_COUNT_N - 1, "expect_bad_gt0": False, "shader_differs": False},
+}
+
+STUB_T7_MUTANT_SPECS: dict[str, dict[str, Any]] = {
+    "beam 10.2 cm wide": {"expect_outside_gt0": True, "expect_chi2_fail": None, "shader_differs": False},
+    "x and y from same word": {"expect_outside_gt0": False, "expect_chi2_fail": True, "shader_differs": True},
+    "beam 10.01 cm wide (bounds only)": {"expect_outside_gt0": True, "expect_chi2_fail": False, "shader_differs": False},
+}
+
+STUB_T10_MUTANT_SPECS: dict[str, dict[str, Any]] = {
+    "u1 and u2 from same word": {"expect_chi2_fail": True, "expect_erel_fail": False, "expect_badok_gt0": False, "shader_differs": True},
+    "gives up after 8 tries": {"expect_chi2_fail": None, "expect_erel_fail": False, "expect_badok_gt0": True, "shader_differs": True},
+    "new energy off 0.001%": {"expect_chi2_fail": False, "expect_erel_fail": True, "expect_badok_gt0": False, "shader_differs": True},
+    "1 of 16M returns ok=false": {"expect_chi2_fail": False, "expect_erel_fail": False, "expect_badok_gt0": True, "shader_differs": True},
+}
+
+STUB_T11A_MUTANT_SPECS: dict[str, dict[str, Any]] = {
+    "turns as if always along z": {"dot_fail": True, "comp_fail": True, "chi2_fail": None, "nan_fields": (), "shader_differs": True},
+    "g is always 1": {"dot_fail": None, "comp_fail": True, "chi2_fail": None, "nan_fields": (), "shader_differs": True},
+    "old dot new off 0.0008 (dot only)": {"dot_fail": True, "comp_fail": False, "chi2_fail": False, "nan_fields": (), "shader_differs": True},
+    "phi shifted 0.01 rad (comp only)": {"dot_fail": False, "comp_fail": True, "chi2_fail": False, "nan_fields": (), "shader_differs": True},
+    "phi + 0.0009*cos(18*phi)/s (chi2 only)": {"dot_fail": False, "comp_fail": False, "chi2_fail": True, "nan_fields": (), "shader_differs": True},
+    "turn returns non-finite (NaN)": {"dot_fail": None, "comp_fail": None, "chi2_fail": None, "nan_fields": ("worstDot", "worstComp"), "shader_differs": True},
+}
+
+STUB_HARNESS_MUTANT_SPECS: dict[str, dict[str, Any]] = {
+    "harness submit with out-of-bounds copy caught by error scopes": {"kind": "harness_scope"},
+    "device_test submit with validation error caught by scopes": {"kind": "device_test_error"},
+    "device_test device lost during mapAsync caught": {"kind": "device_test_error"},
+    "device_test buffer creation error caught by scopes": {"kind": "device_test_error"},
+}
+
+STUB_T17_CASE_SPECS: dict[str, dict[str, Any]] = {
+    "RIGHT stub forward": {"expect_pass": True, "reverse": False},
+    "RIGHT stub reverse": {"expect_pass": True, "reverse": True},
+    "ignore photonsPerJob": {"expect_pass": False, "reverse": False, "must_contain": "job count"},
+    "ignore reverseJobs": {"expect_pass": False, "reverse": True, "must_contain": "first_photon mismatch"},
+    "wrong workgroups count": {"expect_pass": False, "reverse": False, "must_contain": "dispatch/workgroups mismatch"},
+    "wrong workgroups y dimension": {"expect_pass": False, "reverse": False, "must_contain": "dispatch/workgroups mismatch"},
+    "wrong photons per job count": {"expect_pass": False, "reverse": False, "must_contain": "job_photons mismatch"},
+    "wrong settings in later job": {"expect_pass": False, "reverse": False, "must_contain": "settings mismatch"},
+    "partial 4-byte uniform write changes beam width": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
+    "non-zero offset uniform write": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
+    "copyBufferToBuffer into uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
+    "clearBuffer on uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
+    "second uniform buffer created": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
+    "mappedAtCreation uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
+    "dispatchWorkgroupsIndirect used": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
+}
+
+STUB_T22_RIGHT_CASES: tuple[str, ...] = (
+    "energy_9",
+    "energy_513",
+    "cutoff_9",
+    "photons_999",
+    "photons_400000001",
+    "photonsPerJob_0",
+    "bad_table_byte",
+    "face_inside_box",
+    "dir_out_of_box",
+    "beam1_on_side_face",
+    "beam_neg1",
+    "beam10_face_14_0_0",
+    "beam10_face_n14_0_0",
+    "beam10_face_0_14_0",
+    "beam10_face_0_n14_0",
+    "grazing_dir",
+    "dir_len_1001",
+    "dir_len_100005",
+    "workgroups_65536",
+    "face_15_dir_001",
+    "start_energy_nan",
+    "photons_1000_5",
+    "device_destroyed",
+    "scope_validation",
+    "scope_oom",
+    "scope_internal",
+    "filler_deadbeef_detected",
+)
+
+STUB_T22_MUTANT_SPECS: dict[str, tuple[str, ...]] = {
+    "missing energy refusal": ("energy_9", "energy_513"),
+    "missing energy_513 refusal": ("energy_513",),
+    "missing cutoff_9 refusal": ("cutoff_9",),
+    "missing photons_999 refusal": ("photons_999",),
+    "missing photons_400000001 refusal": ("photons_400000001",),
+    "missing photonsPerJob_0 refusal": ("photonsPerJob_0",),
+    "missing bad_table_byte refusal": ("bad_table_byte",),
+    "missing face_inside_box refusal": ("face_inside_box",),
+    "missing dir_out_of_box refusal": ("dir_out_of_box",),
+    "missing beam1_on_side_face refusal": ("beam1_on_side_face",),
+    "missing beam_neg1 refusal": ("beam_neg1",),
+    "missing beam10_face_14_0_0 refusal": ("beam10_face_14_0_0",),
+    "square checked only on + side": ("beam10_face_n14_0_0", "beam10_face_0_n14_0"),
+    "square checked only along x": ("beam10_face_0_14_0", "beam10_face_0_n14_0"),
+    "missing beam10_face_0_n14_0 refusal": ("beam10_face_0_n14_0",),
+    "missing grazing_dir refusal": ("grazing_dir",),
+    "missing dir_len_1001 refusal": ("dir_len_1001",),
+    "missing dir_len_100005 refusal": ("dir_len_100005",),
+    "missing workgroups_65536 refusal": ("workgroups_65536",),
+    "missing face_15_dir_001 refusal": ("face_15_dir_001",),
+    "missing NaN refusal": ("start_energy_nan",),
+    "missing photons_1000_5 refusal": ("photons_1000_5",),
+    "missing device-lost check": ("device_destroyed",),
+    "error scope ignored": ("scope_validation", "scope_oom", "scope_internal"),
+    "missing out-of-memory scope": ("scope_oom",),
+    "missing internal scope": ("scope_internal",),
+    "run() resolves without buffers": tuple(c for c in STUB_T22_RIGHT_CASES if c != "filler_deadbeef_detected"),
+    "readBufferWithFiller ignores 0xDEADBEEF": ("filler_deadbeef_detected",),
+}
+
+
+def _check_mutant_shader_hash(got_sha: Any, control_sha: str, must_differ: bool) -> list[str]:
+    if not isinstance(got_sha, str) or not _HEX64_RE.fullmatch(got_sha):
+        return ["missing_or_invalid_shader_sha256"]
+    if must_differ and got_sha == control_sha:
+        return ["mutant_shader_hash_identical_to_control"]
+    if (not must_differ) and got_sha != control_sha:
+        return ["unexpected_shader_hash_change"]
+    return []
+
+
+def judge_stub_t3_mutant(
+    entry: Any,
+    committed_combined: str,
+    committed_hashes: list[str],
+) -> tuple[bool, list[str], CheckResult]:
+    """Point 16: Test 3 wrong version must be complete, differ in at least one shader hash, and fail on its intended metric(s)."""
+    if not isinstance(entry, dict):
+        cr = check_test3_summary(None)
+        return False, ["missing_entry"], cr
+    name = str(entry.get("name", ""))
+    spec = STUB_T3_MUTANT_SPECS.get(name)
+    cr = check_test3_summary(entry)
+    if spec is None:
+        return False, [f"unknown_mutant:{name}"], cr
+    errs: list[str] = []
+    errs.extend(check_small_status_fields(entry, require_filler=False))
+    if not isinstance(entry.get("pass"), bool):
+        errs.append("missing_or_invalid_pass")
+    elif entry["pass"] is not False:
+        errs.append("mutant_reported_pass_true")
+
+    # Shader hash must be valid and at least one shader hash must differ from committed device_test.ts
+    sh_comb = entry.get("shader_sha256")
+    sh_list = entry.get("shader_hashes")
+    if not isinstance(sh_comb, str) or not _HEX64_RE.fullmatch(sh_comb):
+        errs.append("missing_or_invalid_shader_sha256")
+    if (
+        not isinstance(sh_list, list)
+        or len(sh_list) != len(committed_hashes)
+        or not all(isinstance(h, str) and _HEX64_RE.fullmatch(h) for h in sh_list)
+    ):
+        errs.append("missing_or_invalid_shader_hashes")
+    elif sh_list == committed_hashes and sh_comb == committed_combined:
+        errs.append("no_shader_hash_differs_from_committed")
+
+    worst = entry.get("worst")
+    if not isinstance(worst, dict):
+        errs.append("missing_worst_dict")
+        return False, errs, cr
+    if set(worst.keys()) != set(TEST3_WORST_LIMITS.keys()):
+        errs.append("incomplete_or_extra_worst_keys")
+        return False, errs, cr
+
+    exp_failed = set(spec["failed_metrics"])
+    exp_nan = set(spec["nan_metrics"])
+    got_failed: set[str] = set()
+    got_nan: set[str] = set()
+    for k, lim in TEST3_WORST_LIMITS.items():
+        raw_v = worst[k]
+        fv = _as_float(raw_v)
+        if not math.isfinite(fv):
+            got_nan.add(k)
+        elif fv > lim:
+            got_failed.add(k)
+    if got_nan != exp_nan:
+        errs.append(f"nan_metrics_mismatch(got={sorted(got_nan)}, exp={sorted(exp_nan)})")
+    if got_failed != exp_failed:
+        errs.append(f"failed_metrics_mismatch(got={sorted(got_failed)}, exp={sorted(exp_failed)})")
+    if cr.passed:
+        errs.append("check_test3_summary_passed")
+    return len(errs) == 0, errs, cr
+
+
+def judge_stub_t2_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str], CheckResult]:
+    if not isinstance(entry, dict) or not isinstance(entry.get("result"), dict):
+        return False, ["missing_result"], check_test2_unit(None, None)
+    name = str(entry.get("name", ""))
+    spec = STUB_T2_MUTANT_SPECS.get(name)
+    res = entry["result"]
+    cr = check_test2_unit(res.get("u0"), res.get("umax"))
+    if spec is None:
+        return False, [f"unknown_mutant:{name}"], cr
+    errs = check_small_status_fields(res, require_filler=True)
+    errs.extend(_check_mutant_shader_hash(res.get("shader_sha256"), control_sha, bool(spec["shader_differs"])))
+    for k in ("u0", "umax"):
+        if k not in res:
+            errs.append(f"missing_field:{k}")
+    for k in spec["non_finite"]:
+        if k in res and math.isfinite(_as_float(res[k])):
+            errs.append(f"expected_non_finite:{k}")
+    for k in spec["finite"]:
+        if k in res and not math.isfinite(_as_float(res[k])):
+            errs.append(f"unexpected_non_finite:{k}")
+    if cr.passed:
+        errs.append("mutant_passed_check")
+    return len(errs) == 0, errs, cr
+
+
+def judge_stub_t6_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str], CheckResult]:
+    if not isinstance(entry, dict) or not isinstance(entry.get("result"), dict):
+        return False, ["missing_result"], check_test6_summary(None, None)
+    name = str(entry.get("name", ""))
+    spec = STUB_T6_MUTANT_SPECS.get(name)
+    res = entry["result"]
+    filler_flag = res["fillerFound"] if isinstance(res.get("fillerFound"), bool) else True
+    cr = check_test6_summary(res.get("size"), res.get("bad"), filler_flag)
+    if spec is None:
+        return False, [f"unknown_mutant:{name}"], cr
+    errs = check_small_status_fields(res, require_filler=True)
+    errs.extend(_check_mutant_shader_hash(res.get("shader_sha256"), control_sha, bool(spec["shader_differs"])))
+    sz = _as_int_strict(res.get("size"))
+    bd = _as_int_strict(res.get("bad"))
+    if sz is None or bd is None:
+        errs.append("missing_or_non_int_size_or_bad")
+    else:
+        if sz != spec["expect_size"]:
+            errs.append(f"size_mismatch(got={sz}, exp={spec['expect_size']})")
+        if spec["expect_bad_gt0"] and not (bd > 0):
+            errs.append(f"expected_bad_gt_0(got={bd})")
+        if (not spec["expect_bad_gt0"]) and bd != 0:
+            errs.append(f"expected_bad_eq_0(got={bd})")
+    if cr.passed:
+        errs.append("mutant_passed_check")
+    return len(errs) == 0, errs, cr
+
+
+def judge_stub_t7_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str], CheckResult]:
+    if not isinstance(entry, dict) or not isinstance(entry.get("result"), dict):
+        return False, ["missing_result"], check_test7_summary(None, None)
+    name = str(entry.get("name", ""))
+    spec = STUB_T7_MUTANT_SPECS.get(name)
+    res = entry["result"]
+    filler_flag = res["fillerFound"] if isinstance(res.get("fillerFound"), bool) else True
+    cr = check_test7_summary(res.get("outside"), res.get("chi2"), filler_flag)
+    if spec is None:
+        return False, [f"unknown_mutant:{name}"], cr
+    errs = check_small_status_fields(res, require_filler=True)
+    errs.extend(_check_mutant_shader_hash(res.get("shader_sha256"), control_sha, bool(spec["shader_differs"])))
+    out_n = _as_int_strict(res.get("outside"))
+    chi_f = _as_float(res.get("chi2"))
+    if out_n is None or not math.isfinite(chi_f):
+        errs.append("missing_or_non_finite_outside_or_chi2")
+    else:
+        if spec["expect_outside_gt0"] and not (out_n > 0):
+            errs.append(f"expected_outside_gt_0(got={out_n})")
+        if (not spec["expect_outside_gt0"]) and out_n != 0:
+            errs.append(f"expected_outside_eq_0(got={out_n})")
+        if spec["expect_chi2_fail"] is True and not (chi_f >= TEST7_CHI2_LIMIT):
+            errs.append(f"expected_chi2_fail(got={chi_f})")
+        if spec["expect_chi2_fail"] is False and not (chi_f < TEST7_CHI2_LIMIT):
+            errs.append(f"expected_chi2_pass(got={chi_f})")
+    if cr.passed:
+        errs.append("mutant_passed_check")
+    return len(errs) == 0, errs, cr
+
+
+def judge_stub_t10_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str], CheckResult]:
+    if not isinstance(entry, dict) or not isinstance(entry.get("result"), dict):
+        return False, ["missing_result"], check_test10_summary([])
+    name = str(entry.get("name", ""))
+    spec = STUB_T10_MUTANT_SPECS.get(name)
+    res = entry["result"]
+    raw_stats = res.get("energyStats")
+    cr = check_test10_summary(list(raw_stats)) if isinstance(raw_stats, list) else check_test10_summary([])
+    if spec is None:
+        return False, [f"unknown_mutant:{name}"], cr
+    errs = check_small_status_fields(res, require_filler=False)
+    errs.extend(_check_mutant_shader_hash(res.get("shader_sha256"), control_sha, bool(spec["shader_differs"])))
+    if not isinstance(raw_stats, list) or len(raw_stats) != len(TEST10_REQUIRED_ENERGIES):
+        errs.append("incomplete_energyStats")
+        return False, errs, cr
+    seen_e: list[float] = []
+    w_chi2, w_erel, bad_ok = 0.0, 0.0, 0
+    for item in raw_stats:
+        if not isinstance(item, dict):
+            errs.append("invalid_energyStats_item")
+            return False, errs, cr
+        ev = _as_float(item.get("E"))
+        cv = _as_float(item.get("chi2"))
+        er = _as_float(item.get("maxERel"))
+        bo = _as_int_strict(item.get("badOk"))
+        if bo is None or not (math.isfinite(ev) and math.isfinite(cv) and math.isfinite(er)):
+            errs.append("non_finite_or_missing_energyStats_value")
+            return False, errs, cr
+        seen_e.append(ev)
+        w_chi2 = max(w_chi2, cv)
+        w_erel = max(w_erel, er)
+        bad_ok += bo
+    if sorted(seen_e) != sorted(TEST10_REQUIRED_ENERGIES):
+        errs.append(f"energies_mismatch:{seen_e}")
+    if spec["expect_chi2_fail"] is True and not (w_chi2 >= TEST10_CHI2_LIMIT):
+        errs.append(f"expected_chi2_fail(got={w_chi2})")
+    if spec["expect_chi2_fail"] is False and not (w_chi2 < TEST10_CHI2_LIMIT):
+        errs.append(f"expected_chi2_pass(got={w_chi2})")
+    if spec["expect_erel_fail"] is True and not (w_erel > TEST10_ENERGY_REL_LIMIT):
+        errs.append(f"expected_erel_fail(got={w_erel})")
+    if spec["expect_erel_fail"] is False and not (w_erel <= TEST10_ENERGY_REL_LIMIT):
+        errs.append(f"expected_erel_pass(got={w_erel})")
+    if spec["expect_badok_gt0"] is True and not (bad_ok > 0):
+        errs.append(f"expected_badok_gt_0(got={bad_ok})")
+    if spec["expect_badok_gt0"] is False and bad_ok != 0:
+        errs.append(f"expected_badok_eq_0(got={bad_ok})")
+    if cr.passed:
+        errs.append("mutant_passed_check")
+    return len(errs) == 0, errs, cr
+
+
+def judge_stub_t11a_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str], CheckResult]:
+    if not isinstance(entry, dict) or not isinstance(entry.get("result"), dict):
+        return False, ["missing_result"], check_test11a_summary(None, None, None)
+    name = str(entry.get("name", ""))
+    spec = STUB_T11A_MUTANT_SPECS.get(name)
+    res = entry["result"]
+    cr = check_test11a_summary(res.get("worstDot"), res.get("worstComp"), res.get("worstChi2"))
+    if spec is None:
+        return False, [f"unknown_mutant:{name}"], cr
+    errs = check_small_status_fields(res, require_filler=False)
+    errs.extend(_check_mutant_shader_hash(res.get("shader_sha256"), control_sha, bool(spec["shader_differs"])))
+    nan_fields = set(spec["nan_fields"])
+    vals: dict[str, float] = {}
+    for k in ("worstDot", "worstComp", "worstChi2"):
+        if k not in res:
+            errs.append(f"missing_field:{k}")
+            continue
+        fv = _as_float(res[k])
+        vals[k] = fv
+        if k in nan_fields:
+            if math.isfinite(fv):
+                errs.append(f"expected_non_finite:{k}")
+        else:
+            if not math.isfinite(fv):
+                errs.append(f"unexpected_non_finite:{k}")
+    if not nan_fields and len(vals) == 3 and all(math.isfinite(v) for v in vals.values()):
+        if spec["dot_fail"] is True and not (vals["worstDot"] > TEST11_DOT_LIMIT):
+            errs.append(f"expected_dot_fail(got={vals['worstDot']})")
+        if spec["dot_fail"] is False and not (vals["worstDot"] <= TEST11_DOT_LIMIT):
+            errs.append(f"expected_dot_pass(got={vals['worstDot']})")
+        if spec["comp_fail"] is True and not (vals["worstComp"] > TEST11_COMP_LIMIT):
+            errs.append(f"expected_comp_fail(got={vals['worstComp']})")
+        if spec["comp_fail"] is False and not (vals["worstComp"] <= TEST11_COMP_LIMIT):
+            errs.append(f"expected_comp_pass(got={vals['worstComp']})")
+        if spec["chi2_fail"] is True and not (vals["worstChi2"] >= TEST11_PHI_CHI2_LIMIT):
+            errs.append(f"expected_chi2_fail(got={vals['worstChi2']})")
+        if spec["chi2_fail"] is False and not (vals["worstChi2"] < TEST11_PHI_CHI2_LIMIT):
+            errs.append(f"expected_chi2_pass(got={vals['worstChi2']})")
+    if cr.passed:
+        errs.append("mutant_passed_check")
+    return len(errs) == 0, errs, cr
+
+
+def judge_stub_harness_mutant(entry: Any, committed_t3_hashes: list[str]) -> tuple[bool, list[str]]:
+    """Point 8 & 16: validate harness scope mutant and device_test.ts scope/lost-device mutants."""
+    if not isinstance(entry, dict):
+        return False, ["missing_entry"]
+    name = str(entry.get("name", ""))
+    spec = STUB_HARNESS_MUTANT_SPECS.get(name)
+    if spec is None:
+        return False, [f"unknown_mutant:{name}"]
+    errs: list[str] = []
+    if not isinstance(entry.get("pass"), bool) or entry["pass"] is not False:
+        errs.append("expected_pass_false")
+    if spec["kind"] == "harness_scope":
+        se = entry.get("scopeErrors")
+        if not isinstance(se, list) or len(se) == 0 or not all(isinstance(x, str) and x.strip() for x in se):
+            errs.append("missing_scopeErrors")
+    elif spec["kind"] == "device_test_error":
+        # Must fail with pass=False even though all 8 math metrics are present, finite, and within limits
+        worst = entry.get("worst")
+        if not isinstance(worst, dict) or set(worst.keys()) != set(TEST3_WORST_LIMITS.keys()):
+            errs.append("incomplete_worst_metrics")
+        else:
+            for k, lim in TEST3_WORST_LIMITS.items():
+                fv = _as_float(worst[k])
+                if not math.isfinite(fv) or fv > lim:
+                    errs.append(f"expected_finite_within_limit:{k}={fv}")
+        sh_list = entry.get("shader_hashes")
+        if not isinstance(sh_list, list) or not all(isinstance(h, str) and h in committed_t3_hashes for h in sh_list):
+            errs.append("unexpected_shader_hash_in_device_test_error")
+    return len(errs) == 0, errs
+
+
+def judge_stub_t17_case(entry: Any, stub_engine_shader_sha: str) -> tuple[bool, list[str], list[str]]:
+    """Point 10 & 16: judge each Test 17 stub case using Python verify_engine_run_meta on real recorded data."""
+    if not isinstance(entry, dict):
+        return False, ["missing_entry"], []
+    name = str(entry.get("name", ""))
+    spec_meta = STUB_T17_CASE_SPECS.get(name)
+    if spec_meta is None:
+        return False, [f"unknown_case:{name}"], []
+    run_spec = {
+        "id": "17_stub",
+        "settings": {
+            "seed": planned_seed(17),
+            "photons": 1_000_000,
+            "photonsPerJob": 200_000,
+            "startEnergy": 510.99891,
+            "cutoff": 10.0,
+            "beamSize": 10.0,
+            "face": [0.0, 0.0, 0.0],
+            "direction": [0.0, 0.0, 1.0],
+            "reverseJobs": bool(spec_meta["reverse"]),
+        },
+    }
+    meta_errs = verify_engine_run_meta(run_spec, entry.get("run"), stub_engine_shader_sha)
+    got_pass = len(meta_errs) == 0
+    judge_errs: list[str] = []
+    if spec_meta["expect_pass"]:
+        if not got_pass:
+            judge_errs.append(f"right_case_failed: {'; '.join(meta_errs)}")
+    else:
+        if got_pass:
+            judge_errs.append("mutant_passed_verify_engine_run_meta")
+        else:
+            must_sub = str(spec_meta["must_contain"])
+            if not any(must_sub in e for e in meta_errs):
+                judge_errs.append(f"wrong_failure_reason(expected '{must_sub}', got {meta_errs})")
+    return len(judge_errs) == 0, judge_errs, meta_errs
+
+
+def judge_stub_t22_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str]]:
+    """Point 16: Test 22 wrong version must run ALL 27 cases; ONLY its expected refusal(s) are false and all others true."""
+    if not isinstance(entry, dict):
+        return False, ["missing_entry"]
+    name = str(entry.get("name", ""))
+    exp_unrefused = STUB_T22_MUTANT_SPECS.get(name)
+    if exp_unrefused is None:
+        return False, [f"unknown_mutant:{name}"]
+    errs: list[str] = []
+    errs.extend(_check_mutant_shader_hash(entry.get("shader_sha256"), control_sha, False))
+    if not isinstance(entry.get("pass"), bool) or entry["pass"] is not False:
+        errs.append("expected_pass_false")
+    cases = entry.get("cases")
+    if not isinstance(cases, list):
+        errs.append("missing_cases_list")
+        return False, errs
+    got_names = [str(c.get("name", "")) for c in cases if isinstance(c, dict)]
+    name_errs = verify_expected_case_names(got_names, STUB_T22_RIGHT_CASES)
+    if name_errs:
+        errs.extend(name_errs)
+        return False, errs
+    by_name: dict[str, bool] = {}
+    for c in cases:
+        if not isinstance(c, dict) or not isinstance(c.get("refused"), bool):
+            errs.append("invalid_case_refused_type")
+            return False, errs
+        by_name[str(c["name"])] = c["refused"]
+    got_unrefused = tuple(n for n in STUB_T22_RIGHT_CASES if not by_name[n])
+    if set(got_unrefused) != set(exp_unrefused):
+        errs.append(f"unrefused_mismatch(got={list(got_unrefused)}, exp={list(exp_unrefused)})")
+    return len(errs) == 0, errs

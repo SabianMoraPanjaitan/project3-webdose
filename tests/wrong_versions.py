@@ -19,6 +19,7 @@ from scipy import integrate
 
 from checks import (
     EXPECTED_ENGINE_CHECKS,
+    STUB_T22_RIGHT_CASES,
     T15A_BITS,
     TEST10_REQUIRED_ENERGIES,
     CheckResult,
@@ -26,8 +27,10 @@ from checks import (
     check_engine_constants,
     check_engine_wgsl_checks,
     check_run_invariants,
+    check_small_status_fields,
     check_test1_philox,
     check_test2_unit,
+    check_test3_shader_hashes,
     check_test3_summary,
     check_test4_table,
     check_test5_add64,
@@ -52,8 +55,17 @@ from checks import (
     check_test18_random_beam,
     check_test20_six_axes,
     expected_t15a_counts,
+    extract_device_test_shader_hashes,
     judge_job_time_result,
+    judge_stub_t2_mutant,
+    judge_stub_t3_mutant,
+    judge_stub_t6_mutant,
+    judge_stub_t7_mutant,
+    judge_stub_t10_mutant,
+    judge_stub_t11a_mutant,
+    judge_stub_t22_mutant,
     kn_cdf_edges,
+    parse_canonical_uint_str,
     planned_seed,
     validate_chrome_version,
     validate_driver_version,
@@ -595,10 +607,18 @@ def _eval_t15_static() -> list[MutantOutcome]:
     nb_text = "\n".join(EXPECTED_ENGINE_CHECKS[:2]) + "\n/* outer /* inner */ " + EXPECTED_ENGINE_CHECKS[2] + " */\n" + "\n".join(EXPECTED_ENGINE_CHECKS[3:]) + "\n"
     r_nb = check_engine_wgsl_checks(nb_text)
     outcomes.append(MutantOutcome("15_static", "nested-block-commented check W_ERRORS+2u", True, False, r_nb.passed, r_nb.limit, r_nb.measured, "FAIL"))
-    # Point 12: precheck(false, W_ERRORS + 8u) must NOT count as check(...)
-    pre_text = "\n".join(EXPECTED_ENGINE_CHECKS[:8]) + "\nprecheck(false, W_ERRORS + 8u)\n"
-    r_pre = check_engine_wgsl_checks(pre_text)
-    outcomes.append(MutantOutcome("15_static", "precheck(false, W_ERRORS+8u) rejected", True, False, r_pre.passed, r_pre.limit, r_pre.measured, "FAIL"))
+    # Point 12: precheck, Unicode letters (π, é, 中), combining mark (e + U+0301), and member access must NOT count as check(...)
+    for bad_prefix, lbl in (
+        ("pre", "precheck(false, W_ERRORS+8u) rejected"),
+        ("\u03c0", "Unicode pi-check(false, W_ERRORS+8u) rejected"),
+        ("\u00e9", "Unicode e-acute-check(false, W_ERRORS+8u) rejected"),
+        ("e\u0301", "combining accent e+U+0301 check rejected"),
+        ("\u4e2d", "CJK identifier prefix check rejected"),
+        ("obj.", "member obj.check rejected"),
+    ):
+        bad_text = "\n".join(EXPECTED_ENGINE_CHECKS[:8]) + f"\n{bad_prefix}check(false, W_ERRORS + 8u)\n"
+        r_bad = check_engine_wgsl_checks(bad_text)
+        outcomes.append(MutantOutcome("15_static", lbl, True, False, r_bad.passed, r_bad.limit, r_bad.measured, "FAIL"))
     return outcomes
 
 
@@ -755,6 +775,24 @@ def _eval_constants_checks() -> list[MutantOutcome]:
         (d / "make_table.py").write_text("s = 'a # b'; MAGIC = 98765\n", encoding="utf-8")
         r_py_sq = check_engine_constants(d)
         outcomes.append(MutantOutcome("constants", "Python # inside single-quoted string does not hide 98765", True, False, r_py_sq.passed, r_py_sq.limit, r_py_sq.measured, "FAIL"))
+        (d / "make_table.py").write_text("MASS = 510.99891\n", encoding="utf-8")
+
+        # Point 13 (second check): regex literals with quotes, / inside [...], \/, after return/(/=/,, inside ${...}, while division stays division
+        for lbl, ts_src, exp_pass in (
+            ("TS regex /\"/ before string does not hide 98765", 'const r = /"/; const u = "http://localhost"; const x = 98765;\n', False),
+            ("TS regex with / and quotes inside [...] does not hide 98765", 'const r = /[/"\']+/g; const u = "http://localhost"; const x = 98765;\n', False),
+            ("TS regex with escaped \\/ and quote does not hide 98765", 'const r = /a\\/"b/; const u = "http://localhost"; const x = 98765;\n', False),
+            ("TS regex after return does not hide 98765", 'function f() { return /"/; } const u = "http://localhost"; const x = 98765;\n', False),
+            ("TS regex after ( and , does not hide 98765", 'foo(/"/, /\'/); const u = "http://localhost"; const x = 98765;\n', False),
+            ("TS regex inside ${...} template expr does not hide 98765", 'const s = `${/[/"\']/.test(a)} // not comment`; const x = 98765;\n', False),
+            ("TS number inside regex literal searched", 'const r = /98765/;\n', False),
+            ("TS unterminated regex fails safely", 'const r = /unterminated\n', False),
+            ("RIGHT TS division stays division and comment stays free", 'const a = (b + 1) / 2 / (c + 1); // 98765 in comment\n', True),
+            ("RIGHT TS compound /= division stays division and comment stays free", 'let a = 1; a /= 2; // 98765 in comment\n', True),
+        ):
+            (d / "engine.ts").write_text(ts_src, encoding="utf-8")
+            r_re = check_engine_constants(d)
+            outcomes.append(MutantOutcome("constants", lbl, True, exp_pass, r_re.passed, r_re.limit, r_re.measured, "PASS" if exp_pass else "FAIL"))
     return outcomes
 
 
@@ -798,7 +836,7 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
             "workgroups_y": 1,
             "workgroups_z": 1,
             "dispatches": [{"x": math.ceil(200_000 / 64), "y": 1, "z": 1}],
-            "settings": dict(base_job_settings),
+            "settings": {**base_job_settings, "first_photon": i * 200_000, "job_photons": 200_000},
         }
         for i in range(5)
     ]
@@ -806,10 +844,12 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
         "deviceLost": False,
         "fillerFound": False,
         "scopeError": None,
+        "uncapturedError": None,
+        "recorderError": None,
         "requested_run_number": req_rn,
         "shaders": [sha],
         "jobs": good_jobs,
-        "actual_settings": dict(base_job_settings),
+        "actual_settings": {**base_job_settings, "first_photon": 0, "job_photons": 200_000},
     }
 
     def run_case(name: str, data: dict | None, exp_pass: bool, sp: dict = spec) -> None:
@@ -847,11 +887,13 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
 
     # Point 29: direct start (skip_run_wrapper=True) uses the exact same recorder (shaders, jobs, settings)
     sp_skip = {"id": "15c", "skip_run_wrapper": True, "settings": {**spec["settings"], "photons": 20_000, "firstPhoton": 399_980_000}}
-    skip_settings = {**base_job_settings, "photons": 20_000}
+    skip_settings = {**base_job_settings, "photons": 20_000, "first_photon": 399_980_000, "job_photons": 20_000}
     d_skip_ok = {
         "deviceLost": False,
         "fillerFound": False,
         "scopeError": None,
+        "uncapturedError": None,
+        "recorderError": None,
         "requested_run_number": req_rn,
         "shaders": [sha],
         "jobs": [{
@@ -902,6 +944,47 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     d = copy.deepcopy(good_data); d["jobs"][2]["settings"]["runNumber"] = req_rn + 1
     run_case("wrong runNumber in later job (job[2])", d, False)
 
+    # Point 10 (second check): missing gap/unused/dispatches, dispatches != x/y/z, recorderError
+    d = copy.deepcopy(good_data); del d["jobs"][4]["settings"]["gap"]
+    run_case("missing gap in last job settings", d, False)
+
+    d = copy.deepcopy(good_data); del d["jobs"][4]["settings"]["unused"]
+    run_case("missing unused in last job settings", d, False)
+
+    d = copy.deepcopy(good_data); del d["actual_settings"]["gap"]
+    run_case("missing gap in actual_settings", d, False)
+
+    d = copy.deepcopy(good_data); del d["actual_settings"]["unused"]
+    run_case("missing unused in actual_settings", d, False)
+
+    d = copy.deepcopy(good_data); del d["jobs"][4]["dispatches"]
+    run_case("missing dispatches list in job", d, False)
+
+    d = copy.deepcopy(good_data); d["jobs"][4]["dispatches"][0]["y"] = 2
+    run_case("dispatches[0].y disagrees with workgroups_y", d, False)
+
+    d = copy.deepcopy(good_data); d["recorderError"] = "partial_or_offset_uniform_write(offset=24, size=4)"
+    run_case("recorderError partial uniform write rejected", d, False)
+
+    # Point 38: missing or wrong-typed status fields MUST fail (never default to no-error)
+    for miss_k in ("fillerFound", "deviceLost", "scopeError", "uncapturedError", "recorderError"):
+        d = copy.deepcopy(good_data)
+        del d[miss_k]
+        run_case(f"missing {miss_k} rejected (point 38)", d, False)
+    d = copy.deepcopy(good_data); d["fillerFound"] = 0
+    run_case("wrong type fillerFound=0 rejected (point 38)", d, False)
+    d = copy.deepcopy(good_data); d["deviceLost"] = "false"
+    run_case("wrong type deviceLost='false' rejected (point 38)", d, False)
+    d = copy.deepcopy(good_data); d["scopeError"] = False
+    run_case("wrong type scopeError=False rejected (point 38)", d, False)
+
+    # Point 38 small-test status fields helper
+    outcomes.append(MutantOutcome("meta", "RIGHT small status fields (with filler)", True, True, len(check_small_status_fields({"deviceLost": False, "scopeErrors": [], "fillerFound": False}, require_filler=True)) == 0, "all present & false/empty", "OK", "PASS"))
+    outcomes.append(MutantOutcome("meta", "small status missing fillerFound rejected", True, False, len(check_small_status_fields({"deviceLost": False, "scopeErrors": []}, require_filler=True)) == 0, "fillerFound required", "; ".join(check_small_status_fields({"deviceLost": False, "scopeErrors": []}, require_filler=True)), "FAIL"))
+    outcomes.append(MutantOutcome("meta", "small status missing deviceLost rejected", True, False, len(check_small_status_fields({"scopeErrors": [], "fillerFound": False}, require_filler=True)) == 0, "deviceLost required", "; ".join(check_small_status_fields({"scopeErrors": [], "fillerFound": False}, require_filler=True)), "FAIL"))
+    outcomes.append(MutantOutcome("meta", "small status missing scopeErrors rejected", True, False, len(check_small_status_fields({"deviceLost": False, "fillerFound": False}, require_filler=True)) == 0, "scopeErrors required", "; ".join(check_small_status_fields({"deviceLost": False, "fillerFound": False}, require_filler=True)), "FAIL"))
+    outcomes.append(MutantOutcome("meta", "small status wrong type scopeErrors='ok' rejected", True, False, len(check_small_status_fields({"deviceLost": False, "scopeErrors": "ok"}, require_filler=False)) == 0, "list[str]", "; ".join(check_small_status_fields({"deviceLost": False, "scopeErrors": "ok"}, require_filler=False)), "FAIL"))
+
     d = copy.deepcopy(good_data); d["actual_settings"] = None
     run_case("missing actual_settings", d, False)
 
@@ -943,6 +1026,8 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     jt_job_settings = {
         "seed": planned_seed(9),
         "runNumber": jt_rn,
+        "first_photon": 0,
+        "job_photons": jt_n,
         "startEnergy": float(np.float32(ELECTRON_MASS_KEV)),
         "cutoff": float(np.float32(10.0)),
         "beamSize": float(np.float32(10.0)),
@@ -964,6 +1049,8 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
             "fillerFound": False,
             "deviceLost": False,
             "scopeError": None,
+            "uncapturedError": None,
+            "recorderError": None,
             "shaders": [sha],
             "actual_settings": dict(jt_job_settings),
             "jobs": [{
@@ -1067,6 +1154,78 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     outcomes.append(MutantOutcome("meta", "shortened Chrome 159.0.0.0 rejected", True, False, validate_chrome_version("159.0.0.0"), "not x.0.0.0", "159.0.0.0", "FAIL"))
     outcomes.append(MutantOutcome("meta", "unknown Chrome rejected", True, False, validate_chrome_version("unknown"), "full version", "unknown", "FAIL"))
     outcomes.append(MutantOutcome("meta", "unknown driver rejected", True, False, validate_driver_version("unknown"), "real driver", "unknown", "FAIL"))
+
+    # Point 37: Test 3 shader hashes compared against committed tests/device_test.ts
+    from pathlib import Path
+    dev_ts_path = Path(__file__).resolve().parent / "device_test.ts"
+    exp_t3_comb, exp_t3_hashes = extract_device_test_shader_hashes(dev_ts_path)
+    outcomes.append(MutantOutcome("3", "RIGHT committed device_test.ts 5 shader hashes", True, True, len(check_test3_shader_hashes(exp_t3_comb, exp_t3_hashes, exp_t3_comb, exp_t3_hashes)) == 0, "exact 5 + combined", "OK", "PASS"))
+    outcomes.append(MutantOutcome("3", "fake 64-a test 3 shader hashes rejected (point 37)", True, False, len(check_test3_shader_hashes("a" * 64, ["a" * 64] * 5, exp_t3_comb, exp_t3_hashes)) == 0, "exact committed hashes", "; ".join(check_test3_shader_hashes("a" * 64, ["a" * 64] * 5, exp_t3_comb, exp_t3_hashes)), "FAIL"))
+    outcomes.append(MutantOutcome("3", "missing 5th test 3 shader hash rejected (point 37)", True, False, len(check_test3_shader_hashes(exp_t3_comb, exp_t3_hashes[:4], exp_t3_comb, exp_t3_hashes)) == 0, "5 hashes", "; ".join(check_test3_shader_hashes(exp_t3_comb, exp_t3_hashes[:4], exp_t3_comb, exp_t3_hashes)), "FAIL"))
+    outcomes.append(MutantOutcome("3", "extra 6th test 3 shader hash rejected (point 37)", True, False, len(check_test3_shader_hashes(exp_t3_comb, exp_t3_hashes + ["b" * 64], exp_t3_comb, exp_t3_hashes)) == 0, "5 hashes", "; ".join(check_test3_shader_hashes(exp_t3_comb, exp_t3_hashes + ["b" * 64], exp_t3_comb, exp_t3_hashes)), "FAIL"))
+    altered_h = list(exp_t3_hashes); altered_h[2] = "b" * 64
+    outcomes.append(MutantOutcome("3", "altered 1 test 3 shader hash rejected (point 37)", True, False, len(check_test3_shader_hashes(exp_t3_comb, altered_h, exp_t3_comb, exp_t3_hashes)) == 0, "exact committed hashes", "; ".join(check_test3_shader_hashes(exp_t3_comb, altered_h, exp_t3_comb, exp_t3_hashes)), "FAIL"))
+    outcomes.append(MutantOutcome("3", "altered combined test 3 hash rejected (point 37)", True, False, len(check_test3_shader_hashes("b" * 64, exp_t3_hashes, exp_t3_comb, exp_t3_hashes)) == 0, "exact combined hash", "; ".join(check_test3_shader_hashes("b" * 64, exp_t3_hashes, exp_t3_comb, exp_t3_hashes)), "FAIL"))
+
+    # Point 16: stub mutant judges MUST reject empty, incomplete, wrong-reason, unexpected-NaN, or unmodified-shader results
+    good_t3_mut = {
+        "name": "sine wrong by 0.001",
+        "added": False,
+        "pass": False,
+        "worst": {**good_t3["worst"], "sin_abs": 0.001},
+        "deviceLost": False,
+        "scopeErrors": [],
+        "shader_sha256": "f" * 64,
+        "shader_hashes": [exp_t3_hashes[0], "f" * 64, exp_t3_hashes[2], exp_t3_hashes[3], exp_t3_hashes[4]],
+    }
+    ok_m, je_m, _ = judge_stub_t3_mutant(good_t3_mut, exp_t3_comb, exp_t3_hashes)
+    outcomes.append(MutantOutcome("meta", "RIGHT stub t3 mutant judged valid (point 16)", True, True, ok_m, "valid intended fail", "OK" if ok_m else "; ".join(je_m), "PASS"))
+    ok_m, je_m, _ = judge_stub_t3_mutant({"name": "sine wrong by 0.001"}, exp_t3_comb, exp_t3_hashes)
+    outcomes.append(MutantOutcome("meta", "empty stub t3 mutant rejected (point 16)", True, False, ok_m, "complete result", "; ".join(je_m), "FAIL"))
+    same_h_mut = copy.deepcopy(good_t3_mut); same_h_mut["shader_sha256"] = exp_t3_comb; same_h_mut["shader_hashes"] = list(exp_t3_hashes)
+    ok_m, je_m, _ = judge_stub_t3_mutant(same_h_mut, exp_t3_comb, exp_t3_hashes)
+    outcomes.append(MutantOutcome("meta", "stub t3 mutant with unchanged committed hashes rejected (point 16)", True, False, ok_m, "at least 1 hash differs", "; ".join(je_m), "FAIL"))
+    wrong_metric_mut = copy.deepcopy(good_t3_mut); wrong_metric_mut["worst"]["sin_abs"] = 1e-6; wrong_metric_mut["worst"]["cos_abs"] = 0.001
+    ok_m, je_m, _ = judge_stub_t3_mutant(wrong_metric_mut, exp_t3_comb, exp_t3_hashes)
+    outcomes.append(MutantOutcome("meta", "stub t3 mutant failing wrong metric rejected (point 16)", True, False, ok_m, "intended metric", "; ".join(je_m), "FAIL"))
+    nan_wrong_mut = copy.deepcopy(good_t3_mut); nan_wrong_mut["worst"]["div_ulp"] = None
+    ok_m, je_m, _ = judge_stub_t3_mutant(nan_wrong_mut, exp_t3_comb, exp_t3_hashes)
+    outcomes.append(MutantOutcome("meta", "stub t3 mutant with unexpected NaN rejected (point 16)", True, False, ok_m, "finite metrics", "; ".join(je_m), "FAIL"))
+
+    ctrl_sh = "a" * 64
+    for lbl_empty, jfn, mname in (
+        ("empty stub t2 mutant rejected (point 16)", judge_stub_t2_mutant, "unit returns non-finite (NaN)"),
+        ("empty stub t6 mutant rejected (point 16)", judge_stub_t6_mutant, "end of job not checked"),
+        ("empty stub t7 mutant rejected (point 16)", judge_stub_t7_mutant, "beam 10.2 cm wide"),
+        ("empty stub t10 mutant rejected (point 16)", judge_stub_t10_mutant, "u1 and u2 from same word"),
+        ("empty stub t11a mutant rejected (point 16)", judge_stub_t11a_mutant, "turns as if always along z"),
+    ):
+        ok_e, je_e, _ = jfn({"name": mname, "result": {}}, ctrl_sh)
+        outcomes.append(MutantOutcome("meta", lbl_empty, True, False, ok_e, "complete result", "; ".join(je_e), "FAIL"))
+
+    # Point 16: Test 22 mutant must include ALL 27 cases with exact expected refusal(s) missing
+    good_t22_cases = [{"name": c, "refused": (c != "cutoff_9")} for c in STUB_T22_RIGHT_CASES]
+    ok_22, je_22 = judge_stub_t22_mutant({"name": "missing cutoff_9 refusal", "shader_sha256": ctrl_sh, "pass": False, "cases": good_t22_cases}, ctrl_sh)
+    outcomes.append(MutantOutcome("meta", "RIGHT stub t22 mutant with all 27 cases (point 16)", True, True, ok_22, "exact 27 cases", "OK" if ok_22 else "; ".join(je_22), "PASS"))
+    ok_22, je_22 = judge_stub_t22_mutant({"name": "missing cutoff_9 refusal", "shader_sha256": ctrl_sh, "pass": False, "cases": [{"name": "cutoff_9", "refused": False}]}, ctrl_sh)
+    outcomes.append(MutantOutcome("meta", "stub t22 mutant with only 1 case rejected (point 16)", True, False, ok_22, "all 27 cases required", "; ".join(je_22), "FAIL"))
+    extra_un_cases = [{"name": c, "refused": (c not in ("cutoff_9", "energy_9"))} for c in STUB_T22_RIGHT_CASES]
+    ok_22, je_22 = judge_stub_t22_mutant({"name": "missing cutoff_9 refusal", "shader_sha256": ctrl_sh, "pass": False, "cases": extra_un_cases}, ctrl_sh)
+    outcomes.append(MutantOutcome("meta", "stub t22 mutant with extra unrefused case rejected (point 16)", True, False, ok_22, "exact expected refusal only", "; ".join(je_22), "FAIL"))
+
+    # Points 35 & 36: canonical decimal integer text parser
+    outcomes.append(MutantOutcome("meta", "RIGHT canonical uint strings ('0', '97999993000000')", True, True, parse_canonical_uint_str("0") == 0 and parse_canonical_uint_str("97999993000000") == 97999993000000, "canonical ASCII digits", "OK", "PASS"))
+    for bad_lbl, bad_val in (
+        ("plain int 5 rejected (point 35/36)", 5),
+        ("leading zero '0005' rejected (point 35/36)", "0005"),
+        ("double zero '00' rejected (point 35/36)", "00"),
+        ("plus sign '+5' rejected (point 35/36)", "+5"),
+        ("space ' 5' rejected (point 35/36)", " 5"),
+        ("underscore '1_000' rejected (point 35/36)", "1_000"),
+        ("unicode digit rejected (point 35/36)", "\u0665"),
+        ("trailing newline '5\\n' rejected (point 35/36)", "5\n"),
+    ):
+        outcomes.append(MutantOutcome("meta", bad_lbl, True, False, parse_canonical_uint_str(bad_val) is not None, "canonical ASCII digits", repr(bad_val), "FAIL"))
     return outcomes
 
 
@@ -1092,6 +1251,109 @@ def _check_t8_triple(table, secret_seed: int, refs64: list[tuple], mut: dict | N
         measured=" | ".join(summaries),
         expected="all 3 pass",
     )
+
+
+def run_t8_selftests(
+    table: np.ndarray,
+    secret8: int | None = None,
+) -> tuple[int, list[MutantOutcome], dict[str, Any]]:
+    """Point 14: draw a fresh secret seed in [4,000,000, 4,294,967,295] for Test 8 and run all group-8 checks."""
+    if secret8 is None:
+        secret8 = 4_000_000 + secrets.randbelow(2**32 - 4_000_000)
+    t8_meta: dict[str, Any] = {
+        "seed": secret8,
+        "inputs": {
+            "secret8": secret8,
+            "beams": [
+                {"id": "8a", "startEnergy": ELECTRON_MASS_KEV, "beamSize": 10.0},
+                {"id": "8b", "startEnergy": 30.0, "beamSize": 4.0},
+                {"id": "8c", "startEnergy": 511.0, "beamSize": 20.0, "face": [2.0, -1.0, 0.0], "direction": [0.353553, 0.353553, 0.866025], "cutoff": 100.0},
+            ],
+        },
+    }
+    t8_configs = [
+        RunSettings(seed=secret8, photons=1000, start_energy=ELECTRON_MASS_KEV, beam_size=10.0),
+        RunSettings(seed=secret8, photons=1000, start_energy=30.0, beam_size=4.0),
+        RunSettings(seed=secret8, photons=1000, start_energy=511.0, beam_size=20.0, face=(2.0, -1.0, 0.0), direction=(0.353553, 0.353553, 0.866025), cutoff=100.0),
+    ]
+    t8_refs = [simulate(cfg, table, mode="f64", record_step1_debug=True) for cfg in t8_configs]
+    t8_outcomes: list[MutantOutcome] = []
+
+    def add8(version: str, added: bool, exp_pass: bool, res: CheckResult) -> None:
+        t8_outcomes.append(
+            MutantOutcome(
+                test="8",
+                version=version,
+                added=added,
+                expected_pass=exp_pass,
+                got_pass=res.passed,
+                limit=res.limit,
+                measured=res.measured,
+                expected="PASS" if exp_pass else "FAIL",
+            )
+        )
+
+    add8("RIGHT reference", False, True, _check_t8_triple(table, secret8, t8_refs))
+    add8("same word for path and type", False, False, _check_t8_triple(table, secret8, t8_refs, {"same_path_type": True}))
+    add8("same word for type and turn angle", False, False, _check_t8_triple(table, secret8, t8_refs, {"same_type_phi": True}))
+    add8("same word for path and turn angle", False, False, _check_t8_triple(table, secret8, t8_refs, {"same_path_phi": True}))
+    add8("same word for type and turn angle from step 2 on", False, False, _check_t8_triple(table, secret8, t8_refs, {"same_type_phi_step2": True}))
+    add8("turn angle only from 0 to pi", False, False, _check_t8_triple(table, secret8, t8_refs, {"phi_half": True}))
+    add8("vacuum treated as water", False, False, _check_t8_triple(table, secret8, t8_refs, {"vacuum_as_water": True}))
+    add8("0.0001 cm added to every flight", False, False, _check_t8_triple(table, secret8, t8_refs, {"path_bias": 0.0001}))
+    add8("tilted beam starts straight in front of face", False, False, _check_t8_triple(table, secret8, t8_refs, {"tilted_straight_start": True}))
+    add8("beam width always 10 cm if > 0", False, False, _check_t8_triple(table, secret8, t8_refs, {"beam_always_10_if_pos": True}))
+    add8("beam width never above 10 cm", False, False, _check_t8_triple(table, secret8, t8_refs, {"beam_never_above_10": True}))
+    add8("beam width never below 10 cm", False, False, _check_t8_triple(table, secret8, t8_refs, {"beam_never_below_10": True}))
+    add8("Compton hit not counted at cutoff", False, False, _check_t8_triple(table, secret8, t8_refs, {"skip_compton_at_cutoff": True}))
+
+    def _check_t8_clone(mut_c: dict) -> CheckResult:
+        configs = [
+            ("8a", RunSettings(seed=secret8, photons=1000, start_energy=ELECTRON_MASS_KEV, beam_size=10.0)),
+            ("8b", RunSettings(seed=secret8, photons=1000, start_energy=30.0, beam_size=4.0)),
+            ("8c", RunSettings(seed=secret8, photons=1000, start_energy=511.0, beam_size=20.0, face=(2.0, -1.0, 0.0), direction=(0.353553, 0.353553, 0.866025), cutoff=100.0)),
+        ]
+        failed = []
+        summaries = []
+        for (lbl, cfg), (ref_out, ref_dbg) in zip(configs, t8_refs):
+            got = _clone_mut(simulate(cfg, table, mode="f32"), mut_c)
+            r = check_test8_record(got, ref_out, ref_dbg, label=lbl)
+            summaries.append(f"{lbl}:{'PASS' if r.passed else 'FAIL'}({r.measured})")
+            if not r.passed:
+                failed.append(r)
+        return CheckResult("8", "Photon by photon (3 beams)", len(failed) == 0, failed[0].limit if failed else "all 3 beams within limits", " | ".join(summaries), "all 3 pass")
+
+    add8("start shifted 0.001 cm (record only)", True, False, _check_t8_clone({"record_start_x_shift": 0.001}))
+    add8("record place shifted 0.01 cm", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_place_shift": 0.01}))
+    add8("record path shifted 0.01 cm", True, False, _check_t8_clone({"record_path_shift": 0.01}))
+    add8("record slice off by 1", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_slice_offset": 1}))
+    add8("record type flipped", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_flip_type": True}))
+    add8("record cosine biased 0.001", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_cos_bias": 0.001}))
+    add8("record dir biased 0.01", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_dir_bias": 0.01}))
+    add8("left counter off by 1", True, False, _check_t8_triple(table, secret8, t8_refs, {"left_counter_bias": 1}))
+    # Point 17: dynamically pick a photon without a first scatter in the run (seed-independent!)
+    add8("NaN in word 10 of non-scattered photon", True, False, _check_t8_clone({"record_no_scat_nan": True}))
+    add8("nonzero word 10 on non-scattered photon", True, False, _check_t8_clone({"record_no_scat_nonzero": True}))
+    # Point 18: 64-bit expectation boundary (dynamically pick row in the run, seed-independent!)
+    ref8a_out, ref8a_dbg = t8_refs[0]
+    got8a_p18 = simulate(t8_configs[0], table, mode="f32")
+    p18_r_f64 = ref8a_dbg["place1"][:, 2]
+    p18_r_f32 = ref8a_out.record[:, 7].view(np.float32).astype(np.float64)
+    p18_diff = p18_r_f64 - p18_r_f32
+    p18_idx = int(np.argmax(np.abs(p18_diff)))
+    p18_tol = 0.0001 * abs(float(ref8a_dbg["path1"][p18_idx])) + 0.00001
+    sgn = 1.0 if p18_diff[p18_idx] > 0 else -1.0
+    target_val = float(p18_r_f64[p18_idx] - sgn * (p18_tol + 0.5 * abs(float(p18_diff[p18_idx]))))
+    got_f32 = float(np.float32(target_val))
+    if abs(got_f32 - float(p18_r_f64[p18_idx])) > p18_tol and abs(got_f32 - float(p18_r_f32[p18_idx])) <= p18_tol:
+        got8a_p18.record[p18_idx, 7] = np.float32(got_f32).view(np.uint32)
+        add8("uses 64-bit expectation not float32 record", True, False, check_test8_record(got8a_p18, ref8a_out, ref8a_dbg, label="8a"))
+    else:
+        p18_dbg_copy = {k: v.copy() for k, v in ref8a_dbg.items()}
+        p18_dbg_copy["start"][0, 0] = float(ref8a_out.record[0, 1].view(np.float32)) + 2e-5
+        add8("uses 64-bit expectation not float32 record", True, False, check_test8_record(got8a_p18, ref8a_out, p18_dbg_copy, label="8a"))
+
+    return secret8, t8_outcomes, t8_meta
 
 
 def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, Any]]]:
@@ -1185,91 +1447,10 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     add("7", "x and y from same word", False, False, _eval_t7(same_xy=True))
     add("7", "beam 10.01 cm wide (bounds only)", True, False, _eval_t7(beam_width=10.01))
 
-    # --- Test 8: Photon by photon (secret seed) ---
-    secret8 = 4_123_456
-    group_meta["8"] = {
-        "seed": secret8,
-        "inputs": {
-            "secret8": secret8,
-            "beams": [
-                {"id": "8a", "startEnergy": ELECTRON_MASS_KEV, "beamSize": 10.0},
-                {"id": "8b", "startEnergy": 30.0, "beamSize": 4.0},
-                {"id": "8c", "startEnergy": 511.0, "beamSize": 20.0, "face": [2.0, -1.0, 0.0], "direction": [0.353553, 0.353553, 0.866025], "cutoff": 100.0},
-            ],
-        },
-    }
-    t8_configs = [
-        RunSettings(seed=secret8, photons=1000, start_energy=ELECTRON_MASS_KEV, beam_size=10.0),
-        RunSettings(seed=secret8, photons=1000, start_energy=30.0, beam_size=4.0),
-        RunSettings(seed=secret8, photons=1000, start_energy=511.0, beam_size=20.0, face=(2.0, -1.0, 0.0), direction=(0.353553, 0.353553, 0.866025), cutoff=100.0),
-    ]
-    t8_refs = [simulate(cfg, table, mode="f64", record_step1_debug=True) for cfg in t8_configs]
-    add("8", "RIGHT reference", False, True, _check_t8_triple(table, secret8, t8_refs))
-    add("8", "same word for path and type", False, False, _check_t8_triple(table, secret8, t8_refs, {"same_path_type": True}))
-    add("8", "same word for type and turn angle", False, False, _check_t8_triple(table, secret8, t8_refs, {"same_type_phi": True}))
-    add("8", "same word for path and turn angle", False, False, _check_t8_triple(table, secret8, t8_refs, {"same_path_phi": True}))
-    add("8", "same word for type and turn angle from step 2 on", False, False, _check_t8_triple(table, secret8, t8_refs, {"same_type_phi_step2": True}))
-    add("8", "turn angle only from 0 to pi", False, False, _check_t8_triple(table, secret8, t8_refs, {"phi_half": True}))
-    add("8", "vacuum treated as water", False, False, _check_t8_triple(table, secret8, t8_refs, {"vacuum_as_water": True}))
-    add("8", "0.0001 cm added to every flight", False, False, _check_t8_triple(table, secret8, t8_refs, {"path_bias": 0.0001}))
-    add("8", "tilted beam starts straight in front of face", False, False, _check_t8_triple(table, secret8, t8_refs, {"tilted_straight_start": True}))
-    add("8", "beam width always 10 cm if > 0", False, False, _check_t8_triple(table, secret8, t8_refs, {"beam_always_10_if_pos": True}))
-    add("8", "beam width never above 10 cm", False, False, _check_t8_triple(table, secret8, t8_refs, {"beam_never_above_10": True}))
-    add("8", "beam width never below 10 cm", False, False, _check_t8_triple(table, secret8, t8_refs, {"beam_never_below_10": True}))
-    add("8", "Compton hit not counted at cutoff", False, False, _check_t8_triple(table, secret8, t8_refs, {"skip_compton_at_cutoff": True}))
-    # Isolate start and path ratio alone (post-run record words 1..3 and 4)
-    def _check_t8_clone(mut_c: dict) -> CheckResult:
-        configs = [
-            ("8a", RunSettings(seed=secret8, photons=1000, start_energy=ELECTRON_MASS_KEV, beam_size=10.0)),
-            ("8b", RunSettings(seed=secret8, photons=1000, start_energy=30.0, beam_size=4.0)),
-            ("8c", RunSettings(seed=secret8, photons=1000, start_energy=511.0, beam_size=20.0, face=(2.0, -1.0, 0.0), direction=(0.353553, 0.353553, 0.866025), cutoff=100.0)),
-        ]
-        failed = []
-        summaries = []
-        for (lbl, cfg), (ref_out, ref_dbg) in zip(configs, t8_refs):
-            got = _clone_mut(simulate(cfg, table, mode="f32"), mut_c)
-            r = check_test8_record(got, ref_out, ref_dbg, label=lbl)
-            summaries.append(f"{lbl}:{'PASS' if r.passed else 'FAIL'}({r.measured})")
-            if not r.passed:
-                failed.append(r)
-        return CheckResult("8", "Photon by photon (3 beams)", len(failed) == 0, failed[0].limit if failed else "all 3 beams within limits", " | ".join(summaries), "all 3 pass")
-
-    add("8", "start shifted 0.001 cm (record only)", True, False, _check_t8_clone({"record_start_x_shift": 0.001}))
-    add("8", "record place shifted 0.01 cm", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_place_shift": 0.01}))
-    add("8", "record path shifted 0.01 cm", True, False, _check_t8_clone({"record_path_shift": 0.01}))
-    add("8", "record slice off by 1", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_slice_offset": 1}))
-    add("8", "record type flipped", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_flip_type": True}))
-    add("8", "record cosine biased 0.001", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_cos_bias": 0.001}))
-    add("8", "record dir biased 0.01", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_dir_bias": 0.01}))
-    add("8", "left counter off by 1", True, False, _check_t8_triple(table, secret8, t8_refs, {"left_counter_bias": 1}))
-    # Point 17: NaN and nonzero words 10..13 on non-scattered photons caught BEFORE exclusion masks
-    add("8", "NaN in word 10 of non-scattered photon", True, False, _check_t8_clone({"record_no_scat_nan": True}))
-    add("8", "nonzero word 10 on non-scattered photon", True, False, _check_t8_clone({"record_no_scat_nonzero": True}))
-    # Point 18: 64-bit expectation boundary (diff > 1e-5 from f64 ref while <= 1e-5 from f32-rounded ref)
-    ref8a_out, ref8a_dbg = t8_refs[0]
-    got8a_p18 = simulate(t8_configs[0], table, mode="f32")
-    # Pick a row where f64 place1.z differs from f32(place1.z); set got place.z just past 64-bit tol but inside f32 tol
-    p18_r_f64 = ref8a_dbg["place1"][:, 2]
-    p18_r_f32 = ref8a_out.record[:, 7].view(np.float32).astype(np.float64)
-    p18_diff = p18_r_f64 - p18_r_f32
-    p18_idx = int(np.argmax(np.abs(p18_diff)))
-    p18_tol = 0.0001 * abs(float(ref8a_dbg["path1"][p18_idx])) + 0.00001
-    # Place got8a on the opposite side of f32 from f64 so |got - f64| > tol while |got - f32| < tol
-    sgn = 1.0 if p18_diff[p18_idx] > 0 else -1.0
-    target_val = float(p18_r_f64[p18_idx] - sgn * (p18_tol + 0.5 * abs(float(p18_diff[p18_idx]))))
-    # Verify f32 representation preserves the property (else use exact 64-bit start test)
-    got_f32 = float(np.float32(target_val))
-    if abs(got_f32 - float(p18_r_f64[p18_idx])) > p18_tol and abs(got_f32 - float(p18_r_f32[p18_idx])) <= p18_tol:
-        got8a_p18.record[p18_idx, 7] = np.float32(got_f32).view(np.uint32)
-    else:
-        # Construct exact 64-bit reference shift on a copy of ref_dbg (proves check_test8_record uses ref_dbg f64, not rr f32)
-        p18_dbg_copy = {k: v.copy() for k, v in ref8a_dbg.items()}
-        p18_dbg_copy["start"][0, 0] = float(ref8a_out.record[0, 1].view(np.float32)) + 2e-5
-        r_p18 = check_test8_record(got8a_p18, ref8a_out, p18_dbg_copy, label="8a")
-        add("8", "uses 64-bit expectation not float32 record", True, False, r_p18)
-        got8a_p18 = None  # type: ignore[assignment]
-    if got8a_p18 is not None:
-        add("8", "uses 64-bit expectation not float32 record", True, False, check_test8_record(got8a_p18, ref8a_out, ref8a_dbg, label="8a"))
+    # --- Test 8: Photon by photon (secret seed drawn at test time, point 14) ---
+    _, t8_outcomes, t8_meta = run_t8_selftests(table)
+    group_meta["8"] = t8_meta
+    outcomes.extend(t8_outcomes)
 
     # --- Heavy 14M simulations run in parallel across CPU cores (exact seeds & photon counts) ---
     s9 = RunSettings(seed=planned_seed(9), photons=14_000_000, start_energy=ELECTRON_MASS_KEV)
