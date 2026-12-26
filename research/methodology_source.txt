@@ -420,7 +420,7 @@ Number 19 is kept for B6 (other devices) and 21 for the 50 extra seeds of B5. A 
 
 ### 9.4 Do the tests work? First show that they can fail
 
-The tester writes the reference in numpy from section 7, and these wrong versions of it. The reference has two modes: 64-bit for expected values, and 32-bit for every number, as a stand-in for the engine. In both, all settings are first rounded to 32-bit, like in the uniform buffer (otherwise the start energy gives 2,143,284,772 counts instead of 2,143,284,736). The wrong versions run in 32-bit mode. **Every test has to pass with the right reference and fail with each wrong version in its row.** Only then can Sabian lock them. {{F1746}}, {{F2221}} The rows are the minimum: every single limit in 9.3 needs at least one wrong version that fails on exactly that limit. The tester adds the missing ones and lists them. They don't count as bugs for B5.
+The tester writes the reference in numpy from section 7, and these wrong versions of it. The reference has two modes: 64-bit for expected values, and 32-bit for every number, as a stand-in for the engine. In both, all settings are first rounded to 32-bit, like in the uniform buffer (otherwise the start energy gives 2,143,284,772 counts instead of 2,143,284,736). The wrong versions run in 32-bit mode. **Every test has to pass with the right reference and fail with each wrong version in its row.** Only then can Sabian lock them. {{F1746}}, {{F2221}} The rows are the minimum: every single limit in 9.3 needs at least one wrong version that fails on exactly that limit. The only exception is test 9: its chi-square and its share without a hit can't fail alone, because the limit of 100 photons per number always fails first (calculation in `LOG.md`, 26 Dec 2026, step 1, try 4). The tester adds the missing ones and lists them. They don't count as bugs for B5.
 
 | Test | Wrong versions |
 |---|---|
@@ -516,7 +516,7 @@ The difference in a slice is always divided by the dose of that same slice, neve
 
 | | Rule |
 |---|---|
-| Noise | the locked 0.07% was the target for planning. A perfect engine shows more in some slice in about 75% of tests. Look for a cause above 0.12% |
+| Noise | the locked 0.07% was the target for planning. A perfect engine shows more in some slice in about 75% of tests. Look for a cause above 0.12%, looked at for each side separately (Sabian, 26 Dec 2026). It's only a warning |
 | Average difference | mean of the 30 ln doses per run, then Welch's t. Above 3 or below -3: always investigate. No cause found, all tests passed and the difference below 0.05%: write "small difference, cause not found". From 0.05% up: find the cause before saying anything about B1 |
 | Spread | a slice's t value = d / se from 11.2. Standard deviation of the 30 values, normal between 0.71 and 1.53. Outside: look for repeated photons |
 | Side profiles | Welch's t per bin against Geant4, 180 bins. Above 6.35: look for the cause. Also left/right, down/up and x/y of each side slice, and where the edge falls to half (should be ±5 cm) |
@@ -524,7 +524,7 @@ The difference in a slice is always divided by the dose of that same slice, neve
 
 ### 11.4 What counts as an attempt
 
-Every comparison of our slice doses with Geant4's. The test program writes each one down. `b1` writes runs and comparison only in `results/b1/`. `results/tests/` and `LOG.md` only get PASS or FAIL, so the builder never sees slice doses. While building, nobody makes any comparison with Geant4's slice doses. Not an attempt: the tests of section 9, the hidden case, runs with planted bugs. The hit counts (test 12) also show the total dose, so every run of that test is written down too.
+Every comparison of our slice doses with Geant4's. The test program writes each one down. `b1` writes runs and comparison only in `results/b1/`. `results/tests/` and `LOG.md` only get PASS or FAIL, or `NOT FINISHED` with the numbers of the missing runs and the kind of error (Sabian, 25 Dec 2026), so the builder never sees slice doses. While building, nobody makes any comparison with Geant4's slice doses. Not an attempt: the tests of section 9, the hidden case, runs with planted bugs. The hit counts (test 12) also show the total dose, so every run of that test is written down too.
 
 An engine that is really 1% off in the last slice passes one try in 40. With 30 tries, it passes about half the time. That's why attempts are counted.
 

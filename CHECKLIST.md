@@ -75,7 +75,8 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] One command for every agent, `read-project3`. A script puts a prompt that passed its review into the agent's folder (25 Dec)
 - [x] Step 0: tools, layout.json, empty engine.ts, attempts for run_b1.sh. Checked by Claude in the planning chat (25 Dec)
 - [x] First run on the RTX 3050. `log` is slightly less exact than the standard asks, limit raised from 3 to 4 ULP by Sabian, before the lock (25 Dec)
-- [ ] Step 1: the tests. Five tries so far, try 5 reports PASS and waits for the orchestrator (26 Dec). After that: Astra checks the tests (step 2), Sabian locks them (step 3)
+- [x] Step 1: the tests are written. Passed in try 5 (26 Dec)
+- [ ] Step 2: Astra compared the tests with the methodology and found 34 differences (26 Dec). They get fixed first, then Astra checks the fixes. After that Sabian locks them (step 3)
 - [x] `LOG.md` and `AI_MISTAKES.md` have one home, the repo. Agents write there, `publish.py` only copies them back and stops if the Windows copy has lines of its own (25 Dec)
 
 **5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)

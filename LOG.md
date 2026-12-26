@@ -1687,3 +1687,20 @@ Line references below use the same key as the findings. The last column gives th
 No real engine exists yet. No live small, quick, big, full, page, B1 or hidden run, no lock or tag operations, no crash injection in Chrome. The B1 paths were reviewed statically with synthetic numerical checks only. The reference and harness comparisons cover the listed rules. I did not independently execute every failure branch or prove absence of additional defects. The driver cache and continuous foreground visibility were not measured.
 
 Differences left: 34
+
+## 2026-12-26 08:26 · Step 2, try 1 · decisions by Sabian, written down by Claude in the planning chat
+
+- **No lock yet.** Astra found 34 differences. Claude checked 13 of them, and all 13 are real: 11, 12, 15 and 33 by running code, 1, 2, 9, 10, 16, 21, 22, 26 and 27 by reading it. The other 21 weren't checked a second time.
+- For 33: only 2 of the 8,388,608 `unit` values are affected.
+
+| Question | Sabian's answer |
+|---|---|
+| Which points get fixed? | all of them, also the 6 under "Outside sections 7, 9 and 11", except 25 and 34 |
+| 25: chi-square and share in test 9 never fail alone | stays. They can't, see the calculation in step 1, try 4. Now written in section 9.4 |
+| 34: `NOT FINISHED` with the missing runs in `results/tests/` | stays, decided on 25 Dec. Now written in section 11.4 |
+| 30: is the 0.12% noise warning per side? | yes, each side separately. Now written in section 11.3. It's only a warning |
+| What does Astra check next? | the fixes and the changed code, not everything from zero |
+
+**Changed in `METHODOLOGY.md`:** only these three places, before the lock. No limit changed.
+
+**Next:** the orchestrator writes the fix prompt for the tester (Gemini Neon high), then Astra checks the fixes.
