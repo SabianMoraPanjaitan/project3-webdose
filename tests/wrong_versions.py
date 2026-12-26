@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import math
 import secrets
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from typing import Any
@@ -1302,7 +1303,7 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
         heavy_jobs.append((f"t20_ok_{i}", cfg_i, "f32", 1_000_000, None))
         heavy_jobs.append((f"t20_x14_{i}", cfg_i, "f32", 1_000_000, {"box_x_max": 14.0}))
 
-    print(f"  running {len(heavy_jobs)} full 14M-photon simulations across 8 workers...", flush=True)
+    print(f"  running {len(heavy_jobs)} full 14M-photon simulations across 8 workers...", file=sys.stderr, flush=True)
     heavy_res: dict[str, RunOutput] = {}
     with ProcessPoolExecutor(max_workers=8) as pool:
         for key, out in pool.map(_sim_worker, heavy_jobs):
