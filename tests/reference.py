@@ -547,12 +547,15 @@ def simulate(
     errors = np.zeros(9, dtype=np.uint32)
     record = np.zeros((RECORD_PHOTONS, RECORD_WORDS), dtype=np.uint32)
 
-    # Optional debug arrays for Test 8 borderline exclusions
+    # Optional debug arrays for Test 8 borderline exclusions and 64-bit expectations
     dbg_u_type = np.zeros(RECORD_PHOTONS, dtype=np.float64)
     dbg_ptype = np.zeros(RECORD_PHOTONS, dtype=np.float64)
     dbg_min_margin = np.full(RECORD_PHOTONS, np.inf, dtype=np.float64)
+    dbg_start = np.zeros((RECORD_PHOTONS, 3), dtype=np.float64)
     dbg_place1 = np.zeros((RECORD_PHOTONS, 3), dtype=np.float64)
     dbg_path1 = np.zeros(RECORD_PHOTONS, dtype=np.float64)
+    dbg_cos1 = np.zeros(RECORD_PHOTONS, dtype=np.float64)
+    dbg_dir1 = np.zeros((RECORD_PHOTONS, 3), dtype=np.float64)
 
     # Job ordering (for Test 17 wrong versions)
     n_total = s.photons
@@ -752,6 +755,10 @@ def simulate(
                 record[ri, 1] = px[rec_m].astype(np.float32).view(np.uint32)
                 record[ri, 2] = py[rec_m].astype(np.float32).view(np.uint32)
                 record[ri, 3] = pz[rec_m].astype(np.float32).view(np.uint32)
+                if record_step1_debug:
+                    dbg_start[ri, 0] = px[rec_m].astype(np.float64)
+                    dbg_start[ri, 1] = py[rec_m].astype(np.float64)
+                    dbg_start[ri, 2] = pz[rec_m].astype(np.float64)
 
             # Vacuum-as-water mutation (step 0 flight through gap before face)
             if vacuum_as_water:
@@ -953,7 +960,8 @@ def simulate(
                         ri = ph[rec_c]
                         record[ri, 9] = np.uint32(2 if mut.get("record_flip_type") else 1)
 
-                # Step 13: Compton scatter
+                # Step 13: Compton scatter (section 7.4 line 13: count Compton before scatter and checks)
+                compton += int(ph.size)
                 n_hits = n_hits + np.uint32(1)
                 sc_cos, sc_e, sc_ok, sc_margin = scatter_vec(ph, step, e, s.seed, mode)
                 if step == 1 and record_step1_debug:
@@ -1022,13 +1030,16 @@ def simulate(
                         record[ri, 11] = rtx.astype(np.float32).view(np.uint32)
                         record[ri, 12] = rty.astype(np.float32).view(np.uint32)
                         record[ri, 13] = rtz.astype(np.float32).view(np.uint32)
+                        if record_step1_debug:
+                            dbg_cos1[ri] = rc.astype(np.float64)
+                            dbg_dir1[ri, 0] = rtx.astype(np.float64)
+                            dbg_dir1[ri, 1] = rty.astype(np.float64)
+                            dbg_dir1[ri, 2] = rtz.astype(np.float64)
 
                 # Step 16: cutoff
                 ends = sc_e <= cutoff_val
                 if skip_compton_at_cutoff:
-                    compton += int(np.sum(~ends))
-                else:
-                    compton += int(ph.size)
+                    compton -= int(np.sum(ends))
 
                 e_new = np.where(ends, t(0.0), sc_e).astype(t)
                 dep_c = (counts_vec(e, t) - counts_vec(e_new, t)).astype(np.uint32)
@@ -1131,7 +1142,10 @@ def simulate(
             "u_type": dbg_u_type,
             "p_type": dbg_ptype,
             "min_margin": dbg_min_margin,
+            "start": dbg_start,
             "place1": dbg_place1,
             "path1": dbg_path1,
+            "cos1": dbg_cos1,
+            "dir1": dbg_dir1,
         }
     return out

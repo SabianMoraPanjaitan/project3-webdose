@@ -16,20 +16,15 @@ const CHUNK = 1 << 21; // 2,097,152 (32,768 workgroups of 64)
 const RAND_COUNT = 1_000_000;
 const SEED_T3 = 2000300;
 
-const _f32 = new Float32Array(1);
-const _u32 = new Uint32Array(_f32.buffer);
+const _dv = new DataView(new ArrayBuffer(8));
 
 function ulp32(exact: number): number {
   const ax = Math.abs(exact);
   if (!Number.isFinite(ax)) return NaN;
-  _f32[0] = ax;
-  const bits = _u32[0];
-  if (bits === 0) {
-    return 2 ** -149;
-  }
-  const f = _f32[0];
-  _u32[0] = bits + 1;
-  return _f32[0] - f;
+  if (ax < 2 ** -126) return 2 ** -149;
+  _dv.setFloat64(0, ax, false);
+  const exp = ((_dv.getUint32(0, false) >>> 20) & 0x7ff) - 1023;
+  return 2 ** (exp - 23);
 }
 
 function makeRng(seed: number): () => number {

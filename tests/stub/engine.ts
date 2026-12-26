@@ -20,13 +20,16 @@ export type StubVariant =
   | "ignore_photons_per_job"
   | "ignore_reverse_jobs"
   | "wrong_workgroups"
+  | "wrong_workgroups_y"
   | "wrong_job_photons"
+  | "wrong_later_job_settings"
   | "missing_energy_check"
   | "missing_nan_check"
   | "square_only_x"
   | "square_only_plus"
   | "missing_lost_check"
-  | "ignore_error_scope";
+  | "ignore_error_scope"
+  | "resolve_empty_object";
 
 let expectedTableSha256 = "";
 
@@ -75,6 +78,11 @@ export async function runWithVariant(
   variant: StubVariant = "right",
   skipRefusal?: string
 ): Promise<{ result: GPUBuffer; record: GPUBuffer }> {
+  // Point 23 mutant: resolves without throwing and without returning buffers
+  if (variant === "resolve_empty_object") {
+    return {} as { result: GPUBuffer; record: GPUBuffer };
+  }
+
   // Check device lost first (7.5)
   if (variant !== "missing_lost_check" && skipRefusal !== "device_destroyed") {
     const lost = await Promise.race([device.lost, Promise.resolve(null)]);
@@ -147,7 +155,7 @@ export async function runWithVariant(
   // Face and direction checks
   let entry = computeEntryFace(s.face);
   if (!entry) {
-    if (skipRefusal === "face_inside_box") {
+    if (skipRefusal === "face_inside_box" || skipRefusal === "face_15_dir_001") {
       entry = { axis: 2, sign: 1 };
     } else {
       throw new Error(`face ${s.face.join(",")} is not on exactly one side of the box`);
@@ -233,11 +241,11 @@ export async function runWithVariant(
   });
   const result = device.createBuffer({
     size: 2272 * 4,
-    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
   });
   const record = device.createBuffer({
     size: 16000 * 4,
-    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
   });
   const mod = device.createShaderModule({ code: EMPTY_SHADER });
   const pipeline = device.createComputePipeline({
@@ -261,7 +269,8 @@ export async function runWithVariant(
     return { result, record };
   }
 
-  for (const job of jobs) {
+  for (let jobIdx = 0; jobIdx < jobs.length; jobIdx++) {
+    const job = jobs[jobIdx];
     const ab = new ArrayBuffer(64);
     const u32 = new Uint32Array(ab);
     const f32 = new Float32Array(ab);
@@ -272,7 +281,7 @@ export async function runWithVariant(
     u32[3] = reportedJobPhotons >>> 0;
     f32[4] = s.startEnergy;
     f32[5] = s.cutoff;
-    f32[6] = s.beamSize;
+    f32[6] = (variant === "wrong_later_job_settings" && jobIdx === 1) ? (s.beamSize + 2) : s.beamSize;
     f32[7] = gap;
     f32[8] = s.face[0];
     f32[9] = s.face[1];
@@ -290,7 +299,8 @@ export async function runWithVariant(
     pass.setPipeline(pipeline);
     const baseWgs = skipRefusal === "workgroups_65536" ? 1 : Math.ceil(job.count / wg);
     const wgs = variant === "wrong_workgroups" ? Math.max(1, baseWgs - 1) : baseWgs;
-    pass.dispatchWorkgroups(wgs, 1, 1);
+    const wgy = (variant === "wrong_workgroups_y" && jobIdx === 1) ? 2 : 1;
+    pass.dispatchWorkgroups(wgs, wgy, 1);
     pass.end();
     device.queue.submit([enc.finish()]);
     await popScopes("submit");

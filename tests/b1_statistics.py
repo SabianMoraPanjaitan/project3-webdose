@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
-from reference import SLICE_MASS_G, SLICES, counts_vec
+from reference import COUNTS_PER_KEV, SLICE_MASS_G, SLICES, counts_vec
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 CHECK_RUNS_PY = _REPO_ROOT / "geant4-reference" / "check_runs.py"
@@ -58,7 +58,7 @@ def check_geant4_folder(
     run_check_runs_script: bool = True,
     check_runs_py: Path = CHECK_RUNS_PY,
 ) -> tuple[list[dict[str, Any]], list[str]]:
-    """Verify exact files run_50.json..run_59.json, seeds, finiteness, and check_runs.py."""
+    """Verify exact files run_50.json..run_59.json, seeds, and check_runs.py (without inspecting doses)."""
     errs: list[str] = []
     expected_names = [f"run_{i}.json" for i in range(50, 60)]
     paths = [g4_dir / nm for nm in expected_names]
@@ -72,14 +72,8 @@ def check_geant4_folder(
         except Exception as exc:
             errs.append(f"{nm}: load_error:{type(exc).__name__}")
             continue
-        if d.get("seed") != exp_seed:
+        if not _is_int_strict(d.get("seed")) or d.get("seed") != exp_seed:
             errs.append(f"{nm}: seed_mismatch")
-        try:
-            sl = _check_finite_array(d.get("slice_keV"), SLICES, f"{nm}:slice_keV")
-            if np.any(sl <= 0):
-                errs.append(f"{nm}: non_positive_slice_keV")
-        except ValueError:
-            errs.append(f"{nm}: invalid_slice_keV")
         runs.append(d)
 
     if len(runs) != 10:
@@ -102,7 +96,7 @@ def check_metadata_match(
     *,
     expected_beam_cm: float | None = None,
 ) -> list[str]:
-    """Compare energy, cutoff, photons, and slice_mass_g between every engine and Geant4 file."""
+    """Compare energy, cutoff, photons, and slice_mass_g EXACTLY (no tolerance) before any dose is read."""
     errs: list[str] = []
     if len(engine_runs) != 10 or len(g4_runs) != 10:
         return [f"expected 10 runs each, got {len(engine_runs)} and {len(g4_runs)}"]
@@ -118,27 +112,33 @@ def check_metadata_match(
                     if key not in seen_field_err:
                         seen_field_err.add(key)
                         errs.append(f"engine[{i}]_vs_g4[{j}]: missing_field:{fld}")
+                elif fld == "photons":
+                    if not (_is_int_strict(ev) and _is_int_strict(gv)):
+                        key = f"invalid_{fld}"
+                        if key not in seen_field_err:
+                            seen_field_err.add(key)
+                            errs.append(f"engine[{i}]_vs_g4[{j}]: invalid_field:{fld}")
+                    elif ev != gv:
+                        key = f"mismatch_{fld}"
+                        if key not in seen_field_err:
+                            seen_field_err.add(key)
+                            errs.append(f"engine[{i}]_vs_g4[{j}]: metadata_mismatch:{fld}")
                 else:
-                    try:
-                        ef, gf = float(ev), float(gv)
-                    except (TypeError, ValueError):
-                        errs.append(f"engine[{i}]_vs_g4[{j}]: invalid_field:{fld}")
-                        continue
-                    if not (math.isfinite(ef) and math.isfinite(gf)):
-                        errs.append(f"engine[{i}]_vs_g4[{j}]: non_finite_field:{fld}")
-                    elif not math.isclose(ef, gf, rel_tol=1e-9, abs_tol=1e-9):
+                    if not (_is_finite_num(ev) and _is_finite_num(gv)):
+                        key = f"invalid_{fld}"
+                        if key not in seen_field_err:
+                            seen_field_err.add(key)
+                            errs.append(f"engine[{i}]_vs_g4[{j}]: invalid_field:{fld}")
+                    elif float(ev) != float(gv):
                         key = f"mismatch_{fld}"
                         if key not in seen_field_err:
                             seen_field_err.add(key)
                             errs.append(f"engine[{i}]_vs_g4[{j}]: metadata_mismatch:{fld}")
     if expected_beam_cm is not None:
+        exp_b = float(expected_beam_cm)
         for j, gr in enumerate(g4_runs):
             gv = gr.get("beam_cm")
-            try:
-                gf = float(gv) if gv is not None else float("nan")
-            except (TypeError, ValueError):
-                gf = float("nan")
-            if gv is None or not math.isfinite(gf) or not math.isclose(gf, expected_beam_cm, rel_tol=1e-9, abs_tol=1e-9):
+            if not _is_finite_num(gv) or float(gv) != exp_b:
                 errs.append(f"g4[{j}]: metadata_mismatch:beam_cm")
     return errs
 
@@ -164,7 +164,7 @@ REQUIRED_B1_SCALAR_NUMS = (
     "slice_mass_g",
 )
 REQUIRED_B1_COUNT_STRS = ("left_counts", "photon_sum")
-REQUIRED_B1_STRS = ("commit", "shader_sha256", "driver", "chrome")
+REQUIRED_B1_STRS = ("commit", "shader_sha256", "engine_js_sha256", "driver", "chrome")
 REQUIRED_B1_LEN30_NUMS = ("slice_keV", *PROFILE_KEYS)
 REQUIRED_B1_LEN30_INTS = ("first_hits",)
 REQUIRED_B1_LEN30_COUNT_STRS = ("slice_counts",)
@@ -336,6 +336,20 @@ def check_b1_engine_92(
                 errs.append(f"rule_92:picture_slice_sum_mismatch:slice_{k}")
                 break
 
+    # Exact slice_keV == slice_counts / 4194304 ([Sabian], point 5)
+    sl_kev = d.get("slice_keV")
+    if (
+        isinstance(sl_kev, list)
+        and len(sl_kev) == SLICES
+        and all(_is_finite_num(x) for x in sl_kev)
+        and sc_ints is not None
+        and all(x is not None for x in sc_ints)
+    ):
+        for k in range(SLICES):
+            if float(sl_kev[k]) != int(sc_ints[k]) / COUNTS_PER_KEV:  # type: ignore[arg-type]
+                errs.append(f"slice_keV_counts_mismatch:slice_{k}")
+                break
+
     # Geometry vs section 6 (strict: require fields when check_geometry=True)
     if check_geometry:
         if "slices" not in d:
@@ -348,7 +362,7 @@ def check_b1_engine_92(
             errs.append("geometry:box_cm_mismatch")
         if "beam_size_cm" not in d:
             errs.append("missing_field:beam_size_cm")
-        elif expected_beam_cm is not None and (not _is_finite_num(d["beam_size_cm"]) or not math.isclose(float(d["beam_size_cm"]), expected_beam_cm, rel_tol=1e-9, abs_tol=1e-9)):
+        elif expected_beam_cm is not None and (not _is_finite_num(d["beam_size_cm"]) or float(d["beam_size_cm"]) != float(expected_beam_cm)):
             errs.append("geometry:beam_size_cm_mismatch")
         if "face" not in d:
             errs.append("missing_field:face")
@@ -360,18 +374,20 @@ def check_b1_engine_92(
             errs.append("geometry:direction_mismatch")
         if "gap_cm" not in d:
             errs.append("missing_field:gap_cm")
-        elif not _is_finite_num(d["gap_cm"]) or not math.isclose(float(d["gap_cm"]), 0.1, rel_tol=1e-9, abs_tol=1e-9):
+        elif not _is_finite_num(d["gap_cm"]) or float(d["gap_cm"]) != 0.1:
             errs.append("geometry:gap_cm_mismatch")
     return errs
 
 
 def check_engine_runs_list(
     engine_runs: list[dict[str, Any]],
-    expected_seeds: list[int],
+    expected_seeds: list[int] | None,
     *,
     expected_photons: int | None = None,
     expected_energy_keV: float | None = None,
     expected_beam_cm: float | None = None,
+    expected_shader_sha256: str | None = None,
+    expected_engine_js_sha256: str | None = None,
     check_geometry: bool = False,
     check_92_full: bool = False,
 ) -> list[str]:
@@ -379,9 +395,18 @@ def check_engine_runs_list(
     if len(engine_runs) != 10:
         return [f"expected 10 engine runs, got {len(engine_runs)}"]
     seen_counts: set[tuple[str, ...]] = set()
-    for i, (d, exp_seed) in enumerate(zip(engine_runs, expected_seeds)):
-        if d.get("seed") != exp_seed:
-            errs.append(f"engine[{i}]: seed_mismatch")
+    for i, d in enumerate(engine_runs):
+        if expected_seeds is not None:
+            exp_seed = expected_seeds[i]
+            if not _is_int_strict(d.get("seed")) or d.get("seed") != exp_seed:
+                errs.append(f"engine[{i}]: seed_mismatch")
+        if expected_shader_sha256 is not None:
+            if d.get("shader_sha256") != expected_shader_sha256:
+                errs.append(f"engine[{i}]: shader_hash_mismatch")
+        if expected_engine_js_sha256 is not None:
+            if d.get("engine_js_sha256") != expected_engine_js_sha256:
+                errs.append(f"engine[{i}]: engine_js_hash_mismatch")
+        sl: np.ndarray | None = None
         try:
             sl = _check_finite_array(d.get("slice_keV"), SLICES, f"engine[{i}]:slice_keV")
             if np.any(sl <= 0):
@@ -394,17 +419,23 @@ def check_engine_runs_list(
         elif any(x != 0 for x in ev):
             errs.append(f"engine[{i}]: rule_92:error_words_nonzero")
         sc = d.get("slice_counts")
-        if not isinstance(sc, list) or len(sc) != SLICES:
+        if not isinstance(sc, list) or len(sc) != SLICES or any(_parse_count_int(x) is None for x in sc):
             errs.append(f"engine[{i}]: missing_or_invalid_slice_counts")
         else:
             key = tuple(str(x) for x in sc)
             if key in seen_counts:
                 errs.append(f"engine[{i}]: duplicate slice_counts")
             seen_counts.add(key)
-        if check_92_full:
+            if sl is not None:
+                for k in range(SLICES):
+                    c_int = _parse_count_int(sc[k])
+                    if c_int is None or float(sl[k]) != c_int / COUNTS_PER_KEV:
+                        errs.append(f"engine[{i}]: slice_keV_counts_mismatch:slice_{k}")
+                        break
+        if check_92_full and expected_seeds is not None:
             e92 = check_b1_engine_92(
                 d,
-                exp_seed,
+                expected_seeds[i],
                 expected_photons=expected_photons,
                 expected_energy_keV=expected_energy_keV,
                 expected_beam_cm=expected_beam_cm,
@@ -448,6 +479,8 @@ def welch_log_ci(a_vals: np.ndarray, b_vals: np.ndarray) -> dict[str, Any]:
         "low": low,
         "high": high,
         "se": se,
+        "se_a": math.sqrt(va),
+        "se_b": math.sqrt(vb),
         "df": df,
         "t": t_val,
         "pass": bool(passed),
@@ -573,32 +606,40 @@ def compare_b1(
     expected_photons: int | None = None,
     expected_energy_keV: float | None = None,
     expected_beam_cm: float | None = None,
+    expected_shader_sha256: str | None = None,
+    expected_engine_js_sha256: str | None = None,
     check_g4_beam_cm: bool = True,
     check_geometry: bool = False,
     check_92_full: bool = False,
 ) -> dict[str, Any]:
     """Compare 10 engine runs vs 10 Geant4 runs using section 11.1–11.3."""
-    pre_errors: list[str] = []
     if len(engine_runs) != 10 or len(g4_runs) != 10:
         return {"pass": False, "pre_errors": [f"expected 10 runs each, got {len(engine_runs)} and {len(g4_runs)}"]}
-    if expected_engine_seeds is not None:
-        pre_errors.extend(check_engine_runs_list(
-            engine_runs,
-            expected_engine_seeds,
-            expected_photons=expected_photons,
-            expected_energy_keV=expected_energy_keV,
-            expected_beam_cm=expected_beam_cm,
-            check_geometry=check_geometry,
-            check_92_full=check_92_full,
-        ))
-    if expected_g4_seeds is not None:
-        for j, (d, s) in enumerate(zip(g4_runs, expected_g4_seeds)):
-            if d.get("seed") != s:
-                pre_errors.append(f"g4[{j}]: seed_mismatch")
-    pre_errors.extend(check_metadata_match(
+
+    # Section 11.1 (point 3): compare metadata EXACTLY before any slice value of ours or Geant4's is looked at!
+    meta_errors = check_metadata_match(
         engine_runs,
         g4_runs,
         expected_beam_cm=expected_beam_cm if check_g4_beam_cm else None,
+    )
+    if meta_errors:
+        return {"pass": False, "pre_errors": meta_errors}
+
+    pre_errors: list[str] = []
+    if expected_g4_seeds is not None:
+        for j, (d, s) in enumerate(zip(g4_runs, expected_g4_seeds)):
+            if not _is_int_strict(d.get("seed")) or d.get("seed") != s:
+                pre_errors.append(f"g4[{j}]: seed_mismatch")
+    pre_errors.extend(check_engine_runs_list(
+        engine_runs,
+        expected_engine_seeds,
+        expected_photons=expected_photons,
+        expected_energy_keV=expected_energy_keV,
+        expected_beam_cm=expected_beam_cm,
+        expected_shader_sha256=expected_shader_sha256,
+        expected_engine_js_sha256=expected_engine_js_sha256,
+        check_geometry=check_geometry,
+        check_92_full=check_92_full,
     ))
     if pre_errors:
         return {"pass": False, "pre_errors": pre_errors}
@@ -622,7 +663,7 @@ def compare_b1(
     noise_ratio = var_a / var_b if var_b > 0 else float("inf")
     noise_ok = 0.5 <= noise_ratio <= 2.0
 
-    # Section 11.3 diagnostics
+    # Section 11.3 diagnostics (point 30: per-side slice noise and >0.12% warnings)
     mean_ln_a = np.mean(np.log(a), axis=1)
     mean_ln_b = np.mean(np.log(b), axis=1)
     d_avg = float(np.mean(mean_ln_a) - np.mean(mean_ln_b))
@@ -633,6 +674,10 @@ def compare_b1(
     slice_ts = np.array([c["t"] for c in slice_cis], dtype=np.float64)
     spread_sd = float(np.std(slice_ts, ddof=1)) if slice_ts.size > 1 else 0.0
     max_se = max(c["se"] for c in slice_cis)
+    eng_noise = [c["se_a"] for c in slice_cis]
+    g4_noise = [c["se_b"] for c in slice_cis]
+    eng_noise_warn = [k for k, v in enumerate(eng_noise) if v > 0.0012]
+    g4_noise_warn = [k for k, v in enumerate(g4_noise) if v > 0.0012]
 
     return {
         "pass": bool(all_pass),
@@ -643,6 +688,12 @@ def compare_b1(
         "noise_ok": bool(noise_ok),
         "diagnostics": {
             "max_slice_se": max_se,
+            "engine_slice_noise": eng_noise,
+            "g4_slice_noise": g4_noise,
+            "max_engine_slice_noise": max(eng_noise),
+            "max_g4_slice_noise": max(g4_noise),
+            "engine_noise_warnings_gt_0_12pct": eng_noise_warn,
+            "g4_noise_warnings_gt_0_12pct": g4_noise_warn,
             "avg_diff": math.exp(d_avg) - 1.0,
             "avg_t": avg_t,
             "slice_t_sd": spread_sd,
@@ -719,6 +770,8 @@ def _make_synthetic_runs(
         if sl.size == SLICES:
             sl = sl.copy()
             sl[-1] *= last_slice_scale
+        sc_ints = [int(round(float(v) * COUNTS_PER_KEV)) for v in sl]
+        sl_exact = [c / COUNTS_PER_KEV for c in sc_ints]
         runs.append(
             {
                 "seed": seed_start + i,
@@ -726,16 +779,19 @@ def _make_synthetic_runs(
                 "photon_energy_keV": 510.99891,
                 "cutoff_keV": 10.0,
                 "slice_mass_g": 900.0,
-                "slice_keV": sl.tolist(),
-                "slice_counts": [str(100000 + i * 37 + k) for k in range(sl.size)],
+                "slice_keV": sl_exact,
+                "slice_counts": [str(c) for c in sc_ints],
                 "errors": [0] * 9,
+                "shader_sha256": "a" * 64,
+                "engine_js_sha256": "b" * 64,
             }
         )
     return runs
 
 
-def run_selftest(tmp_dir: Path | None = None) -> tuple[int, list[dict[str, Any]]]:
+def run_selftest() -> tuple[int, list[dict[str, Any]]]:
     """Run all section 11.2 checks on synthetic data ONLY (never touches results/b1/geant4/)."""
+    import copy
     import tempfile
 
     # Realistic depth shape where last slice is ~16.2% of max (from B1_TEST.md)
@@ -817,6 +873,63 @@ def run_selftest(tmp_dir: Path | None = None) -> tuple[int, list[dict[str, Any]]
         True,
         distinguished,
         f"right={r_last['pass']} wrong_by_max={r_wrong['pass']} wrong_last_diff={r_wrong['slices'][-1]['diff']*100:.3f}%",
+    )
+
+    # Point 3: exact metadata match (no tolerance) BEFORE any slice value is looked at
+    eng_e_tiny = copy.deepcopy(eng_eq)
+    eng_e_tiny[0]["photon_energy_keV"] = 510.9989101
+    eng_e_tiny[0]["slice_keV"][0] = float("nan")
+    r_meta_exact = compare_b1(eng_e_tiny, g4)
+    meta_only = (not r_meta_exact["pass"]) and all("metadata_mismatch:photon_energy_keV" in e for e in r_meta_exact.get("pre_errors", [])) and len(r_meta_exact.get("pre_errors", [])) == 1
+    record("metadata_exact_before_slices", True, meta_only, str(r_meta_exact.get("pre_errors", [])))
+
+    g4_beam_tiny = copy.deepcopy(g4)
+    for r in g4_beam_tiny:
+        r["beam_cm"] = 10.0
+    g4_beam_tiny[3]["beam_cm"] = 10.0000001
+    r_beam_exact = compare_b1(eng_eq, g4_beam_tiny, expected_beam_cm=10.0, check_g4_beam_cm=True)
+    record("hidden_beam_cm_exact", False, bool(r_beam_exact["pass"]), str(r_beam_exact.get("pre_errors", [])))
+
+    # Point 4: shader_sha256 and engine_js_sha256 checked on all 10 saved runs
+    eng_bad_sh = copy.deepcopy(eng_eq)
+    eng_bad_sh[7]["shader_sha256"] = "c" * 64
+    r_bad_sh = compare_b1(eng_bad_sh, g4, expected_shader_sha256="a" * 64, expected_engine_js_sha256="b" * 64)
+    record("saved_shader_hash_mismatch", False, bool(r_bad_sh["pass"]), str(r_bad_sh.get("pre_errors", [])))
+
+    eng_bad_js = copy.deepcopy(eng_eq)
+    eng_bad_js[4]["engine_js_sha256"] = "d" * 64
+    r_bad_js = compare_b1(eng_bad_js, g4, expected_shader_sha256="a" * 64, expected_engine_js_sha256="b" * 64)
+    record("saved_engine_js_hash_mismatch", False, bool(r_bad_js["pass"]), str(r_bad_js.get("pre_errors", [])))
+
+    # Point 5: slice_keV must equal slice_counts / 4194304 before comparison
+    eng_kev_tamper = copy.deepcopy(eng_eq)
+    eng_kev_tamper[0]["slice_keV"][-1] *= 1.012
+    r_kev = compare_b1(eng_kev_tamper, g4)
+    kev_caught = (not r_kev["pass"]) and any("slice_keV_counts_mismatch" in e for e in r_kev.get("pre_errors", []))
+    record("slice_keV_counts_mismatch", True, kev_caught, str(r_kev.get("pre_errors", [])))
+
+    # Point 30: per-side 0.12% noise warning saved separately (warning only, not pass/fail)
+    eng_noisy = copy.deepcopy(eng_eq)
+    # Give slice 29 alternating +/-0.5% around mean -> per-side SE ~ 0.16% > 0.12%, still within +-1%
+    for i, r in enumerate(eng_noisy):
+        scale = 1.005 if i % 2 == 0 else 0.995
+        c_new = int(round(int(r["slice_counts"][29]) * scale))
+        r["slice_counts"][29] = str(c_new)
+        r["slice_keV"][29] = c_new / COUNTS_PER_KEV
+    r_noise30 = compare_b1(eng_noisy, g4)
+    diag30 = r_noise30.get("diagnostics", {})
+    noise30_ok = (
+        bool(r_noise30["pass"])
+        and diag30.get("engine_noise_warnings_gt_0_12pct") == [29]
+        and diag30.get("g4_noise_warnings_gt_0_12pct") == []
+        and len(diag30.get("engine_slice_noise", [])) == SLICES
+        and len(diag30.get("g4_slice_noise", [])) == SLICES
+    )
+    record(
+        "per_side_noise_warning_0_12pct",
+        True,
+        noise30_ok,
+        f"pass={r_noise30['pass']} eng_warn={diag30.get('engine_noise_warnings_gt_0_12pct')} g4_warn={diag30.get('g4_noise_warnings_gt_0_12pct')}",
     )
 
     return wrong_answers, results

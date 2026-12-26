@@ -7,11 +7,37 @@ import type { Settings } from "../engine/engine.js";
 const FILLER = 0xdeadbeef;
 const RESULT_WORDS = 2272;
 const RECORD_WORDS = 16000;
+const ERROR_SCOPES: readonly GPUErrorFilter[] = ["validation", "out-of-memory", "internal"];
+
+interface DispatchLog {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface RecordedSettings {
+  seed: number;
+  runNumber: number;
+  first_photon: number;
+  job_photons: number;
+  startEnergy: number;
+  cutoff: number;
+  beamSize: number;
+  gap: number;
+  face: [number, number, number];
+  photons: number;
+  direction: [number, number, number];
+  unused: number;
+}
 
 interface JobLog {
   first_photon: number;
   job_photons: number;
   workgroups: number;
+  workgroups_y: number;
+  workgroups_z: number;
+  dispatches: DispatchLog[];
+  settings: RecordedSettings | null;
 }
 
 interface HarnessPlan {
@@ -23,6 +49,7 @@ interface HarnessPlan {
   engine_wgsl?: string;
   shaders: Record<string, string>;
   t1_inputs?: Array<{ c: [number, number, number, number]; k: [number, number] }>;
+  t10_edges?: Record<string, number[]>;
   t11_dirs?: Array<[number, number, number]>;
   engine_runs?: Array<{
     id: string;
@@ -30,6 +57,10 @@ interface HarnessPlan {
     custom_table?: number[];
     skip_run_wrapper?: boolean;
   }>;
+  job_time_spec?: {
+    id: string;
+    settings: Settings & { firstPhoton?: number };
+  };
   seed_t5?: number;
   seed_t7?: number;
   seed_t10?: number;
@@ -113,33 +144,77 @@ function computeGap(face: [number, number, number], dir: [number, number, number
   return 0.1 / Math.abs(dir[1]);
 }
 
+async function isDeviceLost(device: GPUDevice): Promise<GPUDeviceLostInfo | null> {
+  return Promise.race([device.lost, Promise.resolve(null)]);
+}
+
+async function withErrorScopes<T>(
+  device: GPUDevice,
+  label: string,
+  fn: () => Promise<T>
+): Promise<{ value: T; scopeErrors: string[] }> {
+  for (const sc of ERROR_SCOPES) device.pushErrorScope(sc);
+  let val!: T;
+  let caughtErr: unknown = null;
+  let hasErr = false;
+  try {
+    val = await fn();
+  } catch (e) {
+    caughtErr = e;
+    hasErr = true;
+  }
+  const scopeErrors: string[] = [];
+  for (let i = ERROR_SCOPES.length - 1; i >= 0; i--) {
+    try {
+      const err = await device.popErrorScope();
+      if (err) scopeErrors.push(`${label}[${ERROR_SCOPES[i]}]: ${err.message}`);
+    } catch (popErr) {
+      scopeErrors.push(`${label}[${ERROR_SCOPES[i]}]: popErrorScope failed: ${String(popErr)}`);
+    }
+  }
+  if (hasErr) throw caughtErr;
+  return { value: val, scopeErrors };
+}
+
+function decodeCountersBigInt(words: Uint32Array): string[] {
+  const out: string[] = new Array(1112);
+  for (let i = 0; i < 1112; i++) {
+    out[i] = (BigInt(words[2 * i + 1]) * 4294967296n + BigInt(words[2 * i])).toString();
+  }
+  return out;
+}
+
 async function readBufferWithFiller(
   device: GPUDevice,
   src: GPUBuffer,
   wordCount: number,
   opts: { copyBytes?: number; ignoreFiller?: boolean } = {}
-): Promise<{ data: Uint32Array; fillerFound: boolean }> {
-  const bytes = wordCount * 4;
-  const copyBytes = opts.copyBytes ?? bytes;
-  const readBuf = device.createBuffer({
-    size: bytes,
-    usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
-    mappedAtCreation: true,
-  });
-  new Uint32Array(readBuf.getMappedRange()).fill(FILLER);
-  readBuf.unmap();
+): Promise<{ data: Uint32Array; fillerFound: boolean; deviceLost: boolean; scopeErrors: string[] }> {
+  const { value, scopeErrors } = await withErrorScopes(device, "readback", async () => {
+    const bytes = wordCount * 4;
+    const copyBytes = opts.copyBytes ?? bytes;
+    const readBuf = device.createBuffer({
+      size: bytes,
+      usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+      mappedAtCreation: true,
+    });
+    new Uint32Array(readBuf.getMappedRange()).fill(FILLER);
+    readBuf.unmap();
 
-  const enc = device.createCommandEncoder();
-  if (copyBytes > 0) {
-    enc.copyBufferToBuffer(src, 0, readBuf, 0, copyBytes);
-  }
-  device.queue.submit([enc.finish()]);
-  await readBuf.mapAsync(GPUMapMode.READ);
-  const data = new Uint32Array(readBuf.getMappedRange().slice(0));
-  readBuf.unmap();
-  readBuf.destroy();
-  const fillerFound = opts.ignoreFiller ? false : data.some((w) => w === FILLER);
-  return { data, fillerFound };
+    const enc = device.createCommandEncoder();
+    if (copyBytes > 0) {
+      enc.copyBufferToBuffer(src, 0, readBuf, 0, copyBytes);
+    }
+    device.queue.submit([enc.finish()]);
+    await readBuf.mapAsync(GPUMapMode.READ);
+    const lost = await isDeviceLost(device);
+    const data = new Uint32Array(readBuf.getMappedRange().slice(0));
+    readBuf.unmap();
+    readBuf.destroy();
+    const fillerFound = opts.ignoreFiller ? false : data.some((w) => w === FILLER);
+    return { data, fillerFound, deviceLost: lost !== null };
+  });
+  return { ...value, scopeErrors };
 }
 
 function u32ToBase64(arr: Uint32Array): string {
@@ -175,9 +250,9 @@ function wrapDevice(
   const shaderPromises: Promise<void>[] = [];
   const jobs: JobLog[] = [];
   const scopeStack: GPUErrorFilter[] = [];
-  let pendingJob: { first_photon: number; job_photons: number } | null = null;
-  let pendingWorkgroups = 0;
-  let firstSettings: Record<string, unknown> | null = null;
+  let pendingSettings: RecordedSettings | null = null;
+  let pendingDispatches: DispatchLog[] = [];
+  let firstSettings: RecordedSettings | null = null;
   let forceErr = opts.forceErrorScopeKind ?? null;
   let submitStartMs: number | null = null;
   let submitDonePromise: Promise<number> | null = null;
@@ -218,19 +293,23 @@ function wrapDevice(
           if (ab) {
             const u = new Uint32Array(ab);
             const f = new Float32Array(ab);
-            pendingJob = { first_photon: u[2], job_photons: u[3] };
+            const rec: RecordedSettings = {
+              seed: u[0],
+              runNumber: u[1],
+              first_photon: u[2],
+              job_photons: u[3],
+              startEnergy: f[4],
+              cutoff: f[5],
+              beamSize: f[6],
+              gap: f[7],
+              face: [f[8], f[9], f[10]],
+              photons: u[11],
+              direction: [f[12], f[13], f[14]],
+              unused: u[15],
+            };
+            pendingSettings = rec;
             if (!firstSettings) {
-              firstSettings = {
-                seed: u[0],
-                runNumber: u[1],
-                startEnergy: f[4],
-                cutoff: f[5],
-                beamSize: f[6],
-                gap: f[7],
-                face: [f[8], f[9], f[10]],
-                photons: u[11],
-                direction: [f[12], f[13], f[14]],
-              };
+              firstSettings = rec;
             }
           }
           return origWriteBuffer(buffer, bufferOffset, data as BufferSource, dataOffset, size);
@@ -238,15 +317,20 @@ function wrapDevice(
       }
       if (prop === "submit") {
         return (cmds: Iterable<GPUCommandBuffer>) => {
-          const isJob = pendingJob !== null;
-          if (pendingJob) {
+          const isJob = pendingSettings !== null || pendingDispatches.length > 0;
+          if (isJob) {
+            const single = pendingDispatches.length === 1 ? pendingDispatches[0] : null;
             jobs.push({
-              first_photon: pendingJob.first_photon,
-              job_photons: pendingJob.job_photons,
-              workgroups: pendingWorkgroups,
+              first_photon: pendingSettings ? pendingSettings.first_photon : -1,
+              job_photons: pendingSettings ? pendingSettings.job_photons : -1,
+              workgroups: single ? single.x : -1,
+              workgroups_y: single ? single.y : -1,
+              workgroups_z: single ? single.z : -1,
+              dispatches: pendingDispatches.slice(),
+              settings: pendingSettings,
             });
-            pendingJob = null;
-            pendingWorkgroups = 0;
+            pendingSettings = null;
+            pendingDispatches = [];
           }
           if (opts.trackJobTiming && isJob && submitStartMs === null) {
             submitStartMs = performance.now();
@@ -302,7 +386,7 @@ function wrapDevice(
             const pass = origBegin(pdesc);
             const origDispatch = pass.dispatchWorkgroups.bind(pass);
             pass.dispatchWorkgroups = (x: number, y?: number, z?: number) => {
-              pendingWorkgroups = x;
+              pendingDispatches.push({ x, y: y ?? 1, z: z ?? 1 });
               return origDispatch(x, y, z);
             };
             return pass;
@@ -337,7 +421,7 @@ function wrapDevice(
     wrapped,
     shaders,
     jobs,
-    actualSettings: () => firstSettings,
+    actualSettings: () => firstSettings as unknown as Record<string, unknown> | null,
     jobDonePromise: () => submitDonePromise,
     jobSubmitStartMs: () => submitStartMs,
     clearLog: () => {
@@ -345,8 +429,8 @@ function wrapDevice(
       shaderPromises.length = 0;
       jobs.length = 0;
       scopeStack.length = 0;
-      pendingJob = null;
-      pendingWorkgroups = 0;
+      pendingSettings = null;
+      pendingDispatches = [];
       firstSettings = null;
       submitStartMs = null;
       submitDonePromise = null;
@@ -389,407 +473,14 @@ async function runTest2(
   prefix: string,
   shaderBody: string,
   opts: { forceNonFinite?: boolean } = {}
-): Promise<{ u0: number; umax: number; fillerFound: boolean; shader_sha256: string }> {
-  const inU32 = new Uint32Array([0, 0xffffffff]);
-  const code = prefix + shaderBody;
-  const mod = device.createShaderModule({ code });
-  const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
-  const bIn = device.createBuffer({ size: 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-  const bOut = device.createBuffer({ size: 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-  device.queue.writeBuffer(bIn, 0, inU32);
-  const bg1 = device.createBindGroup({
-    layout: pipe.getBindGroupLayout(1),
-    entries: [
-      { binding: 0, resource: { buffer: bIn } },
-      { binding: 1, resource: { buffer: bOut } },
-    ],
-  });
-  const enc = device.createCommandEncoder();
-  const pass = enc.beginComputePass();
-  pass.setPipeline(pipe);
-  pass.setBindGroup(1, bg1);
-  pass.dispatchWorkgroups(1);
-  pass.end();
-  device.queue.submit([enc.finish()]);
-  const { data, fillerFound } = await readBufferWithFiller(device, bOut, 2);
-  const f = new Float32Array(data.buffer);
-  if (opts.forceNonFinite && Number.isFinite(f[0]) && Number.isFinite(f[1])) {
-    f[0] = Number.NaN;
-  }
-  bIn.destroy();
-  bOut.destroy();
-  return { u0: f[0], umax: f[1], fillerFound, shader_sha256: await sha256Hex(code) };
-}
-
-async function runTest6(
-  device: GPUDevice,
-  prefix: string,
-  shaderBody: string,
-  opts: { sizeOverride?: number } = {}
-): Promise<{ size: number; bad: number; fillerFound: boolean; shader_sha256: string }> {
-  const n6 = 4_194_304;
-  const j6 = 100_000;
-  const code = prefix + shaderBody;
-  const mod = device.createShaderModule({ code });
-  const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
-  const bSet = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-  const bCnt = device.createBuffer({ size: n6 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-  const bg0 = device.createBindGroup({
-    layout: pipe.getBindGroupLayout(0),
-    entries: [{ binding: 0, resource: { buffer: bSet } }],
-  });
-  const bg1 = device.createBindGroup({
-    layout: pipe.getBindGroupLayout(1),
-    entries: [{ binding: 0, resource: { buffer: bCnt } }],
-  });
-  for (let pos = 0; pos < n6; pos += j6) {
-    const sz = Math.min(j6, n6 - pos);
-    device.queue.writeBuffer(bSet, 0, makeSettingsBuffer({
-      seed: 2000600, runNumber: 1, firstPhoton: pos, jobPhotons: sz,
-      startEnergy: 511, cutoff: 10, beamSize: 10, gap: 0.1,
-      face: [0, 0, 0], photons: n6, direction: [0, 0, 1],
-    }));
-    const enc = device.createCommandEncoder();
-    const pass = enc.beginComputePass();
-    pass.setPipeline(pipe);
-    pass.setBindGroup(0, bg0);
-    pass.setBindGroup(1, bg1);
-    pass.dispatchWorkgroups(Math.ceil(sz / 64));
-    pass.end();
-    device.queue.submit([enc.finish()]);
-  }
-  const r6 = await readBufferWithFiller(device, bCnt, n6);
-  let bad = 0;
-  for (let i = 0; i < n6; i++) if (r6.data[i] !== 1) bad++;
-  bSet.destroy(); bCnt.destroy();
-  return { size: opts.sizeOverride ?? n6, bad, fillerFound: r6.fillerFound, shader_sha256: await sha256Hex(code) };
-}
-
-async function runTest7(
-  device: GPUDevice,
-  prefix: string,
-  shaderBody: string,
-  seed7: number,
-  beamSize = 10
-): Promise<{ outside: number; chi2: number; fillerFound: boolean; shader_sha256: string }> {
-  const n7 = 1_000_000;
-  const j7 = 200_000;
-  const code = prefix + shaderBody;
-  const mod = device.createShaderModule({ code });
-  const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
-  const bSet = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-  const bXY = device.createBuffer({ size: n7 * 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-  const bg0 = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: bSet } }] });
-  const bg1 = device.createBindGroup({ layout: pipe.getBindGroupLayout(1), entries: [{ binding: 0, resource: { buffer: bXY } }] });
-  for (let pos = 0; pos < n7; pos += j7) {
-    const sz = Math.min(j7, n7 - pos);
-    device.queue.writeBuffer(bSet, 0, makeSettingsBuffer({
-      seed: seed7, runNumber: 1, firstPhoton: pos, jobPhotons: sz,
-      startEnergy: 510.99891, cutoff: 10, beamSize, gap: 0.1,
-      face: [0, 0, 0], photons: n7, direction: [0, 0, 1],
-    }));
-    const enc = device.createCommandEncoder();
-    const pass = enc.beginComputePass();
-    pass.setPipeline(pipe);
-    pass.setBindGroup(0, bg0);
-    pass.setBindGroup(1, bg1);
-    pass.dispatchWorkgroups(Math.ceil(sz / 64));
-    pass.end();
-    device.queue.submit([enc.finish()]);
-  }
-  const r7 = await readBufferWithFiller(device, bXY, n7 * 2);
-  const f = new Float32Array(r7.data.buffer);
-  let outside = 0;
-  const hist = new Uint32Array(100);
-  for (let i = 0; i < n7; i++) {
-    const x = f[2 * i];
-    const y = f[2 * i + 1];
-    if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 5 || Math.abs(y) > 5) {
-      outside++;
-    } else {
-      const bx = Math.min(9, Math.max(0, Math.floor(x + 5)));
-      const by = Math.min(9, Math.max(0, Math.floor(y + 5)));
-      hist[by * 10 + bx]++;
-    }
-  }
-  let chi2 = 0;
-  const exp = n7 / 100;
-  for (let k = 0; k < 100; k++) {
-    const d = hist[k] - exp;
-    chi2 += (d * d) / exp;
-  }
-  bSet.destroy(); bXY.destroy();
-  return { outside, chi2, fillerFound: r7.fillerFound, shader_sha256: await sha256Hex(code) };
-}
-
-async function runTest10(
-  device: GPUDevice,
-  prefix: string,
-  shaderBody: string,
-  seed10: number
-): Promise<{ energyStats: Array<{ E: number; chi2: number; maxERel: number; badOk: number }>; shader_sha256: string }> {
-  const energies = [511, 200, 60, 20];
-  const n10 = 4_000_000;
-  const j10 = 200_000;
-  const code = prefix + shaderBody;
-  const mod = device.createShaderModule({ code });
-  const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
-  const bSet = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-  const bOut = device.createBuffer({ size: n10 * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-  const bg0 = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: bSet } }] });
-  const bg1 = device.createBindGroup({ layout: pipe.getBindGroupLayout(1), entries: [{ binding: 0, resource: { buffer: bOut } }] });
-  const energyStats: Array<{ E: number; chi2: number; maxERel: number; badOk: number }> = [];
-  for (const E of energies) {
-    for (let pos = 0; pos < n10; pos += j10) {
-      const sz = Math.min(j10, n10 - pos);
-      device.queue.writeBuffer(bSet, 0, makeSettingsBuffer({
-        seed: seed10, runNumber: 1, firstPhoton: pos, jobPhotons: sz,
-        startEnergy: E, cutoff: 10, beamSize: 10, gap: 0.1,
-        face: [0, 0, 0], photons: n10, direction: [0, 0, 1],
-      }));
-      const enc = device.createCommandEncoder();
-      const pass = enc.beginComputePass();
-      pass.setPipeline(pipe);
-      pass.setBindGroup(0, bg0);
-      pass.setBindGroup(1, bg1);
-      pass.dispatchWorkgroups(Math.ceil(sz / 64));
-      pass.end();
-      device.queue.submit([enc.finish()]);
-    }
-    const rb = device.createBuffer({ size: n10 * 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
-    const enc = device.createCommandEncoder();
-    enc.copyBufferToBuffer(bOut, 0, rb, 0, n10 * 16);
-    device.queue.submit([enc.finish()]);
-    await rb.mapAsync(GPUMapMode.READ);
-    const fv = new Float32Array(rb.getMappedRange());
-    const k = E / 510.99891;
-    const gN = 20001;
-    const cdf = new Float64Array(gN);
-    const grid = new Float64Array(gN);
-    let acc = 0;
-    for (let i = 0; i < gN; i++) {
-      const c = -1 + (2 * i) / (gN - 1);
-      grid[i] = c;
-      const q = 1 / (1 + k * (1 - c));
-      const pdf = q * q * (q + 1 / q - 1 + c * c);
-      if (i > 0) acc += pdf;
-      cdf[i] = acc;
-    }
-    for (let i = 0; i < gN; i++) cdf[i] /= acc;
-    const edges = new Float64Array(51);
-    edges[0] = -1;
-    edges[50] = 1;
-    let gi = 0;
-    for (let b = 1; b < 50; b++) {
-      const target = b / 50;
-      while (gi < gN - 2 && cdf[gi + 1] < target) gi++;
-      const frac = (target - cdf[gi]) / (cdf[gi + 1] - cdf[gi]);
-      edges[b] = grid[gi] + frac * (grid[gi + 1] - grid[gi]);
-    }
-    const hist = new Uint32Array(50);
-    let badOk = 0;
-    let maxERel = 0;
-    for (let i = 0; i < n10; i++) {
-      const c = fv[i * 4 + 0];
-      const en = fv[i * 4 + 1];
-      const ok = fv[i * 4 + 2];
-      if (ok !== 1 || !Number.isFinite(c) || !Number.isFinite(en)) { badOk++; continue; }
-      const eExp = E / (1 + k * (1 - c));
-      const rel = Math.abs(en - eExp) / eExp;
-      if (rel > maxERel) maxERel = rel;
-      let lo = 0, hi = 49;
-      while (lo < hi) {
-        const mid = (lo + hi + 1) >> 1;
-        if (c >= edges[mid]) lo = mid; else hi = mid - 1;
-      }
-      hist[lo]++;
-    }
-    rb.unmap();
-    rb.destroy();
-    let chi2 = 0;
-    const exp = n10 / 50;
-    for (let b = 0; b < 50; b++) {
-      const d = hist[b] - exp;
-      chi2 += (d * d) / exp;
-    }
-    energyStats.push({ E, chi2, maxERel, badOk });
-  }
-  bSet.destroy(); bOut.destroy();
-  return { energyStats, shader_sha256: await sha256Hex(code) };
-}
-
-async function runTest11a(
-  device: GPUDevice,
-  prefix: string,
-  shaderBody: string,
-  t11In: T11InputCache,
-  opts: { forceNonFinite?: boolean } = {}
-): Promise<{ worstDot: number; worstComp: number; worstChi2: number; shader_sha256: string }> {
-  const code = prefix + shaderBody;
-  const mod = device.createShaderModule({ code });
-  const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
-  let worstDot = 0;
-  let worstComp = 0;
-  let worstChi2 = 0;
-  let injectedNonFinite = false;
-
-  const runTurnBatch = async (
-    n: number,
-    fillIn: (inF: Float32Array) => void,
-    checkChi2: boolean,
-    constD?: [number, number, number]
-  ) => {
-    const inF = new Float32Array(n * 8);
-    fillIn(inF);
-    const bIn = device.createBuffer({ size: inF.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-    const bOut = device.createBuffer({ size: n * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-    const rb = device.createBuffer({ size: n * 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
-    device.queue.writeBuffer(bIn, 0, inF);
-    const bg1 = device.createBindGroup({
-      layout: pipe.getBindGroupLayout(1),
-      entries: [
-        { binding: 0, resource: { buffer: bIn } },
-        { binding: 1, resource: { buffer: bOut } },
-      ],
-    });
-    const enc = device.createCommandEncoder();
-    const pass = enc.beginComputePass();
-    pass.setPipeline(pipe);
-    pass.setBindGroup(1, bg1);
-    pass.dispatchWorkgroups(Math.ceil(n / 64));
-    pass.end();
-    enc.copyBufferToBuffer(bOut, 0, rb, 0, n * 16);
-    device.queue.submit([enc.finish()]);
-    await rb.mapAsync(GPUMapMode.READ);
-    const ov = new Float32Array(rb.getMappedRange());
-    const hist = new Uint32Array(36);
-    let chiN = 0;
-    let t1x = 0, t1y = 0, t1z = 0, t2x = 0, t2y = 0, t2z = 0;
-    if (constD) {
-      const [dx, dy, dz] = constD.map(Math.fround);
-      const g = dz >= 0 ? 1 : -1;
-      const a = -1 / (g + dz);
-      const b = dx * dy * a;
-      t1x = 1 + g * dx * dx * a; t1y = g * b; t1z = -g * dx;
-      t2x = b; t2y = g + dy * dy * a; t2z = -dy;
-    }
-    for (let i = 0; i < n; i++) {
-      const dx = inF[i * 8 + 0], dy = inF[i * 8 + 1], dz = inF[i * 8 + 2];
-      const c = inF[i * 8 + 3], phi = inF[i * 8 + 4];
-      let gx = ov[i * 4 + 0];
-      const gy = ov[i * 4 + 1], gz = ov[i * 4 + 2];
-      if (opts.forceNonFinite && !injectedNonFinite && i === 0) {
-        if (Number.isFinite(gx) && Number.isFinite(gy) && Number.isFinite(gz)) {
-          gx = Number.NaN;
-        }
-        injectedNonFinite = true;
-      }
-      if (!Number.isFinite(gx) || !Number.isFinite(gy) || !Number.isFinite(gz)) {
-        worstDot = Infinity; worstComp = Infinity; continue;
-      }
-      const dotErr = Math.abs(dx * gx + dy * gy + dz * gz - c);
-      if (dotErr > worstDot) worstDot = dotErr;
-      const g = dz >= 0 ? 1 : -1;
-      const a = -1 / (g + dz);
-      const b = dx * dy * a;
-      const r1x = 1 + g * dx * dx * a, r1y = g * b, r1z = -g * dx;
-      const r2x = b, r2y = g + dy * dy * a, r2z = -dy;
-      const rad = (1 - c) * (1 + c);
-      const s = rad > 0 ? Math.sqrt(rad) : 0;
-      const cp = Math.cos(phi), sp = Math.sin(phi);
-      const nx = c * dx + s * (cp * r1x + sp * r2x);
-      const ny = c * dy + s * (cp * r1y + sp * r2y);
-      const nz = c * dz + s * (cp * r1z + sp * r2z);
-      const inv = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
-      const ce = Math.max(Math.abs(gx - nx * inv), Math.abs(gy - ny * inv), Math.abs(gz - nz * inv));
-      if (ce > worstComp) worstComp = ce;
-      if (checkChi2 && constD && Math.abs(c) < 0.999999) {
-        const p1 = gx * t1x + gy * t1y + gz * t1z;
-        const p2 = gx * t2x + gy * t2y + gz * t2z;
-        const ang = Math.atan2(p2, p1);
-        const bin = Math.min(35, Math.max(0, Math.floor(((ang + Math.PI) / (2 * Math.PI)) * 36)));
-        hist[bin]++;
-        chiN++;
-      }
-    }
-    rb.unmap(); rb.destroy(); bIn.destroy(); bOut.destroy();
-    if (checkChi2 && chiN > 0) {
-      let chi2 = 0;
-      const exp = chiN / 36;
-      for (let b = 0; b < 36; b++) {
-        const d = hist[b] - exp;
-        chi2 += (d * d) / exp;
-      }
-      if (chi2 > worstChi2) worstChi2 = chi2;
-    }
-  };
-
-  for (let di = 0; di < 9; di++) {
-    const d = t11In.dirs[di];
-    const batch = t11In.batches[di];
-    const n = batch.length / 2;
-    const dx32 = Math.fround(d[0]), dy32 = Math.fround(d[1]), dz32 = Math.fround(d[2]);
-    await runTurnBatch(n, (inF) => {
-      for (let i = 0; i < n; i++) {
-        inF[i * 8 + 0] = dx32;
-        inF[i * 8 + 1] = dy32;
-        inF[i * 8 + 2] = dz32;
-        inF[i * 8 + 3] = batch[i * 2 + 0];
-        inF[i * 8 + 4] = batch[i * 2 + 1];
-      }
-    }, true, d);
-  }
-  const nNz = t11In.nz.length / 5;
-  await runTurnBatch(nNz, (inF) => {
-    for (let i = 0; i < nNz; i++) {
-      inF[i * 8 + 0] = t11In.nz[i * 5 + 0];
-      inF[i * 8 + 1] = t11In.nz[i * 5 + 1];
-      inF[i * 8 + 2] = t11In.nz[i * 5 + 2];
-      inF[i * 8 + 3] = t11In.nz[i * 5 + 3];
-      inF[i * 8 + 4] = t11In.nz[i * 5 + 4];
-    }
-  }, false);
-  const nEdge = t11In.edges.length / 5;
-  await runTurnBatch(nEdge, (inF) => {
-    for (let i = 0; i < nEdge; i++) {
-      inF[i * 8 + 0] = t11In.edges[i * 5 + 0];
-      inF[i * 8 + 1] = t11In.edges[i * 5 + 1];
-      inF[i * 8 + 2] = t11In.edges[i * 5 + 2];
-      inF[i * 8 + 3] = t11In.edges[i * 5 + 3];
-      inF[i * 8 + 4] = t11In.edges[i * 5 + 4];
-    }
-  }, false);
-  return { worstDot, worstComp, worstChi2, shader_sha256: await sha256Hex(code) };
-}
-
-async function runSmallTests(
-  device: GPUDevice,
-  plan: HarnessPlan,
-  t11Cache?: T11InputCache
-): Promise<Record<string, unknown>> {
-  const prefix = layoutConsts(plan.layout) + plan.functions_wgsl + "\n";
-  const tableArr = new Float32Array(plan.table);
-  const out: Record<string, unknown> = {};
-  const want = (id: string) => !plan.small_only || plan.small_only.includes(id);
-
-  // --- Test 1: Philox ---
-  if (want("1")) {
-    const inputs = plan.t1_inputs ?? [];
-    const n = inputs.length;
-    const inU32 = new Uint32Array(n * 8);
-    for (let i = 0; i < n; i++) {
-      inU32[i * 8 + 0] = inputs[i].c[0] >>> 0;
-      inU32[i * 8 + 1] = inputs[i].c[1] >>> 0;
-      inU32[i * 8 + 2] = inputs[i].c[2] >>> 0;
-      inU32[i * 8 + 3] = inputs[i].c[3] >>> 0;
-      inU32[i * 8 + 4] = inputs[i].k[0] >>> 0;
-      inU32[i * 8 + 5] = inputs[i].k[1] >>> 0;
-    }
-    const code = prefix + plan.shaders.t01_philox;
+): Promise<{ u0: number; umax: number; fillerFound: boolean; deviceLost: boolean; scopeErrors: string[]; shader_sha256: string }> {
+  const { value, scopeErrors } = await withErrorScopes(device, "t2", async () => {
+    const inU32 = new Uint32Array([0, 0xffffffff]);
+    const code = prefix + shaderBody;
     const mod = device.createShaderModule({ code });
     const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
-    const bIn = device.createBuffer({ size: inU32.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-    const bOut = device.createBuffer({ size: n * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const bIn = device.createBuffer({ size: 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+    const bOut = device.createBuffer({ size: 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
     device.queue.writeBuffer(bIn, 0, inU32);
     const bg1 = device.createBindGroup({
       layout: pipe.getBindGroupLayout(1),
@@ -802,193 +493,662 @@ async function runSmallTests(
     const pass = enc.beginComputePass();
     pass.setPipeline(pipe);
     pass.setBindGroup(1, bg1);
-    pass.dispatchWorkgroups(Math.ceil(n / 64));
+    pass.dispatchWorkgroups(1);
     pass.end();
     device.queue.submit([enc.finish()]);
-    const { data, fillerFound } = await readBufferWithFiller(device, bOut, n * 4);
+    const { data, fillerFound, deviceLost, scopeErrors: rScopeErrs } = await readBufferWithFiller(device, bOut, 2);
+    const f = new Float32Array(data.buffer);
+    if (opts.forceNonFinite && Number.isFinite(f[0]) && Number.isFinite(f[1])) {
+      f[0] = Number.NaN;
+    }
     bIn.destroy();
     bOut.destroy();
-    out.t1 = { outputs_b64: u32ToBase64(data), fillerFound, shader_sha256: await sha256Hex(code) };
+    return { u0: f[0], umax: f[1], fillerFound, deviceLost, rScopeErrs, shader_sha256: await sha256Hex(code) };
+  });
+  return {
+    u0: value.u0,
+    umax: value.umax,
+    fillerFound: value.fillerFound,
+    deviceLost: value.deviceLost,
+    scopeErrors: [...value.rScopeErrs, ...scopeErrors],
+    shader_sha256: value.shader_sha256,
+  };
+}
+
+async function runTest6(
+  device: GPUDevice,
+  prefix: string,
+  shaderBody: string,
+  opts: { sizeOverride?: number } = {}
+): Promise<{ size: number; bad: number; fillerFound: boolean; deviceLost: boolean; scopeErrors: string[]; shader_sha256: string }> {
+  const { value, scopeErrors } = await withErrorScopes(device, "t6", async () => {
+    const n6 = 4_194_304;
+    const j6 = 100_000;
+    const rn = randomRunNumber();
+    const code = prefix + shaderBody;
+    const mod = device.createShaderModule({ code });
+    const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
+    const bSet = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const bCnt = device.createBuffer({ size: n6 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const bg0 = device.createBindGroup({
+      layout: pipe.getBindGroupLayout(0),
+      entries: [{ binding: 0, resource: { buffer: bSet } }],
+    });
+    const bg1 = device.createBindGroup({
+      layout: pipe.getBindGroupLayout(1),
+      entries: [{ binding: 0, resource: { buffer: bCnt } }],
+    });
+    for (let pos = 0; pos < n6; pos += j6) {
+      const sz = Math.min(j6, n6 - pos);
+      device.queue.writeBuffer(bSet, 0, makeSettingsBuffer({
+        seed: 2000600, runNumber: rn, firstPhoton: pos, jobPhotons: sz,
+        startEnergy: 511, cutoff: 10, beamSize: 10, gap: 0.1,
+        face: [0, 0, 0], photons: n6, direction: [0, 0, 1],
+      }));
+      const enc = device.createCommandEncoder();
+      const pass = enc.beginComputePass();
+      pass.setPipeline(pipe);
+      pass.setBindGroup(0, bg0);
+      pass.setBindGroup(1, bg1);
+      pass.dispatchWorkgroups(Math.ceil(sz / 64));
+      pass.end();
+      device.queue.submit([enc.finish()]);
+    }
+    const r6 = await readBufferWithFiller(device, bCnt, n6);
+    let bad = 0;
+    for (let i = 0; i < n6; i++) if (r6.data[i] !== 1) bad++;
+    bSet.destroy(); bCnt.destroy();
+    return { size: opts.sizeOverride ?? n6, bad, fillerFound: r6.fillerFound, deviceLost: r6.deviceLost, rScopeErrs: r6.scopeErrors, shader_sha256: await sha256Hex(code) };
+  });
+  return {
+    size: value.size,
+    bad: value.bad,
+    fillerFound: value.fillerFound,
+    deviceLost: value.deviceLost,
+    scopeErrors: [...value.rScopeErrs, ...scopeErrors],
+    shader_sha256: value.shader_sha256,
+  };
+}
+
+async function runTest7(
+  device: GPUDevice,
+  prefix: string,
+  shaderBody: string,
+  seed7: number,
+  beamSize = 10
+): Promise<{ outside: number; chi2: number; fillerFound: boolean; deviceLost: boolean; scopeErrors: string[]; shader_sha256: string }> {
+  const { value, scopeErrors } = await withErrorScopes(device, "t7", async () => {
+    const n7 = 1_000_000;
+    const j7 = 200_000;
+    const rn = randomRunNumber();
+    const code = prefix + shaderBody;
+    const mod = device.createShaderModule({ code });
+    const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
+    const bSet = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const bXY = device.createBuffer({ size: n7 * 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const bg0 = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: bSet } }] });
+    const bg1 = device.createBindGroup({ layout: pipe.getBindGroupLayout(1), entries: [{ binding: 0, resource: { buffer: bXY } }] });
+    for (let pos = 0; pos < n7; pos += j7) {
+      const sz = Math.min(j7, n7 - pos);
+      device.queue.writeBuffer(bSet, 0, makeSettingsBuffer({
+        seed: seed7, runNumber: rn, firstPhoton: pos, jobPhotons: sz,
+        startEnergy: 510.99891, cutoff: 10, beamSize, gap: 0.1,
+        face: [0, 0, 0], photons: n7, direction: [0, 0, 1],
+      }));
+      const enc = device.createCommandEncoder();
+      const pass = enc.beginComputePass();
+      pass.setPipeline(pipe);
+      pass.setBindGroup(0, bg0);
+      pass.setBindGroup(1, bg1);
+      pass.dispatchWorkgroups(Math.ceil(sz / 64));
+      pass.end();
+      device.queue.submit([enc.finish()]);
+    }
+    const r7 = await readBufferWithFiller(device, bXY, n7 * 2);
+    const f = new Float32Array(r7.data.buffer);
+    let outside = 0;
+    const hist = new Uint32Array(100);
+    for (let i = 0; i < n7; i++) {
+      const x = f[2 * i];
+      const y = f[2 * i + 1];
+      if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 5 || Math.abs(y) > 5) {
+        outside++;
+      } else {
+        const bx = Math.min(9, Math.max(0, Math.floor(x + 5)));
+        const by = Math.min(9, Math.max(0, Math.floor(y + 5)));
+        hist[by * 10 + bx]++;
+      }
+    }
+    let chi2 = 0;
+    const exp = n7 / 100;
+    for (let k = 0; k < 100; k++) {
+      const d = hist[k] - exp;
+      chi2 += (d * d) / exp;
+    }
+    bSet.destroy(); bXY.destroy();
+    return { outside, chi2, fillerFound: r7.fillerFound, deviceLost: r7.deviceLost, rScopeErrs: r7.scopeErrors, shader_sha256: await sha256Hex(code) };
+  });
+  return {
+    outside: value.outside,
+    chi2: value.chi2,
+    fillerFound: value.fillerFound,
+    deviceLost: value.deviceLost,
+    scopeErrors: [...value.rScopeErrs, ...scopeErrors],
+    shader_sha256: value.shader_sha256,
+  };
+}
+
+async function runTest10(
+  device: GPUDevice,
+  prefix: string,
+  shaderBody: string,
+  seed10: number,
+  t10Edges: Record<string, number[]>
+): Promise<{ energyStats: Array<{ E: number; chi2: number; maxERel: number; badOk: number }>; deviceLost: boolean; scopeErrors: string[]; shader_sha256: string }> {
+  const { value, scopeErrors } = await withErrorScopes(device, "t10", async () => {
+    const energies = [511, 200, 60, 20];
+    const n10 = 4_000_000;
+    const j10 = 200_000;
+    const code = prefix + shaderBody;
+    const mod = device.createShaderModule({ code });
+    const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
+    const bSet = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const bOut = device.createBuffer({ size: n10 * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const bg0 = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: bSet } }] });
+    const bg1 = device.createBindGroup({ layout: pipe.getBindGroupLayout(1), entries: [{ binding: 0, resource: { buffer: bOut } }] });
+    const energyStats: Array<{ E: number; chi2: number; maxERel: number; badOk: number }> = [];
+    let anyLost = false;
+    for (const E of energies) {
+      const edgesArr = t10Edges[String(E)];
+      if (!Array.isArray(edgesArr) || edgesArr.length !== 51) {
+        throw new Error(`Plan missing exact 51 t10_edges for E=${E}`);
+      }
+      const edges = Float64Array.from(edgesArr);
+      const rn = randomRunNumber();
+      for (let pos = 0; pos < n10; pos += j10) {
+        const sz = Math.min(j10, n10 - pos);
+        device.queue.writeBuffer(bSet, 0, makeSettingsBuffer({
+          seed: seed10, runNumber: rn, firstPhoton: pos, jobPhotons: sz,
+          startEnergy: E, cutoff: 10, beamSize: 10, gap: 0.1,
+          face: [0, 0, 0], photons: n10, direction: [0, 0, 1],
+        }));
+        const enc = device.createCommandEncoder();
+        const pass = enc.beginComputePass();
+        pass.setPipeline(pipe);
+        pass.setBindGroup(0, bg0);
+        pass.setBindGroup(1, bg1);
+        pass.dispatchWorkgroups(Math.ceil(sz / 64));
+        pass.end();
+        device.queue.submit([enc.finish()]);
+      }
+      const rb = device.createBuffer({ size: n10 * 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+      const enc = device.createCommandEncoder();
+      enc.copyBufferToBuffer(bOut, 0, rb, 0, n10 * 16);
+      device.queue.submit([enc.finish()]);
+      await rb.mapAsync(GPUMapMode.READ);
+      if ((await isDeviceLost(device)) !== null) anyLost = true;
+      const fv = new Float32Array(rb.getMappedRange());
+      const k = E / 510.99891;
+      const hist = new Uint32Array(50);
+      let badOk = 0;
+      let maxERel = 0;
+      for (let i = 0; i < n10; i++) {
+        const c = fv[i * 4 + 0];
+        const en = fv[i * 4 + 1];
+        const ok = fv[i * 4 + 2];
+        if (ok !== 1 || !Number.isFinite(c) || !Number.isFinite(en)) { badOk++; continue; }
+        const eExp = E / (1 + k * (1 - c));
+        const rel = Math.abs(en - eExp) / eExp;
+        if (rel > maxERel) maxERel = rel;
+        let lo = 0, hi = 49;
+        while (lo < hi) {
+          const mid = (lo + hi + 1) >> 1;
+          if (c >= edges[mid]) lo = mid; else hi = mid - 1;
+        }
+        hist[lo]++;
+      }
+      rb.unmap();
+      rb.destroy();
+      let chi2 = 0;
+      const exp = n10 / 50;
+      for (let b = 0; b < 50; b++) {
+        const d = hist[b] - exp;
+        chi2 += (d * d) / exp;
+      }
+      energyStats.push({ E, chi2, maxERel, badOk });
+    }
+    bSet.destroy(); bOut.destroy();
+    return { energyStats, deviceLost: anyLost, shader_sha256: await sha256Hex(code) };
+  });
+  return { ...value, scopeErrors };
+}
+
+async function runTest11a(
+  device: GPUDevice,
+  prefix: string,
+  shaderBody: string,
+  t11In: T11InputCache,
+  opts: { forceNonFinite?: boolean } = {}
+): Promise<{ worstDot: number; worstComp: number; worstChi2: number; deviceLost: boolean; scopeErrors: string[]; shader_sha256: string }> {
+  const { value, scopeErrors } = await withErrorScopes(device, "t11a", async () => {
+    const code = prefix + shaderBody;
+    const mod = device.createShaderModule({ code });
+    const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
+    let worstDot = 0;
+    let worstComp = 0;
+    let worstChi2 = 0;
+    let injectedNonFinite = false;
+    let anyLost = false;
+
+    const runTurnBatch = async (
+      n: number,
+      fillIn: (inF: Float32Array) => void,
+      checkChi2: boolean,
+      constD?: [number, number, number]
+    ) => {
+      const inF = new Float32Array(n * 8);
+      fillIn(inF);
+      const bIn = device.createBuffer({ size: inF.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      const bOut = device.createBuffer({ size: n * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+      const rb = device.createBuffer({ size: n * 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+      device.queue.writeBuffer(bIn, 0, inF);
+      const bg1 = device.createBindGroup({
+        layout: pipe.getBindGroupLayout(1),
+        entries: [
+          { binding: 0, resource: { buffer: bIn } },
+          { binding: 1, resource: { buffer: bOut } },
+        ],
+      });
+      const enc = device.createCommandEncoder();
+      const pass = enc.beginComputePass();
+      pass.setPipeline(pipe);
+      pass.setBindGroup(1, bg1);
+      pass.dispatchWorkgroups(Math.ceil(n / 64));
+      pass.end();
+      enc.copyBufferToBuffer(bOut, 0, rb, 0, n * 16);
+      device.queue.submit([enc.finish()]);
+      await rb.mapAsync(GPUMapMode.READ);
+      if ((await isDeviceLost(device)) !== null) anyLost = true;
+      const ov = new Float32Array(rb.getMappedRange());
+      const hist = new Uint32Array(36);
+      let chiN = 0;
+      let t1x = 0, t1y = 0, t1z = 0, t2x = 0, t2y = 0, t2z = 0;
+      if (constD) {
+        const [dx, dy, dz] = constD.map(Math.fround);
+        const g = dz >= 0 ? 1 : -1;
+        const a = -1 / (g + dz);
+        const b = dx * dy * a;
+        t1x = 1 + g * dx * dx * a; t1y = g * b; t1z = -g * dx;
+        t2x = b; t2y = g + dy * dy * a; t2z = -dy;
+      }
+      for (let i = 0; i < n; i++) {
+        const dx = inF[i * 8 + 0], dy = inF[i * 8 + 1], dz = inF[i * 8 + 2];
+        const c = inF[i * 8 + 3], phi = inF[i * 8 + 4];
+        let gx = ov[i * 4 + 0];
+        const gy = ov[i * 4 + 1], gz = ov[i * 4 + 2];
+        if (opts.forceNonFinite && !injectedNonFinite && i === 0) {
+          if (Number.isFinite(gx) && Number.isFinite(gy) && Number.isFinite(gz)) {
+            gx = Number.NaN;
+          }
+          injectedNonFinite = true;
+        }
+        if (!Number.isFinite(gx) || !Number.isFinite(gy) || !Number.isFinite(gz)) {
+          worstDot = Infinity; worstComp = Infinity; continue;
+        }
+        const dotErr = Math.abs(dx * gx + dy * gy + dz * gz - c);
+        if (dotErr > worstDot) worstDot = dotErr;
+        const g = dz >= 0 ? 1 : -1;
+        const a = -1 / (g + dz);
+        const b = dx * dy * a;
+        const r1x = 1 + g * dx * dx * a, r1y = g * b, r1z = -g * dx;
+        const r2x = b, r2y = g + dy * dy * a, r2z = -dy;
+        const rad = (1 - c) * (1 + c);
+        const s = rad > 0 ? Math.sqrt(rad) : 0;
+        const cp = Math.cos(phi), sp = Math.sin(phi);
+        const nx = c * dx + s * (cp * r1x + sp * r2x);
+        const ny = c * dy + s * (cp * r1y + sp * r2y);
+        const nz = c * dz + s * (cp * r1z + sp * r2z);
+        const inv = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+        const ce = Math.max(Math.abs(gx - nx * inv), Math.abs(gy - ny * inv), Math.abs(gz - nz * inv));
+        if (ce > worstComp) worstComp = ce;
+        // Point 20: exclude only exact -1 and 1 where azimuth is undefined
+        if (checkChi2 && constD && Math.abs(c) < 1) {
+          const p1 = gx * t1x + gy * t1y + gz * t1z;
+          const p2 = gx * t2x + gy * t2y + gz * t2z;
+          const ang = Math.atan2(p2, p1);
+          const bin = Math.min(35, Math.max(0, Math.floor(((ang + Math.PI) / (2 * Math.PI)) * 36)));
+          hist[bin]++;
+          chiN++;
+        }
+      }
+      rb.unmap(); rb.destroy(); bIn.destroy(); bOut.destroy();
+      if (checkChi2 && chiN > 0) {
+        let chi2 = 0;
+        const exp = chiN / 36;
+        for (let b = 0; b < 36; b++) {
+          const d = hist[b] - exp;
+          chi2 += (d * d) / exp;
+        }
+        if (chi2 > worstChi2) worstChi2 = chi2;
+      }
+    };
+
+    for (let di = 0; di < 9; di++) {
+      const d = t11In.dirs[di];
+      const batch = t11In.batches[di];
+      const n = batch.length / 2;
+      const dx32 = Math.fround(d[0]), dy32 = Math.fround(d[1]), dz32 = Math.fround(d[2]);
+      await runTurnBatch(n, (inF) => {
+        for (let i = 0; i < n; i++) {
+          inF[i * 8 + 0] = dx32;
+          inF[i * 8 + 1] = dy32;
+          inF[i * 8 + 2] = dz32;
+          inF[i * 8 + 3] = batch[i * 2 + 0];
+          inF[i * 8 + 4] = batch[i * 2 + 1];
+        }
+      }, true, d);
+    }
+    const nNz = t11In.nz.length / 5;
+    await runTurnBatch(nNz, (inF) => {
+      for (let i = 0; i < nNz; i++) {
+        inF[i * 8 + 0] = t11In.nz[i * 5 + 0];
+        inF[i * 8 + 1] = t11In.nz[i * 5 + 1];
+        inF[i * 8 + 2] = t11In.nz[i * 5 + 2];
+        inF[i * 8 + 3] = t11In.nz[i * 5 + 3];
+        inF[i * 8 + 4] = t11In.nz[i * 5 + 4];
+      }
+    }, false);
+    const nEdge = t11In.edges.length / 5;
+    await runTurnBatch(nEdge, (inF) => {
+      for (let i = 0; i < nEdge; i++) {
+        inF[i * 8 + 0] = t11In.edges[i * 5 + 0];
+        inF[i * 8 + 1] = t11In.edges[i * 5 + 1];
+        inF[i * 8 + 2] = t11In.edges[i * 5 + 2];
+        inF[i * 8 + 3] = t11In.edges[i * 5 + 3];
+        inF[i * 8 + 4] = t11In.edges[i * 5 + 4];
+      }
+    }, false);
+    return { worstDot, worstComp, worstChi2, deviceLost: anyLost, shader_sha256: await sha256Hex(code) };
+  });
+  return { ...value, scopeErrors };
+}
+
+async function runSmallTests(
+  device: GPUDevice,
+  plan: HarnessPlan,
+  scopeErrorsOut: string[],
+  t11Cache?: T11InputCache
+): Promise<Record<string, unknown>> {
+  // Section 5 (E2): const lines + functions.wgsl unchanged + small shader, nothing in between!
+  const prefix = layoutConsts(plan.layout) + plan.functions_wgsl;
+  const tableArr = new Float32Array(plan.table);
+  const out: Record<string, unknown> = {};
+  const want = (id: string) => !plan.small_only || plan.small_only.includes(id);
+
+  // --- Test 1: Philox ---
+  if (want("1")) {
+    const { value, scopeErrors } = await withErrorScopes(device, "t1", async () => {
+      const inputs = plan.t1_inputs ?? [];
+      const n = inputs.length;
+      const inU32 = new Uint32Array(n * 8);
+      for (let i = 0; i < n; i++) {
+        inU32[i * 8 + 0] = inputs[i].c[0] >>> 0;
+        inU32[i * 8 + 1] = inputs[i].c[1] >>> 0;
+        inU32[i * 8 + 2] = inputs[i].c[2] >>> 0;
+        inU32[i * 8 + 3] = inputs[i].c[3] >>> 0;
+        inU32[i * 8 + 4] = inputs[i].k[0] >>> 0;
+        inU32[i * 8 + 5] = inputs[i].k[1] >>> 0;
+      }
+      const code = prefix + plan.shaders.t01_philox;
+      const mod = device.createShaderModule({ code });
+      const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
+      const bIn = device.createBuffer({ size: inU32.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      const bOut = device.createBuffer({ size: n * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+      device.queue.writeBuffer(bIn, 0, inU32);
+      const bg1 = device.createBindGroup({
+        layout: pipe.getBindGroupLayout(1),
+        entries: [
+          { binding: 0, resource: { buffer: bIn } },
+          { binding: 1, resource: { buffer: bOut } },
+        ],
+      });
+      const enc = device.createCommandEncoder();
+      const pass = enc.beginComputePass();
+      pass.setPipeline(pipe);
+      pass.setBindGroup(1, bg1);
+      pass.dispatchWorkgroups(Math.ceil(n / 64));
+      pass.end();
+      device.queue.submit([enc.finish()]);
+      const r1 = await readBufferWithFiller(device, bOut, n * 4);
+      bIn.destroy();
+      bOut.destroy();
+      return { outputs_b64: u32ToBase64(r1.data), fillerFound: r1.fillerFound, deviceLost: r1.deviceLost, rScopeErrs: r1.scopeErrors, shader_sha256: await sha256Hex(code) };
+    });
+    scopeErrorsOut.push(...value.rScopeErrs, ...scopeErrors);
+    out.t1 = { outputs_b64: value.outputs_b64, fillerFound: value.fillerFound, deviceLost: value.deviceLost, shader_sha256: value.shader_sha256 };
   }
 
   // --- Test 2: unit() ---
   if (want("2")) {
-    out.t2 = await runTest2(device, prefix, plan.shaders.t02_unit);
+    const r2 = await runTest2(device, prefix, plan.shaders.t02_unit);
+    scopeErrorsOut.push(...r2.scopeErrors);
+    out.t2 = r2;
   }
 
   // --- Test 4: Table & mu() ---
   if (want("4")) {
-    const energies = new Float32Array(257);
-    for (let i = 0; i < 255; i++) {
-      energies[i] = Math.fround(10.0 * Math.pow(51.2, (i + 0.5) / 255.0));
-    }
-    energies[255] = 10.0;
-    energies[256] = 512.0;
-    const code = prefix + plan.shaders.t04_mu;
-    const mod = device.createShaderModule({ code });
-    const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
-    const bTab = device.createBuffer({ size: tableArr.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-    const bE = device.createBuffer({ size: energies.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-    const bMu = device.createBuffer({ size: 257 * 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-    const bTabOut = device.createBuffer({ size: 512 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-    device.queue.writeBuffer(bTab, 0, tableArr);
-    device.queue.writeBuffer(bE, 0, energies);
-    const bg0 = device.createBindGroup({
-      layout: pipe.getBindGroupLayout(0),
-      entries: [{ binding: 1, resource: { buffer: bTab } }],
+    const { value, scopeErrors } = await withErrorScopes(device, "t4", async () => {
+      const energies = new Float32Array(257);
+      for (let i = 0; i < 255; i++) {
+        energies[i] = Math.fround(10.0 * Math.pow(51.2, (i + 0.5) / 255.0));
+      }
+      energies[255] = 10.0;
+      energies[256] = 512.0;
+      const code = prefix + plan.shaders.t04_mu;
+      const mod = device.createShaderModule({ code });
+      const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
+      const bTab = device.createBuffer({ size: tableArr.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      const bE = device.createBuffer({ size: energies.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      const bMu = device.createBuffer({ size: 257 * 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+      const bTabOut = device.createBuffer({ size: 512 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+      device.queue.writeBuffer(bTab, 0, tableArr);
+      device.queue.writeBuffer(bE, 0, energies);
+      const bg0 = device.createBindGroup({
+        layout: pipe.getBindGroupLayout(0),
+        entries: [{ binding: 1, resource: { buffer: bTab } }],
+      });
+      const bg1 = device.createBindGroup({
+        layout: pipe.getBindGroupLayout(1),
+        entries: [
+          { binding: 0, resource: { buffer: bE } },
+          { binding: 1, resource: { buffer: bMu } },
+          { binding: 2, resource: { buffer: bTabOut } },
+        ],
+      });
+      const enc = device.createCommandEncoder();
+      const pass = enc.beginComputePass();
+      pass.setPipeline(pipe);
+      pass.setBindGroup(0, bg0);
+      pass.setBindGroup(1, bg1);
+      pass.dispatchWorkgroups(Math.ceil(512 / 64));
+      pass.end();
+      device.queue.submit([enc.finish()]);
+      const rMu = await readBufferWithFiller(device, bMu, 257 * 2);
+      const rTab = await readBufferWithFiller(device, bTabOut, 512);
+      bTab.destroy(); bE.destroy(); bMu.destroy(); bTabOut.destroy();
+      return {
+        table_b64: u32ToBase64(rTab.data),
+        mu_b64: u32ToBase64(rMu.data),
+        fillerFound: rMu.fillerFound || rTab.fillerFound,
+        deviceLost: rMu.deviceLost || rTab.deviceLost,
+        rScopeErrs: [...rMu.scopeErrors, ...rTab.scopeErrors],
+        shader_sha256: await sha256Hex(code),
+      };
     });
-    const bg1 = device.createBindGroup({
-      layout: pipe.getBindGroupLayout(1),
-      entries: [
-        { binding: 0, resource: { buffer: bE } },
-        { binding: 1, resource: { buffer: bMu } },
-        { binding: 2, resource: { buffer: bTabOut } },
-      ],
-    });
-    const enc = device.createCommandEncoder();
-    const pass = enc.beginComputePass();
-    pass.setPipeline(pipe);
-    pass.setBindGroup(0, bg0);
-    pass.setBindGroup(1, bg1);
-    pass.dispatchWorkgroups(Math.ceil(512 / 64));
-    pass.end();
-    device.queue.submit([enc.finish()]);
-    const rMu = await readBufferWithFiller(device, bMu, 257 * 2);
-    const rTab = await readBufferWithFiller(device, bTabOut, 512);
-    bTab.destroy(); bE.destroy(); bMu.destroy(); bTabOut.destroy();
+    scopeErrorsOut.push(...value.rScopeErrs, ...scopeErrors);
     out.t4 = {
-      table_b64: u32ToBase64(rTab.data),
-      mu_b64: u32ToBase64(rMu.data),
-      fillerFound: rMu.fillerFound || rTab.fillerFound,
-      shader_sha256: await sha256Hex(code),
+      table_b64: value.table_b64,
+      mu_b64: value.mu_b64,
+      fillerFound: value.fillerFound,
+      deviceLost: value.deviceLost,
+      shader_sha256: value.shader_sha256,
     };
   }
 
   // --- Test 5: add64 ---
   if (want("5")) {
-    const seed5 = plan.seed_t5 ?? 2000500;
-    const code = prefix + plan.shaders.t05_add64;
-    const mod = device.createShaderModule({ code });
-    const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
-    const bSet = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    const bRes = device.createBuffer({ size: RESULT_WORDS * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
-    const bg0 = device.createBindGroup({
-      layout: pipe.getBindGroupLayout(0),
-      entries: [
-        { binding: 0, resource: { buffer: bSet } },
-        { binding: 2, resource: { buffer: bRes } },
-      ],
+    const { value, scopeErrors } = await withErrorScopes(device, "t5", async () => {
+      const seed5 = plan.seed_t5 ?? 2000500;
+      const code = prefix + plan.shaders.t05_add64;
+      const mod = device.createShaderModule({ code });
+      const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
+      const bSet = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      const mkResAndBg = () => {
+        const bRes = device.createBuffer({ size: RESULT_WORDS * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+        const bg0 = device.createBindGroup({
+          layout: pipe.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: bSet } },
+            { binding: 2, resource: { buffer: bRes } },
+          ],
+        });
+        return { bRes, bg0 };
+      };
+      const dispatchMode = (bg0: GPUBindGroup, runNum: number, first: number, jobPhotons: number, wgs: number) => {
+        const ab = makeSettingsBuffer({
+          seed: seed5, runNumber: runNum, firstPhoton: first, jobPhotons,
+          startEnergy: 511, cutoff: 10, beamSize: 10, gap: 0.1,
+          face: [0, 0, 0], photons: jobPhotons, direction: [0, 0, 1],
+        });
+        device.queue.writeBuffer(bSet, 0, ab);
+        const enc = device.createCommandEncoder();
+        const pass = enc.beginComputePass();
+        pass.setPipeline(pipe);
+        pass.setBindGroup(0, bg0);
+        pass.dispatchWorkgroups(wgs);
+        pass.end();
+        device.queue.submit([enc.finish()]);
+      };
+
+      // Sub-test 0: pair edge cases
+      const s0 = mkResAndBg();
+      dispatchMode(s0.bg0, 0, 0, 1, 1);
+      const rPairs = await readBufferWithFiller(device, s0.bRes, 6);
+      s0.bRes.destroy();
+
+      // Sub-test 1: 2^20 threads x 64 to counter 0
+      const s1 = mkResAndBg();
+      const nT5 = 1 << 20;
+      const ch5 = 1 << 18;
+      for (let pos = 0; pos < nT5; pos += ch5) {
+        dispatchMode(s1.bg0, 1, pos, ch5, Math.ceil(ch5 / 64));
+      }
+      const rOne = await readBufferWithFiller(device, s1.bRes, 2);
+      s1.bRes.destroy();
+
+      // Sub-test 2: 2^20 threads x 64 to counter thread%30
+      const s2 = mkResAndBg();
+      for (let pos = 0; pos < nT5; pos += ch5) {
+        dispatchMode(s2.bg0, 2, pos, ch5, Math.ceil(ch5 / 64));
+      }
+      const rMod30 = await readBufferWithFiller(device, s2.bRes, 60);
+      s2.bRes.destroy();
+
+      // Sub-test 3: 4096 jobs adding 1 each
+      const s3 = mkResAndBg();
+      for (let j = 0; j < 4096; j++) {
+        dispatchMode(s3.bg0, 3, j, 1, 1);
+      }
+      const rJobs = await readBufferWithFiller(device, s3.bRes, 2);
+      s3.bRes.destroy();
+
+      const toBig = (u: Uint32Array, i: number) => (BigInt(u[2 * i + 1]) * 4294967296n + BigInt(u[2 * i])).toString();
+      const mod30: string[] = [];
+      for (let i = 0; i < 30; i++) mod30.push(toBig(rMod30.data, i));
+
+      bSet.destroy();
+      return {
+        overflow: toBig(rPairs.data, 0),
+        zero: toBig(rPairs.data, 1),
+        three_x: toBig(rPairs.data, 2),
+        one_counter: toBig(rOne.data, 0),
+        mod30,
+        jobs: toBig(rJobs.data, 0),
+        deviceLost: rPairs.deviceLost || rOne.deviceLost || rMod30.deviceLost || rJobs.deviceLost,
+        rScopeErrs: [...rPairs.scopeErrors, ...rOne.scopeErrors, ...rMod30.scopeErrors, ...rJobs.scopeErrors],
+        shader_sha256: await sha256Hex(code),
+      };
     });
-
-    const clearRes = () => {
-      const z = new Uint32Array(RESULT_WORDS);
-      device.queue.writeBuffer(bRes, 0, z);
-    };
-    const dispatchMode = (runNum: number, first: number, jobPhotons: number, wgs: number) => {
-      const ab = makeSettingsBuffer({
-        seed: seed5, runNumber: runNum, firstPhoton: first, jobPhotons,
-        startEnergy: 511, cutoff: 10, beamSize: 10, gap: 0.1,
-        face: [0, 0, 0], photons: jobPhotons, direction: [0, 0, 1],
-      });
-      device.queue.writeBuffer(bSet, 0, ab);
-      const enc = device.createCommandEncoder();
-      const pass = enc.beginComputePass();
-      pass.setPipeline(pipe);
-      pass.setBindGroup(0, bg0);
-      pass.dispatchWorkgroups(wgs);
-      pass.end();
-      device.queue.submit([enc.finish()]);
-    };
-
-    // Sub-test 0: pair edge cases
-    clearRes();
-    dispatchMode(0, 0, 1, 1);
-    const rPairs = await readBufferWithFiller(device, bRes, 6);
-
-    // Sub-test 1: 2^20 threads x 64 to counter 0
-    clearRes();
-    const nT5 = 1 << 20;
-    const ch5 = 1 << 18;
-    for (let pos = 0; pos < nT5; pos += ch5) {
-      dispatchMode(1, pos, ch5, Math.ceil(ch5 / 64));
-    }
-    const rOne = await readBufferWithFiller(device, bRes, 2);
-
-    // Sub-test 2: 2^20 threads x 64 to counter thread%30
-    clearRes();
-    for (let pos = 0; pos < nT5; pos += ch5) {
-      dispatchMode(2, pos, ch5, Math.ceil(ch5 / 64));
-    }
-    const rMod30 = await readBufferWithFiller(device, bRes, 60);
-
-    // Sub-test 3: 4096 jobs adding 1 each
-    clearRes();
-    for (let j = 0; j < 4096; j++) {
-      dispatchMode(3, j, 1, 1);
-    }
-    const rJobs = await readBufferWithFiller(device, bRes, 2);
-
-    const toBig = (u: Uint32Array, i: number) => (BigInt(u[2 * i + 1]) * 4294967296n + BigInt(u[2 * i])).toString();
-    const mod30: string[] = [];
-    for (let i = 0; i < 30; i++) mod30.push(toBig(rMod30.data, i));
-
-    bSet.destroy(); bRes.destroy();
+    scopeErrorsOut.push(...value.rScopeErrs, ...scopeErrors);
     out.t5 = {
-      overflow: toBig(rPairs.data, 0),
-      zero: toBig(rPairs.data, 1),
-      three_x: toBig(rPairs.data, 2),
-      one_counter: toBig(rOne.data, 0),
-      mod30,
-      jobs: toBig(rJobs.data, 0),
-      shader_sha256: await sha256Hex(code),
+      overflow: value.overflow,
+      zero: value.zero,
+      three_x: value.three_x,
+      one_counter: value.one_counter,
+      mod30: value.mod30,
+      jobs: value.jobs,
+      deviceLost: value.deviceLost,
+      shader_sha256: value.shader_sha256,
     };
   }
 
   // --- Test 6: Photon numbers ---
   if (want("6")) {
-    out.t6 = await runTest6(device, prefix, plan.shaders.t06_photon_number);
+    const r6 = await runTest6(device, prefix, plan.shaders.t06_photon_number);
+    scopeErrorsOut.push(...r6.scopeErrors);
+    out.t6 = r6;
   }
 
   // --- Test 7: Start square ---
   if (want("7")) {
-    out.t7 = await runTest7(device, prefix, plan.shaders.t07_start_point, plan.seed_t7 ?? 2000700, 10);
+    const r7 = await runTest7(device, prefix, plan.shaders.t07_start_point, plan.seed_t7 ?? 2000700, 10);
+    scopeErrorsOut.push(...r7.scopeErrors);
+    out.t7 = r7;
   }
 
   // --- Test 10: Scatter angle (4 energies x 4M) ---
   if (want("10")) {
-    out.t10 = await runTest10(device, prefix, plan.shaders.t10_scatter, plan.seed_t10 ?? 2001000);
+    const r10 = await runTest10(device, prefix, plan.shaders.t10_scatter, plan.seed_t10 ?? 2001000, plan.t10_edges ?? {});
+    scopeErrorsOut.push(...r10.scopeErrors);
+    out.t10 = r10;
   }
 
   // --- Test 11a: turn() (inputs from Python!) ---
   if (want("11a")) {
     const cache = t11Cache ?? await fetchT11Inputs(plan);
-    out.t11a = await runTest11a(device, prefix, plan.shaders.t11_turn, cache);
+    const r11 = await runTest11a(device, prefix, plan.shaders.t11_turn, cache);
+    scopeErrorsOut.push(...r11.scopeErrors);
+    out.t11a = r11;
   }
 
   // --- Test 15a: Error counters ---
   if (want("15a")) {
-    const bits = new Uint32Array(plan.t15a_bits ?? []);
-    const code = prefix + plan.shaders.t15a_errors;
-    const mod = device.createShaderModule({ code });
-    const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
-    const bBits = device.createBuffer({ size: bits.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-    const bRes = device.createBuffer({ size: RESULT_WORDS * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
-    device.queue.writeBuffer(bBits, 0, bits);
-    device.queue.writeBuffer(bRes, 0, new Uint32Array(RESULT_WORDS));
-    const bg0 = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 2, resource: { buffer: bRes } }] });
-    const bg1 = device.createBindGroup({ layout: pipe.getBindGroupLayout(1), entries: [{ binding: 0, resource: { buffer: bBits } }] });
-    const enc = device.createCommandEncoder();
-    const pass = enc.beginComputePass();
-    pass.setPipeline(pipe);
-    pass.setBindGroup(0, bg0);
-    pass.setBindGroup(1, bg1);
-    pass.dispatchWorkgroups(Math.ceil(bits.length / 64));
-    pass.end();
-    device.queue.submit([enc.finish()]);
-    const r15 = await readBufferWithFiller(device, bRes, RESULT_WORDS);
-    const wErr = Array.from(r15.data.slice(2260, 2269));
-    bBits.destroy(); bRes.destroy();
-    out.t15a = { errors: wErr, fillerFound: r15.fillerFound, shader_sha256: await sha256Hex(code) };
+    const { value, scopeErrors } = await withErrorScopes(device, "t15a", async () => {
+      const bits = new Uint32Array(plan.t15a_bits ?? []);
+      const code = prefix + plan.shaders.t15a_errors;
+      const mod = device.createShaderModule({ code });
+      const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
+      const bBits = device.createBuffer({ size: bits.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      // Point 32: result has STORAGE | COPY_SRC only (new buffer is zero-initialized)
+      const bRes = device.createBuffer({ size: RESULT_WORDS * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+      device.queue.writeBuffer(bBits, 0, bits);
+      const bg0 = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 2, resource: { buffer: bRes } }] });
+      const bg1 = device.createBindGroup({ layout: pipe.getBindGroupLayout(1), entries: [{ binding: 0, resource: { buffer: bBits } }] });
+      const enc = device.createCommandEncoder();
+      const pass = enc.beginComputePass();
+      pass.setPipeline(pipe);
+      pass.setBindGroup(0, bg0);
+      pass.setBindGroup(1, bg1);
+      pass.dispatchWorkgroups(Math.ceil(bits.length / 64));
+      pass.end();
+      device.queue.submit([enc.finish()]);
+      const r15 = await readBufferWithFiller(device, bRes, RESULT_WORDS);
+      const wErr = Array.from(r15.data.slice(2260, 2269));
+      bBits.destroy(); bRes.destroy();
+      return { errors: wErr, fillerFound: r15.fillerFound, deviceLost: r15.deviceLost, rScopeErrs: r15.scopeErrors, shader_sha256: await sha256Hex(code) };
+    });
+    scopeErrorsOut.push(...value.rScopeErrs, ...scopeErrors);
+    out.t15a = { errors: value.errors, fillerFound: value.fillerFound, deviceLost: value.deviceLost, shader_sha256: value.shader_sha256 };
   }
 
   return out;
@@ -1004,7 +1164,7 @@ async function runStubSmallMutants(
     return src.replace(from, to);
   };
   const lc = layoutConsts(plan.layout);
-  const basePrefix = lc + plan.functions_wgsl + "\n";
+  const basePrefix = lc + plan.functions_wgsl;
 
   // Test 2 non-finite mutant (§9.1)
   const fnUnitNan = mustReplace(
@@ -1017,7 +1177,7 @@ async function runStubSmallMutants(
     {
       name: "unit returns non-finite (NaN)",
       added: true,
-      result: await runTest2(device, lc + fnUnitNan + "\n", plan.shaders.t02_unit, { forceNonFinite: true }),
+      result: await runTest2(device, lc + fnUnitNan, plan.shaders.t02_unit, { forceNonFinite: true }),
     },
   ];
 
@@ -1045,21 +1205,22 @@ async function runStubSmallMutants(
   const fnSameXY = mustReplace(plan.functions_wgsl, "settings.beam_size * (unit(w.y) - 0.5)", "settings.beam_size * (unit(w.x) - 0.5)", "t7_same_xy");
   const t7: Array<Record<string, unknown>> = [
     { name: "beam 10.2 cm wide", added: false, result: await runTest7(device, basePrefix, plan.shaders.t07_start_point, s7, 10.2) },
-    { name: "x and y from same word", added: false, result: await runTest7(device, lc + fnSameXY + "\n", plan.shaders.t07_start_point, s7, 10) },
+    { name: "x and y from same word", added: false, result: await runTest7(device, lc + fnSameXY, plan.shaders.t07_start_point, s7, 10) },
     { name: "beam 10.01 cm wide (bounds only)", added: true, result: await runTest7(device, basePrefix, plan.shaders.t07_start_point, s7, 10.01) },
   ];
 
   // Test 10 mutants (§9.4 row 10 + each single limit)
   const s10 = plan.seed_t10 ?? 2001000;
+  const t10Edges = plan.t10_edges ?? {};
   const fnSameU = mustReplace(plan.functions_wgsl, "let u2 = unit(w.y);", "let u2 = u1;", "t10_same_u");
   const fn8Tries = mustReplace(plan.functions_wgsl, "block <= 128u", "block <= 8u", "t10_8_tries");
   const fnEOff = mustReplace(plan.functions_wgsl, "return Scatter(c, energy * q, true);", "return Scatter(c, energy * q * 1.00001, true);", "t10_e_off");
   const fnOkFalse = mustReplace(plan.functions_wgsl, "for (var block: u32 = 1u;", "if (photon == 100u && energy == 511.0) { return Scatter(1.0, energy, false); }\n  for (var block: u32 = 1u;", "t10_ok_false");
   const t10: Array<Record<string, unknown>> = [
-    { name: "u1 and u2 from same word", added: false, result: await runTest10(device, lc + fnSameU + "\n", plan.shaders.t10_scatter, s10) },
-    { name: "gives up after 8 tries", added: false, result: await runTest10(device, lc + fn8Tries + "\n", plan.shaders.t10_scatter, s10) },
-    { name: "new energy off 0.001%", added: true, result: await runTest10(device, lc + fnEOff + "\n", plan.shaders.t10_scatter, s10) },
-    { name: "1 of 16M returns ok=false", added: true, result: await runTest10(device, lc + fnOkFalse + "\n", plan.shaders.t10_scatter, s10) },
+    { name: "u1 and u2 from same word", added: false, result: await runTest10(device, lc + fnSameU, plan.shaders.t10_scatter, s10, t10Edges) },
+    { name: "gives up after 8 tries", added: false, result: await runTest10(device, lc + fn8Tries, plan.shaders.t10_scatter, s10, t10Edges) },
+    { name: "new energy off 0.001%", added: true, result: await runTest10(device, lc + fnEOff, plan.shaders.t10_scatter, s10, t10Edges) },
+    { name: "1 of 16M returns ok=false", added: true, result: await runTest10(device, lc + fnOkFalse, plan.shaders.t10_scatter, s10, t10Edges) },
   ];
 
   // Test 11a mutants (§9.4 row 11 + each single isolated limit)
@@ -1088,12 +1249,12 @@ async function runStubSmallMutants(
     "t11_turn_nan"
   );
   const t11a: Array<Record<string, unknown>> = [
-    { name: "turns as if always along z", added: false, result: await runTest11a(device, lc + fnAlwaysZ + "\n", plan.shaders.t11_turn, t11Cache) },
-    { name: "g is always 1", added: false, result: await runTest11a(device, lc + fnGOne + "\n", plan.shaders.t11_turn, t11Cache) },
-    { name: "old dot new off 0.0008 (dot only)", added: true, result: await runTest11a(device, lc + fnDotOnly + "\n", plan.shaders.t11_turn, t11Cache) },
+    { name: "turns as if always along z", added: false, result: await runTest11a(device, lc + fnAlwaysZ, plan.shaders.t11_turn, t11Cache) },
+    { name: "g is always 1", added: false, result: await runTest11a(device, lc + fnGOne, plan.shaders.t11_turn, t11Cache) },
+    { name: "old dot new off 0.0008 (dot only)", added: true, result: await runTest11a(device, lc + fnDotOnly, plan.shaders.t11_turn, t11Cache) },
     { name: "phi shifted 0.01 rad (comp only)", added: true, result: await runTest11a(device, basePrefix, t11CompOnly, t11Cache) },
     { name: "phi + 0.0009*cos(18*phi)/s (chi2 only)", added: true, result: await runTest11a(device, basePrefix, t11Chi2Only, t11Cache) },
-    { name: "turn returns non-finite (NaN)", added: true, result: await runTest11a(device, lc + fnTurnNan + "\n", plan.shaders.t11_turn, t11Cache, { forceNonFinite: true }) },
+    { name: "turn returns non-finite (NaN)", added: true, result: await runTest11a(device, lc + fnTurnNan, plan.shaders.t11_turn, t11Cache, { forceNonFinite: true }) },
   ];
 
   return { t2, t6, t7, t10, t11a };
@@ -1111,6 +1272,8 @@ async function runStubTest3Mutants(device: GPUDevice): Promise<Array<Record<stri
     { name: "division error", added: true, mutate: (c) => c.replace("num[i] / den[i]", "(num[i] / den[i]) * 1.0001") },
     { name: "inverseSqrt error", added: true, mutate: (c) => c.replace("inverseSqrt(inp[i])", "inverseSqrt(inp[i]) * 1.0001") },
     { name: "log returns non-finite (NaN)", added: true, mutate: (c) => c.replace("log(inp[i])", "select(log(inp[i]), bitcast<f32>((i & 0u) | 0x7fc00000u), i == 0u)"), forceNonFiniteReadback: true },
+    // Point 33: unit index 3,085,996 = 0.36787945f (0x3ebc5ab2), exact log = -0.999999975, 1 ULP = 2^-24 -> -(1 + 2^-22) is 4.417 ULP > 4
+    { name: "log at unit 3085996 gives -(1 + 2^-22)", added: true, mutate: (c) => c.replace("log(inp[i])", "select(log(inp[i]), -(1.0 + 0x1p-22f), bitcast<u32>(inp[i]) == 0x3ebc5ab2u)") },
   ];
   const results: Array<Record<string, unknown>> = [];
   for (const m of muts) {
@@ -1119,6 +1282,28 @@ async function runStubTest3Mutants(device: GPUDevice): Promise<Array<Record<stri
     results.push({ name: m.name, added: m.added, pass: r.pass, worst: r.worst });
   }
   return results;
+}
+
+async function runStubHarnessScopeMutant(device: GPUDevice): Promise<Array<Record<string, unknown>>> {
+  // Point 8: a harness submit with a real WebGPU validation mistake must be caught by withErrorScopes
+  const { scopeErrors } = await withErrorScopes(device, "stub_bad_submit", async () => {
+    const src = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const dst = device.createBuffer({ size: 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const enc = device.createCommandEncoder();
+    // Deliberate out-of-bounds copy (32 bytes on 16-byte buffers) -> real validation error on submit
+    enc.copyBufferToBuffer(src, 0, dst, 0, 32);
+    device.queue.submit([enc.finish()]);
+    src.destroy();
+    dst.destroy();
+  });
+  return [
+    {
+      name: "harness submit with out-of-bounds copy caught by error scopes",
+      added: true,
+      pass: scopeErrors.length === 0,
+      scopeErrors,
+    },
+  ];
 }
 
 async function runTest22Suite(
@@ -1130,7 +1315,7 @@ async function runTest22Suite(
 ): Promise<{ pass: boolean; failures: string[]; cases: Array<{ name: string; refused: boolean }> }> {
   const base: Settings = {
     seed: 2002200,
-    runNumber: randomRunNumber(),
+    runNumber: 0,
     photons: 5_000_000,
     photonsPerJob: 200_000,
     startEnergy: 510.99891,
@@ -1163,7 +1348,8 @@ async function runTest22Suite(
     { name: "dir_len_1001", s: { ...base, direction: [0, 0, 1.001] } },
     { name: "dir_len_100005", s: { ...base, direction: [0, 0, 1.00005] } },
     { name: "workgroups_65536", s: { ...base, photons: 5_000_000, photonsPerJob: 4_194_241 } },
-    { name: "face_15_dir_001", s: { ...base, beamSize: 0, face: [15, 0, 15], direction: [0, 0, 1] } },
+    // Point 22: exact face (15, 0, 0) with direction (0, 0, 1) from section 9.3
+    { name: "face_15_dir_001", s: { ...base, beamSize: 0, face: [15, 0, 0], direction: [0, 0, 1] } },
     { name: "start_energy_nan", s: { ...base, startEnergy: Number.NaN } },
     { name: "photons_1000_5", s: { ...base, photons: 1000.5 } },
     { name: "device_destroyed", s: { ...base, photons: 1000 }, destroy: true },
@@ -1189,44 +1375,56 @@ async function runTest22Suite(
     } else if (c.scope) {
       dev = wrapDevice(device, { forceErrorScopeKind: c.scope }).wrapped;
     }
+    // Point 7: fresh runNumber from crypto.getRandomValues for EVERY case
+    const sWithRun: Settings = { ...c.s, runNumber: randomRunNumber() };
+    // Point 23: only an error thrown by run() itself counts as refused
     let refused = false;
+    let res: { result?: GPUBuffer; record?: GPUBuffer } | null = null;
     try {
-      const res = await runFn(dev, c.t ?? table, c.s);
-      res.result.destroy();
-      res.record.destroy();
-      refused = false;
+      res = await runFn(dev, c.t ?? table, sWithRun);
     } catch {
       refused = true;
+    }
+    if (!refused) {
+      try { res?.result?.destroy?.(); } catch { /* ignore cleanup error */ }
+      try { res?.record?.destroy?.(); } catch { /* ignore cleanup error */ }
     }
     results.push({ name: c.name, refused });
     if (!refused) failures.push(`${variantName}:${c.name}`);
   }
   // Check 0xDEADBEEF filler detection directly inside readBufferWithFiller()
   if (!extraCase) {
-    const tmpBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-    const fullCopy = await readBufferWithFiller(device, tmpBuf, 4);
-    const partialCopy = await readBufferWithFiller(device, tmpBuf, 4, { copyBytes: 12 });
-    const partialWordLeft = partialCopy.data[3] === FILLER;
-    const fillerDetected = partialWordLeft && partialCopy.fillerFound;
-    tmpBuf.destroy();
-    if (!fillerDetected || fullCopy.fillerFound) failures.push(`${variantName}:filler_check`);
-    results.push({ name: "filler_deadbeef_detected", refused: fillerDetected });
+    const { value: fillerOk, scopeErrors: fScopeErrs } = await withErrorScopes(device, "t22_filler", async () => {
+      const tmpBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+      const fullCopy = await readBufferWithFiller(device, tmpBuf, 4);
+      const partialCopy = await readBufferWithFiller(device, tmpBuf, 4, { copyBytes: 12 });
+      const partialWordLeft = partialCopy.data[3] === FILLER;
+      const fillerDetected = partialWordLeft && partialCopy.fillerFound;
+      tmpBuf.destroy();
+      return fillerDetected && !fullCopy.fillerFound && !fullCopy.deviceLost && !partialCopy.deviceLost
+        && fullCopy.scopeErrors.length === 0 && partialCopy.scopeErrors.length === 0;
+    });
+    const ok = fillerOk && fScopeErrs.length === 0;
+    if (!ok) failures.push(`${variantName}:filler_check`);
+    results.push({ name: "filler_deadbeef_detected", refused: ok });
   }
   return { pass: failures.length === 0, failures, cases: results };
 }
 
 async function runStubFillerMutant(device: GPUDevice): Promise<Record<string, unknown>> {
-  const tmpBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-  const blind = await readBufferWithFiller(device, tmpBuf, 4, { copyBytes: 12, ignoreFiller: true });
-  tmpBuf.destroy();
-  // A blind reader fails to notice the leftover 0xDEADBEEF word -> returns pass=false (mutant caught!)
-  const hasWord = blind.data[3] === FILLER;
-  const refused = blind.fillerFound;
+  const { value } = await withErrorScopes(device, "t22_filler_mutant", async () => {
+    const tmpBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const blind = await readBufferWithFiller(device, tmpBuf, 4, { copyBytes: 12, ignoreFiller: true });
+    tmpBuf.destroy();
+    const hasWord = blind.data[3] === FILLER;
+    const refused = blind.fillerFound;
+    return { hasWord, refused };
+  });
   return {
     name: "readBufferWithFiller ignores 0xDEADBEEF",
     variant: "ignore_filler",
-    pass: hasWord && refused,
-    cases: [{ name: "filler_deadbeef_detected", refused }],
+    pass: value.hasWord && value.refused,
+    cases: [{ name: "filler_deadbeef_detected", refused: value.refused }],
   };
 }
 
@@ -1236,7 +1434,7 @@ async function runStubTest17Checks(
 ): Promise<Array<Record<string, unknown>>> {
   const base: Settings = {
     seed: 2001700,
-    runNumber: 1,
+    runNumber: 0,
     photons: 1_000_000,
     photonsPerJob: 200_000,
     startEnergy: 510.99891,
@@ -1245,10 +1443,25 @@ async function runStubTest17Checks(
     face: [0, 0, 0],
     direction: [0, 0, 1],
   };
-  const checkOrder = (jobs: JobLog[], expected: number[]) => {
+  const checkJobs = (jobs: JobLog[], expected: number[], expectedRunNum: number) => {
     if (jobs.length !== expected.length) return false;
     for (let i = 0; i < expected.length; i++) {
-      if (jobs[i].first_photon !== expected[i] || jobs[i].job_photons !== 200_000 || jobs[i].workgroups !== Math.ceil(200_000 / 64)) {
+      const j = jobs[i];
+      if (
+        j.first_photon !== expected[i]
+        || j.job_photons !== 200_000
+        || j.workgroups !== Math.ceil(200_000 / 64)
+        || j.workgroups_y !== 1
+        || j.workgroups_z !== 1
+        || j.dispatches.length !== 1
+        || !j.settings
+        || j.settings.seed !== base.seed
+        || j.settings.runNumber !== expectedRunNum
+        || j.settings.photons !== base.photons
+        || j.settings.beamSize !== Math.fround(base.beamSize)
+        || j.settings.startEnergy !== Math.fround(base.startEnergy)
+        || j.settings.cutoff !== Math.fround(base.cutoff)
+      ) {
         return false;
       }
     }
@@ -1257,41 +1470,24 @@ async function runStubTest17Checks(
   const results: Array<Record<string, unknown>> = [];
   const w = wrapDevice(device);
 
-  // Right forward
-  w.clearLog();
-  let r = await StubEngine.runWithVariant(w.wrapped, table, base, "right");
-  r.result.destroy(); r.record.destroy();
-  results.push({ name: "RIGHT stub forward", pass: checkOrder(w.jobs, [0, 200000, 400000, 600000, 800000]), jobs: w.jobs.length });
+  const runCase = async (name: string, variant: StubEngine.StubVariant, rev: boolean, expectedOrder: number[]) => {
+    w.clearLog();
+    const rn = randomRunNumber();
+    const r = await StubEngine.runWithVariant(w.wrapped, table, { ...base, runNumber: rn, reverseJobs: rev }, variant);
+    r.result.destroy(); r.record.destroy();
+    results.push({ name, pass: checkJobs(w.jobs, expectedOrder, rn), jobs: w.jobs.length });
+  };
 
-  // Right reverse
-  w.clearLog();
-  r = await StubEngine.runWithVariant(w.wrapped, table, { ...base, reverseJobs: true }, "right");
-  r.result.destroy(); r.record.destroy();
-  results.push({ name: "RIGHT stub reverse", pass: checkOrder(w.jobs, [800000, 600000, 400000, 200000, 0]), jobs: w.jobs.length });
-
-  // Mutant: ignore photonsPerJob
-  w.clearLog();
-  r = await StubEngine.runWithVariant(w.wrapped, table, base, "ignore_photons_per_job");
-  r.result.destroy(); r.record.destroy();
-  results.push({ name: "ignore photonsPerJob", pass: checkOrder(w.jobs, [0, 200000, 400000, 600000, 800000]), jobs: w.jobs.length });
-
-  // Mutant: ignore reverseJobs
-  w.clearLog();
-  r = await StubEngine.runWithVariant(w.wrapped, table, { ...base, reverseJobs: true }, "ignore_reverse_jobs");
-  r.result.destroy(); r.record.destroy();
-  results.push({ name: "ignore reverseJobs", pass: checkOrder(w.jobs, [800000, 600000, 400000, 200000, 0]), jobs: w.jobs.length });
-
-  // Mutant: wrong number of workgroups
-  w.clearLog();
-  r = await StubEngine.runWithVariant(w.wrapped, table, base, "wrong_workgroups");
-  r.result.destroy(); r.record.destroy();
-  results.push({ name: "wrong workgroups count", pass: checkOrder(w.jobs, [0, 200000, 400000, 600000, 800000]), jobs: w.jobs.length });
-
-  // Mutant: wrong number of photons in a job
-  w.clearLog();
-  r = await StubEngine.runWithVariant(w.wrapped, table, base, "wrong_job_photons");
-  r.result.destroy(); r.record.destroy();
-  results.push({ name: "wrong photons per job count", pass: checkOrder(w.jobs, [0, 200000, 400000, 600000, 800000]), jobs: w.jobs.length });
+  const fwd = [0, 200000, 400000, 600000, 800000];
+  const rev = [800000, 600000, 400000, 200000, 0];
+  await runCase("RIGHT stub forward", "right", false, fwd);
+  await runCase("RIGHT stub reverse", "right", true, rev);
+  await runCase("ignore photonsPerJob", "ignore_photons_per_job", false, fwd);
+  await runCase("ignore reverseJobs", "ignore_reverse_jobs", true, rev);
+  await runCase("wrong workgroups count", "wrong_workgroups", false, fwd);
+  await runCase("wrong workgroups y dimension", "wrong_workgroups_y", false, fwd);
+  await runCase("wrong photons per job count", "wrong_job_photons", false, fwd);
+  await runCase("wrong settings in later job", "wrong_later_job_settings", false, fwd);
 
   return results;
 }
@@ -1302,95 +1498,122 @@ async function runEngineJob(
   spec: NonNullable<HarnessPlan["engine_runs"]>[number]
 ): Promise<Record<string, unknown>> {
   const tableArr = new Float32Array(spec.custom_table ?? plan.table);
+  // Point 7: fresh browser-drawn runNumber for EVERY call of run() and every direct start
+  const reqRunNumber = randomRunNumber();
+
   if (spec.skip_run_wrapper) {
-    // Direct shader launch for Test 15 b)
-    const code = layoutConsts(plan.layout) + plan.functions_wgsl + (plan.engine_wgsl ?? "");
-    const mod = device.createShaderModule({ code });
-    const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
-    const bSet = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    const bTab = device.createBuffer({ size: tableArr.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-    const bRes = device.createBuffer({ size: RESULT_WORDS * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
-    const bRec = device.createBuffer({ size: RECORD_WORDS * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
-    device.queue.writeBuffer(bTab, 0, tableArr);
-    device.queue.writeBuffer(bRes, 0, new Uint32Array(RESULT_WORDS));
-    device.queue.writeBuffer(bRec, 0, new Uint32Array(RECORD_WORDS));
-    device.queue.writeBuffer(bSet, 0, makeSettingsBuffer({
-      seed: spec.settings.seed,
-      runNumber: spec.settings.runNumber,
-      firstPhoton: spec.settings.firstPhoton ?? 0,
-      jobPhotons: spec.settings.photons,
-      startEnergy: spec.settings.startEnergy,
-      cutoff: spec.settings.cutoff,
-      beamSize: spec.settings.beamSize,
-      gap: computeGap(spec.settings.face, spec.settings.direction),
-      face: spec.settings.face,
-      photons: spec.settings.photons,
-      direction: spec.settings.direction,
-    }));
-    const bg0 = device.createBindGroup({
-      layout: pipe.getBindGroupLayout(0),
-      entries: [
-        { binding: 0, resource: { buffer: bSet } },
-        { binding: 1, resource: { buffer: bTab } },
-        { binding: 2, resource: { buffer: bRes } },
-        { binding: 3, resource: { buffer: bRec } },
-      ],
+    // Direct shader launch for Test 15 b) and 15 c) through wrapDevice + error scopes (points 8, 29, 32)
+    const w = wrapDevice(device);
+    const { value, scopeErrors } = await withErrorScopes(w.wrapped, `direct_${spec.id}`, async () => {
+      const code = layoutConsts(plan.layout) + plan.functions_wgsl + (plan.engine_wgsl ?? "");
+      const mod = w.wrapped.createShaderModule({ code });
+      const pipe = w.wrapped.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
+      const bSet = w.wrapped.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      const bTab = w.wrapped.createBuffer({ size: tableArr.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      // Point 32: STORAGE | COPY_SRC only (new WebGPU buffers start at 0)
+      const bRes = w.wrapped.createBuffer({ size: RESULT_WORDS * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+      const bRec = w.wrapped.createBuffer({ size: RECORD_WORDS * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+      w.wrapped.queue.writeBuffer(bTab, 0, tableArr);
+      w.wrapped.queue.writeBuffer(bSet, 0, makeSettingsBuffer({
+        seed: spec.settings.seed,
+        runNumber: reqRunNumber,
+        firstPhoton: spec.settings.firstPhoton ?? 0,
+        jobPhotons: spec.settings.photons,
+        startEnergy: spec.settings.startEnergy,
+        cutoff: spec.settings.cutoff,
+        beamSize: spec.settings.beamSize,
+        gap: computeGap(spec.settings.face, spec.settings.direction),
+        face: spec.settings.face,
+        photons: spec.settings.photons,
+        direction: spec.settings.direction,
+      }));
+      const bg0 = w.wrapped.createBindGroup({
+        layout: pipe.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: bSet } },
+          { binding: 1, resource: { buffer: bTab } },
+          { binding: 2, resource: { buffer: bRes } },
+          { binding: 3, resource: { buffer: bRec } },
+        ],
+      });
+      const enc = w.wrapped.createCommandEncoder();
+      const pass = enc.beginComputePass();
+      pass.setPipeline(pipe);
+      pass.setBindGroup(0, bg0);
+      pass.dispatchWorkgroups(Math.ceil(spec.settings.photons / 64), 1, 1);
+      pass.end();
+      w.wrapped.queue.submit([enc.finish()]);
+      await w.flushShaders();
+      const rRes = await readBufferWithFiller(device, bRes, RESULT_WORDS);
+      const rRec = await readBufferWithFiller(device, bRec, RECORD_WORDS);
+      bSet.destroy(); bTab.destroy(); bRes.destroy(); bRec.destroy();
+      return { rRes, rRec };
     });
-    const enc = device.createCommandEncoder();
-    const pass = enc.beginComputePass();
-    pass.setPipeline(pipe);
-    pass.setBindGroup(0, bg0);
-    pass.dispatchWorkgroups(Math.ceil(spec.settings.photons / 64));
-    pass.end();
-    device.queue.submit([enc.finish()]);
-    const rRes = await readBufferWithFiller(device, bRes, RESULT_WORDS);
-    const rRec = await readBufferWithFiller(device, bRec, RECORD_WORDS);
-    bSet.destroy(); bTab.destroy(); bRes.destroy(); bRec.destroy();
-    const actualSettings = {
-      seed: spec.settings.seed,
-      runNumber: spec.settings.runNumber,
-      startEnergy: Math.fround(spec.settings.startEnergy),
-      cutoff: Math.fround(spec.settings.cutoff),
-      beamSize: Math.fround(spec.settings.beamSize),
-      gap: Math.fround(computeGap(spec.settings.face, spec.settings.direction)),
-      face: spec.settings.face.map(Math.fround),
-      photons: spec.settings.photons,
-      direction: spec.settings.direction.map(Math.fround),
-    };
+    const allScopeErrs = [...scopeErrors, ...value.rRes.scopeErrors, ...value.rRec.scopeErrors];
+    const lost = await isDeviceLost(device);
     return {
       id: spec.id,
-      result_b64: u32ToBase64(rRes.data),
-      record_b64: u32ToBase64(rRec.data),
-      fillerFound: rRes.fillerFound || rRec.fillerFound,
-      deviceLost: false,
-      shader_sha256: await sha256Hex(code),
-      actual_settings: actualSettings,
-      jobs: [{ first_photon: spec.settings.firstPhoton ?? 0, job_photons: spec.settings.photons, workgroups: Math.ceil(spec.settings.photons / 64) }],
+      requested_run_number: reqRunNumber,
+      result_b64: u32ToBase64(value.rRes.data),
+      record_b64: u32ToBase64(value.rRec.data),
+      counters_text: decodeCountersBigInt(value.rRes.data),
+      fillerFound: value.rRes.fillerFound || value.rRec.fillerFound,
+      deviceLost: lost !== null || value.rRes.deviceLost || value.rRec.deviceLost,
+      scopeError: allScopeErrs.length > 0 ? allScopeErrs.join("\n---\n") : null,
+      shaders: w.shaders.map((s) => s.sha256),
+      actual_settings: w.actualSettings(),
+      jobs: w.jobs,
     };
   }
   const w = wrapDevice(device);
-  const { result, record } = await RealEngine.run(w.wrapped, tableArr, spec.settings);
+  const runSettings: Settings = { ...spec.settings, runNumber: reqRunNumber };
+  const { result, record } = await RealEngine.run(w.wrapped, tableArr, runSettings);
   await w.flushShaders();
   const rRes = await readBufferWithFiller(device, result, RESULT_WORDS);
   const rRec = await readBufferWithFiller(device, record, RECORD_WORDS);
   result.destroy();
   record.destroy();
-  const lost = await Promise.race([device.lost, Promise.resolve(null)]);
+  const lost = await isDeviceLost(device);
+  const allScopeErrs = [...rRes.scopeErrors, ...rRec.scopeErrors];
   return {
     id: spec.id,
+    requested_run_number: reqRunNumber,
     result_b64: u32ToBase64(rRes.data),
     record_b64: u32ToBase64(rRec.data),
+    counters_text: decodeCountersBigInt(rRes.data),
     fillerFound: rRes.fillerFound || rRec.fillerFound,
-    deviceLost: lost !== null,
+    deviceLost: lost !== null || rRes.deviceLost || rRec.deviceLost,
+    scopeError: allScopeErrs.length > 0 ? allScopeErrs.join("\n---\n") : null,
     shaders: w.shaders.map((s) => s.sha256),
     actual_settings: w.actualSettings(),
     jobs: w.jobs,
   };
 }
 
+async function runDeviceTestWithHashes(device: GPUDevice): Promise<{
+  result: { pass: boolean; worst: Record<string, number> };
+  shader_sha256: string;
+  shader_hashes: string[];
+}> {
+  const w3 = wrapDevice(device);
+  const result = await runDeviceTest(w3.wrapped);
+  await w3.flushShaders();
+  const uniq: Array<{ sha256: string; code: string }> = [];
+  const seen = new Set<string>();
+  for (const s of w3.shaders) {
+    if (!seen.has(s.sha256)) {
+      seen.add(s.sha256);
+      uniq.push(s);
+    }
+  }
+  const shader_sha256 = await sha256Hex(uniq.map((s) => s.code).join("\n"));
+  return { result, shader_sha256, shader_hashes: uniq.map((s) => s.sha256) };
+}
+
 async function main(): Promise<void> {
   const payload: Record<string, unknown> = { ok: false, error: null };
   const externalViolations: string[] = [];
+  const harnessScopeErrors: string[] = [];
   const origFetch = globalThis.fetch.bind(globalThis);
   const selfOrigin = window.location.origin;
 
@@ -1418,8 +1641,9 @@ async function main(): Promise<void> {
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
     if (!adapter) throw new Error("No WebGPU adapter");
     const info = adapter.info;
+    // Section 4 (E1): require full Chrome version from high-entropy userAgentData (never shortened x.0.0.0 or fallback)
     const ua = (navigator as unknown as { userAgentData?: { getHighEntropyValues: (k: string[]) => Promise<{ fullVersionList?: Array<{ brand: string; version: string }> }> } }).userAgentData;
-    let chromeVersion = navigator.userAgent;
+    let chromeVersion = "";
     if (ua) {
       const he = await ua.getHighEntropyValues(["fullVersionList"]);
       const entry = he.fullVersionList?.find((x) => x.brand.includes("Chrome") || x.brand.includes("Chromium"));
@@ -1431,6 +1655,10 @@ async function main(): Promise<void> {
       isFallbackAdapter: (info as unknown as { isFallbackAdapter?: boolean }).isFallbackAdapter,
     };
     payload.chrome = chromeVersion;
+    if (!/^\d+\.\d+\.\d+\.\d+$/.test(chromeVersion) || /^\d+\.0\.0\.0$/.test(chromeVersion)) {
+      payload.errorKind = "missing_chrome_version";
+      throw new Error(`Missing or shortened Chrome fullVersionList version: '${chromeVersion}'`);
+    }
     if (info.vendor !== "nvidia") {
       payload.errorKind = "wrong_gpu";
       throw new Error(`Expected vendor 'nvidia', got '${info.vendor}'`);
@@ -1455,15 +1683,21 @@ async function main(): Promise<void> {
 
     if (plan.mode === "stub") {
       StubEngine.setStubTableSha256(plan.table_sha256);
+      payload.stub_engine_shader_sha256 = await sha256Hex(await StubEngine.shaderText());
       setStatus("Running Test 3 (right)...");
-      payload.t3_right = await runDeviceTest(device);
+      const t3w = await runDeviceTestWithHashes(device);
+      payload.t3_right = t3w.result;
+      payload.t3_shader_sha256 = t3w.shader_sha256;
+      payload.t3_shader_hashes = t3w.shader_hashes;
       setStatus("Running Test 3 mutants...");
       payload.t3_mutants = await runStubTest3Mutants(device);
       setStatus("Running small tests (1,2,4,5,6,7,10,11a,15a)...");
       const t11Cache = await fetchT11Inputs(plan);
-      payload.small = await runSmallTests(device, plan, t11Cache);
+      payload.small = await runSmallTests(device, plan, harnessScopeErrors, t11Cache);
       setStatus("Running stub wrong versions for tests 2, 6, 7, 10, 11a...");
       payload.small_mutants = await runStubSmallMutants(device, plan, t11Cache);
+      setStatus("Running harness scope wrong version (point 8)...");
+      payload.harness_mutants = await runStubHarnessScopeMutant(device);
       setStatus("Running Test 17 stub checks...");
       payload.t17_stub = await runStubTest17Checks(device, tableArr);
       setStatus("Running Test 22 (right + stub mutants)...");
@@ -1496,6 +1730,7 @@ async function main(): Promise<void> {
         { v: "ignore_error_scope", name: "error scope ignored", caseName: "scope_validation" },
         { v: "right", name: "missing out-of-memory scope", caseName: "scope_oom", skip: "scope_oom" },
         { v: "right", name: "missing internal scope", caseName: "scope_internal", skip: "scope_internal" },
+        { v: "resolve_empty_object", name: "run() resolves without buffers", caseName: "energy_9" },
       ];
       for (const ms of mSpecs) {
         const res = await runTest22Suite(
@@ -1511,33 +1746,45 @@ async function main(): Promise<void> {
       payload.ok = true;
     } else if (plan.mode === "small") {
       setStatus("Running Test 3...");
-      payload.t3_right = await runDeviceTest(device);
+      const t3w = await runDeviceTestWithHashes(device);
+      payload.t3_right = t3w.result;
+      payload.t3_shader_sha256 = t3w.shader_sha256;
+      payload.t3_shader_hashes = t3w.shader_hashes;
       setStatus("Running small tests...");
-      payload.small = await runSmallTests(device, plan);
+      payload.small = await runSmallTests(device, plan, harnessScopeErrors);
       payload.ok = true;
     } else if (plan.mode === "small_one") {
       const only = plan.small_only ?? [];
       if (only.includes("3")) {
         setStatus("Running Test 3...");
-        payload.t3_right = await runDeviceTest(device);
+        const t3w = await runDeviceTestWithHashes(device);
+        payload.t3_right = t3w.result;
+        payload.t3_shader_sha256 = t3w.shader_sha256;
+        payload.t3_shader_hashes = t3w.shader_hashes;
       }
       setStatus(`Running small test(s): ${only.join(",")}...`);
-      payload.small = await runSmallTests(device, plan);
+      payload.small = await runSmallTests(device, plan, harnessScopeErrors);
       payload.ok = true;
     } else if (plan.mode === "job_time") {
+      // Point 9: job_time is an engine run; time 1 job first, then read back and check 9.2 + meta + counters_text
       const j = plan.photons_per_job ?? 200_000;
-      const w = wrapDevice(device, { trackJobTiming: true });
-      setStatus(`Timing 1 job of ${j} photons...`);
-      const { result, record } = await RealEngine.run(w.wrapped, tableArr, {
+      const jtBase = plan.job_time_spec?.settings ?? {
         seed: 2000900,
-        runNumber: randomRunNumber(),
+        runNumber: 0,
         photons: j,
         photonsPerJob: j,
         startEnergy: 510.99891,
         cutoff: 10,
         beamSize: 10,
-        face: [0, 0, 0],
-        direction: [0, 0, 1],
+        face: [0, 0, 0] as [number, number, number],
+        direction: [0, 0, 1] as [number, number, number],
+      };
+      const reqRunNumber = randomRunNumber();
+      const w = wrapDevice(device, { trackJobTiming: true });
+      setStatus(`Timing 1 job of ${j} photons...`);
+      const { result, record } = await RealEngine.run(w.wrapped, tableArr, {
+        ...jtBase,
+        runNumber: reqRunNumber,
       });
       const startMs = w.jobSubmitStartMs();
       const doneP = w.jobDonePromise();
@@ -1547,18 +1794,29 @@ async function main(): Promise<void> {
         elapsedS = (endMs - startMs) / 1000;
       }
       await w.flushShaders();
+      // Read back AFTER timing finished
+      const rRes = await readBufferWithFiller(device, result, RESULT_WORDS);
+      const rRec = await readBufferWithFiller(device, record, RECORD_WORDS);
       result.destroy();
       record.destroy();
-      const lost = await Promise.race([device.lost, Promise.resolve(null)]);
+      const lost = await isDeviceLost(device);
+      const allScopeErrs = [...rRes.scopeErrors, ...rRec.scopeErrors];
+      harnessScopeErrors.push(...allScopeErrs);
       payload.job_time = {
         job_time_s: elapsedS,
         photons_per_job: j,
-        deviceLost: lost !== null,
+        requested_run_number: reqRunNumber,
+        result_b64: u32ToBase64(rRes.data),
+        record_b64: u32ToBase64(rRec.data),
+        counters_text: decodeCountersBigInt(rRes.data),
+        fillerFound: rRes.fillerFound || rRec.fillerFound,
+        deviceLost: lost !== null || rRes.deviceLost || rRec.deviceLost,
+        scopeError: allScopeErrs.length > 0 ? allScopeErrs.join("\n---\n") : null,
         shaders: w.shaders.map((s) => s.sha256),
         actual_settings: w.actualSettings(),
         jobs: w.jobs,
       };
-      payload.ok = lost === null && Number.isFinite(elapsedS);
+      payload.ok = lost === null && !rRes.deviceLost && !rRec.deviceLost && allScopeErrs.length === 0 && Number.isFinite(elapsedS);
     } else if (plan.mode === "engine") {
       const engOut: Record<string, unknown> = {};
       let stoppedByServer = false;
@@ -1569,7 +1827,7 @@ async function main(): Promise<void> {
           try {
             runData = await runEngineJob(device, plan, spec);
           } catch (runErr) {
-            const lostNow = await Promise.race([device.lost, Promise.resolve(null)]);
+            const lostNow = await isDeviceLost(device);
             if (lostNow !== null) {
               payload.deviceLost = lostNow.message || "device lost";
               payload.errorKind = "device_lost";
@@ -1578,26 +1836,32 @@ async function main(): Promise<void> {
             }
             throw runErr;
           }
-          // Let queued uncapturederror events fire BEFORE saving this run (§7.5)
+          // Point 2: let queued uncapturederror events fire, then ALWAYS send the complete result WITH any error so Python checks 9.2 first!
           await new Promise((resolve) => setTimeout(resolve, 0));
-          const lostBeforeSave = await Promise.race([device.lost, Promise.resolve(null)]);
-          if (lostBeforeSave !== null) {
-            payload.deviceLost = lostBeforeSave.message || "device lost";
+          const lostBeforeSave = await isDeviceLost(device);
+          let hasPostErr = false;
+          if (lostBeforeSave !== null || runData.deviceLost) {
+            runData.deviceLost = true;
+            payload.deviceLost = lostBeforeSave?.message || "device lost";
             payload.errorKind = "device_lost";
-            stoppedByServer = true;
-            break;
+            hasPostErr = true;
           }
           if (uncapturedErrors.length > 0) {
-            payload.uncapturedError = uncapturedErrors.join("\n---\n");
-            payload.errorKind = "uncaptured_error";
-            stoppedByServer = true;
-            break;
+            runData.uncapturedError = uncapturedErrors.join("\n---\n");
+            payload.uncapturedError = runData.uncapturedError;
+            if (!payload.errorKind) payload.errorKind = "uncaptured_error";
+            hasPostErr = true;
+          }
+          if (runData.scopeError) {
+            harnessScopeErrors.push(String(runData.scopeError));
+            if (!payload.errorKind) payload.errorKind = "scope_error";
+            hasPostErr = true;
           }
           if (externalViolations.length > 0) {
-            payload.externalViolation = externalViolations.join("; ");
-            payload.errorKind = "external_request";
-            stoppedByServer = true;
-            break;
+            runData.externalViolation = externalViolations.join("; ");
+            payload.externalViolation = runData.externalViolation;
+            if (!payload.errorKind) payload.errorKind = "external_request";
+            hasPostErr = true;
           }
           const saveResp = await origFetch("/save_run", {
             method: "POST",
@@ -1609,19 +1873,21 @@ async function main(): Promise<void> {
               chrome: payload.chrome,
             }),
           });
-          if (!saveResp.ok) {
+          if (!saveResp.ok || hasPostErr) {
             stoppedByServer = true;
             payload.stoppedByServer = true;
             break;
           }
         } else {
-          engOut[spec.id] = await runEngineJob(device, plan, spec);
+          const runData = await runEngineJob(device, plan, spec);
+          if (runData.scopeError) harnessScopeErrors.push(String(runData.scopeError));
+          engOut[spec.id] = runData;
         }
       }
       if (!plan.post_each) {
         payload.engine = engOut;
       }
-      payload.ok = !stoppedByServer && !payload.deviceLost && uncapturedErrors.length === 0 && externalViolations.length === 0;
+      payload.ok = !stoppedByServer && !payload.deviceLost && uncapturedErrors.length === 0 && harnessScopeErrors.length === 0 && externalViolations.length === 0;
     } else if (plan.mode === "t22") {
       setStatus("Running Test 22 on engine...");
       payload.t22_right = await runTest22Suite(device, tableArr, RealEngine.run, "engine");
@@ -1630,11 +1896,15 @@ async function main(): Promise<void> {
       throw new Error(`Unknown harness mode: ${plan.mode}`);
     }
 
+    if (harnessScopeErrors.length > 0) {
+      payload.scopeError = harnessScopeErrors.join("\n---\n");
+      payload.ok = false;
+    }
     if (uncapturedErrors.length > 0) {
       payload.uncapturedError = uncapturedErrors.join("\n---\n");
       payload.ok = false;
     }
-    const lost = await Promise.race([device.lost, Promise.resolve(null)]);
+    const lost = await isDeviceLost(device);
     if (lost !== null) {
       payload.deviceLost = lost.message;
       payload.ok = false;

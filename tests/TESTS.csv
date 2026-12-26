@@ -23,6 +23,6 @@ number,name,kind,seed,photons,limits
 16d,Axes (vs 64-bit Python),engine,2001600,200000,"L1/sum vs 64-bit: 30 slices<=0.1%; 180 profiles<=0.5%; 900 picture<=0.5%"
 17s,Same bits (short),engine,2001700,1000000,"jobs J, J/2, 65536; all counters and record identical (except run_number); job sizes/order verified"
 17f,Same bits (full),engine,2001700,14000000,"jobs J, J/2, 65536, reverseJobs, fresh Chrome profile; all counters and record identical (except run_number); WG 32/128 info only"
-18,Random beam,engine,2001800,14000000,"random E in [50,511] and direction; side face z=15.5; expected first hits merged to >=20; unreachable=0; chi2 p<1e-6"
+18,Random beam,engine,2001800,14000000,"random E in [50,511] and direction; side face z=15.5; expected first hits merged to >=20; unreachable=0; chi2 p>1e-6"
 20,Six axes,engine,2002000,84000000,"6x14M seeds 2002000..2002005; point at center of each face (side z=15); vs +z: compton<=0.17% pe<=0.6% left<=0.17%"
 22,Refusals,run,2002200,0,"all 7.5/9.3 refusals throw and return no buffers; 3 error scopes caught; 0xDEADBEEF filler fails"

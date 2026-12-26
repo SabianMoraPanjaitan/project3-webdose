@@ -1,15 +1,18 @@
 """Pass/fail checks for all tests of METHODOLOGY.md section 9 and 7.4/7.5."""
 from __future__ import annotations
 
+import base64
 import csv
+import functools
 import math
 import re
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy import stats
+from scipy import integrate, optimize, stats
 
 from reference import (
     BINS,
@@ -20,10 +23,26 @@ from reference import (
     C_SLICE,
     COUNTS_PER_KEV,
     OFFICIAL_PHILOX_VECTORS,
+    RECORD_PHOTONS,
+    RECORD_WORDS,
+    RESULT_WORDS,
     SLICES,
+    W_COMPTON,
+    W_CUTOFF,
+    W_ERRORS,
+    W_FINISHED,
+    W_FIRST_HITS,
+    W_LEFT,
+    W_NO_HIT,
+    W_PHOTOELECTRIC,
+    W_PHOTONS,
+    W_RUN_NUMBER,
+    W_SEED,
     RunOutput,
     RunSettings,
+    compute_gap,
     counts_vec,
+    in_range_vec,
     mu_vec,
     philox_vec,
     turn_vec,
@@ -72,6 +91,135 @@ TEST20_COMPTON_REL_LIMIT = 0.0017  # 0.17%
 TEST20_PE_REL_LIMIT = 0.006  # 0.6%
 TEST20_LEFT_REL_LIMIT = 0.0017  # 0.17%
 
+TEST3_WORST_LIMITS: dict[str, float] = {
+    "log_unit_abs_mid": 2.0 ** -21,
+    "log_unit_ulp_out": 4.0,
+    "log_energy_ulp": 4.0,
+    "exp_ulp_ratio": 1.0,
+    "sin_abs": 2.0 ** -11,
+    "cos_abs": 2.0 ** -11,
+    "div_ulp": 2.5,
+    "invsqrt_ulp": 2.0,
+}
+TEST10_REQUIRED_ENERGIES: tuple[float, ...] = (511.0, 200.0, 60.0, 20.0)
+
+
+def _f2u(val: float) -> int:
+    return int(np.float32(val).view(np.uint32))
+
+
+# Shared Test 15a bit-pattern input list (used by both GPU small test and selftest, point 28)
+T15A_BITS: tuple[int, ...] = (
+    0,
+    _f2u(10.0), _f2u(512.0), _f2u(100.0), _f2u(5.0), _f2u(600.0),
+    _f2u(0.09), _f2u(6.0), _f2u(0.01), _f2u(7.0),
+    _f2u(0.0), _f2u(1000.0), _f2u(-1.0), _f2u(1500.0),
+    _f2u(0.99), _f2u(1.01), _f2u(0.9999), _f2u(1.0001),
+    1, 29, 30, 0xFFFFFFFF,
+    0x7FC00000,  # NaN
+    0x7F800000,  # +Inf
+    0xFF800000,  # -Inf
+)
+
+
+def expected_t15a_counts(bits_seq: list[int] | tuple[int, ...] = T15A_BITS) -> np.ndarray:
+    """Expected 9 error word counts for tests/shaders/t15a_errors.wgsl on bits_seq."""
+    bits = np.array(bits_seq, dtype=np.uint32)
+    fvals = bits.view(np.float32)
+    ivals = bits.view(np.int32)
+    return np.array([
+        int(np.sum(~in_range_vec(fvals, 10.0, 512.0))),
+        int(np.sum(~in_range_vec(fvals, 0.09, 6.0))),
+        int(np.sum(~in_range_vec(fvals, 0.0, 1000.0))),
+        int(np.sum(~((ivals >= 0) & (ivals <= 29)))),
+        int(np.sum(bits == 0)),
+        int(np.sum(~in_range_vec(fvals, 1.0, 512.0))),
+        int(np.sum(~in_range_vec(fvals, 0.99, 1.01))),
+        int(np.sum(~in_range_vec(fvals, 0.9999, 1.0001))),
+        int(np.sum(bits == 0)),
+    ], dtype=np.uint32)
+
+
+def validate_chrome_version(chrome: Any) -> bool:
+    """Section 4: require full Chrome version (never 'unknown' or shortened x.0.0.0)."""
+    if not isinstance(chrome, str):
+        return False
+    s = chrome.strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", s):
+        return False
+    if re.fullmatch(r"\d+\.0\.0\.0", s):
+        return False
+    return True
+
+
+def validate_driver_version(driver: Any) -> bool:
+    """Section 4: require real NVIDIA driver version (never 'unknown' or empty)."""
+    if not isinstance(driver, str):
+        return False
+    s = driver.strip()
+    return bool(re.fullmatch(r"\d+(?:\.\d+)+", s))
+
+
+def verify_expected_case_names(got_names: list[str], expected_names: tuple[str, ...]) -> list[str]:
+    """Point 16: FAIL if any expected case is missing, duplicated, or unknown."""
+    errs: list[str] = []
+    counts = Counter(got_names)
+    exp_set = set(expected_names)
+    got_set = set(got_names)
+    missing = [n for n in expected_names if n not in got_set]
+    dups = sorted(n for n, c in counts.items() if c > 1)
+    unknown = sorted(n for n in got_set if n not in exp_set)
+    if missing:
+        errs.append(f"missing({len(missing)}): {', '.join(missing[:5])}")
+    if dups:
+        errs.append(f"duplicate({len(dups)}): {', '.join(dups[:5])}")
+    if unknown:
+        errs.append(f"unknown({len(unknown)}): {', '.join(unknown[:5])}")
+    return errs
+
+
+def check_counters_text_match(counters_text: Any, raw_counters: np.ndarray) -> list[str]:
+    """Section 7.5 (point 31): compare 1,112 BigInt text counters from harness against raw words."""
+    if not isinstance(counters_text, list) or len(counters_text) != 1112:
+        got_len = len(counters_text) if isinstance(counters_text, list) else type(counters_text).__name__
+        return [f"counters_text_invalid_length:{got_len}"]
+    for i in range(1112):
+        v = counters_text[i]
+        if not isinstance(v, str) or v != str(int(raw_counters[i])):
+            return [f"counters_text_mismatch:idx_{i}"]
+    return []
+
+
+def decode_run_output_b64(res_b64: str, rec_b64: str, filler_found: bool) -> RunOutput:
+    """Decode base64 result and record buffers with exact byte-length validation."""
+    raw_res = base64.b64decode(res_b64, validate=True)
+    if len(raw_res) != RESULT_WORDS * 4:
+        raise ValueError(f"Expected {RESULT_WORDS * 4} result bytes, got {len(raw_res)}")
+    w = np.frombuffer(raw_res, dtype="<u4").copy()
+    raw_rec = base64.b64decode(rec_b64, validate=True)
+    if len(raw_rec) != RECORD_PHOTONS * RECORD_WORDS * 4:
+        raise ValueError(f"Expected {RECORD_PHOTONS * RECORD_WORDS * 4} record bytes, got {len(raw_rec)}")
+    rec = np.frombuffer(raw_rec, dtype="<u4").copy().reshape(RECORD_PHOTONS, RECORD_WORDS)
+    lo = w[0:2224:2].astype(np.uint64)
+    hi = w[1:2224:2].astype(np.uint64)
+    counters = lo + (hi << np.uint64(32))
+    return RunOutput(
+        counters=counters,
+        first_hits=w[W_FIRST_HITS : W_FIRST_HITS + SLICES].copy(),
+        no_hit=int(w[W_NO_HIT]),
+        finished=int(w[W_FINISHED]),
+        compton=int(w[W_COMPTON]),
+        photoelectric=int(w[W_PHOTOELECTRIC]),
+        cutoff=int(w[W_CUTOFF]),
+        left=int(w[W_LEFT]),
+        errors=w[W_ERRORS : W_ERRORS + 9].copy(),
+        seed=int(w[W_SEED]),
+        run_number=int(w[W_RUN_NUMBER]),
+        photons=int(w[W_PHOTONS]),
+        record=rec,
+        filler_ok=not filler_found,
+    )
+
 
 @dataclass
 class CheckResult:
@@ -114,12 +262,8 @@ def validate_seed_allowed(seed: int, command: str) -> None:
         raise ValueError(f"Seed {seed} belongs to hidden (3,000,000..3,999,999) and is refused in {command}")
 
 
-def _norm_ws(text: str) -> str:
-    return re.sub(r"\s+", "", text)
-
-
 def _strip_wgsl_comments(text: str) -> str:
-    """Strip // line comments and nesting-aware /* ... */ block comments (WGSL spec)."""
+    """Strip // line comments and nesting-aware /* ... */ block comments (WGSL spec), replacing with spaces."""
     out: list[str] = []
     i = 0
     n = len(text)
@@ -128,11 +272,14 @@ def _strip_wgsl_comments(text: str) -> str:
         ch = text[i]
         nxt = text[i + 1] if i + 1 < n else ""
         if depth == 0 and ch == "/" and nxt == "/":
+            out.append(" ")
             i += 2
             while i < n and text[i] != "\n":
                 i += 1
             continue
         if ch == "/" and nxt == "*":
+            if depth == 0:
+                out.append(" ")
             depth += 1
             i += 2
             continue
@@ -146,8 +293,115 @@ def _strip_wgsl_comments(text: str) -> str:
     return "".join(out)
 
 
+def _strip_ts_comments(text: str) -> str:
+    """Strip TypeScript // and /* ... */ comments ONLY outside ', ", and ` string/template literals (point 13)."""
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    # Stack of brace depths for active `${...}` expressions inside template literals
+    tpl_expr_braces: list[int] = []
+    in_quote: str | None = None  # "'", '"', or "`"
+    while i < n:
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if in_quote is not None:
+            if ch == "\\" and i + 1 < n:
+                out.append(ch)
+                out.append(nxt)
+                i += 2
+                continue
+            if in_quote == "`" and ch == "$" and nxt == "{":
+                out.append(ch)
+                out.append(nxt)
+                tpl_expr_braces.append(0)
+                in_quote = None
+                i += 2
+                continue
+            out.append(ch)
+            if ch == in_quote:
+                in_quote = None
+            i += 1
+            continue
+        # Outside strings/templates
+        if ch == "/" and nxt == "/":
+            out.append(" ")
+            i += 2
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and nxt == "*":
+            out.append(" ")
+            i += 2
+            while i < n and not (text[i] == "*" and i + 1 < n and text[i + 1] == "/"):
+                i += 1
+            if i < n:
+                i += 2
+            continue
+        if ch in ("'", '"', "`"):
+            in_quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if tpl_expr_braces:
+            if ch == "{":
+                tpl_expr_braces[-1] += 1
+            elif ch == "}":
+                if tpl_expr_braces[-1] == 0:
+                    tpl_expr_braces.pop()
+                    in_quote = "`"
+                else:
+                    tpl_expr_braces[-1] -= 1
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def _strip_py_comments(text: str) -> str:
-    return re.sub(r"#.*", "", text)
+    """Strip Python # comments ONLY outside single, double, and triple-quoted strings (point 13)."""
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    in_quote: str | None = None  # "'", '"', "'''", '"""'
+    while i < n:
+        ch = text[i]
+        if in_quote is not None:
+            if ch == "\\" and i + 1 < n:
+                out.append(ch)
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if len(in_quote) == 3 and text[i : i + 3] == in_quote:
+                out.append(in_quote)
+                in_quote = None
+                i += 3
+                continue
+            if len(in_quote) == 1 and ch == in_quote:
+                out.append(ch)
+                in_quote = None
+                i += 1
+                continue
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "#":
+            out.append(" ")
+            i += 1
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        if ch in ("'", '"'):
+            if text[i : i + 3] == ch * 3:
+                in_quote = ch * 3
+                out.append(in_quote)
+                i += 3
+            else:
+                in_quote = ch
+                out.append(ch)
+                i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
 
 
 _NUM_LITERAL_RE = re.compile(
@@ -215,14 +469,27 @@ def _parse_numeric_token(tok: str) -> int | float | None:
     return None
 
 
+_CHECK_TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\d+(?:\.\d+)?[a-zA-Z]?|&&|>=|<=|[(),.+]")
+
+
+def _compile_wgsl_check_regex(call: str) -> re.Pattern[str]:
+    tokens = _CHECK_TOKEN_RE.findall(call)
+    assert "".join(tokens) == re.sub(r"\s+", "", call), f"Unmatched token in {call!r}"
+    # Whole identifier 'check' only (point 12: precheck(...) must NOT match!)
+    pattern = r"(?<![A-Za-z0-9_.])" + r"\s*".join(re.escape(t) for t in tokens)
+    return re.compile(pattern)
+
+
+_EXPECTED_ENGINE_CHECK_PATTERNS = [(call, _compile_wgsl_check_regex(call)) for call in EXPECTED_ENGINE_CHECKS]
+
+
 def check_engine_wgsl_checks(wgsl_text: str) -> CheckResult:
     """Section 9.1 & 7.4: each of the 9 exact check() calls appears exactly once (comments and whitespace ignored)."""
-    norm_text = _norm_ws(_strip_wgsl_comments(wgsl_text))
+    stripped = _strip_wgsl_comments(wgsl_text)
     counts = {}
     bad = []
-    for call in EXPECTED_ENGINE_CHECKS:
-        nc = _norm_ws(call)
-        c = norm_text.count(nc)
+    for call, pat in _EXPECTED_ENGINE_CHECK_PATTERNS:
+        c = len(pat.findall(stripped))
         counts[call] = c
         if c != 1:
             bad.append(f"{call} (count={c})")
@@ -237,8 +504,13 @@ def check_engine_wgsl_checks(wgsl_text: str) -> CheckResult:
     )
 
 
-def _find_unsourced_literals(text: str, fname: str, allowed: set[int | float], *, is_python: bool = False) -> list[str]:
-    stripped = _strip_py_comments(text) if is_python else _strip_wgsl_comments(text)
+def _find_unsourced_literals(text: str, fname: str, allowed: set[int | float], *, lang: str = "wgsl") -> list[str]:
+    if lang == "py":
+        stripped = _strip_py_comments(text)
+    elif lang == "ts":
+        stripped = _strip_ts_comments(text)
+    else:
+        stripped = _strip_wgsl_comments(text)
     found: list[str] = []
     for m in _NUM_LITERAL_RE.finditer(stripped):
         raw = m.group(0)
@@ -279,18 +551,23 @@ def check_engine_constants(engine_dir: Path) -> CheckResult:
             if parsed is not None:
                 allowed.add(parsed)
     bad: list[str] = []
-    for fname in ("functions.wgsl", "engine.wgsl", "engine.ts", "make_table.py"):
+    for fname, lang in (
+        ("functions.wgsl", "wgsl"),
+        ("engine.wgsl", "wgsl"),
+        ("engine.ts", "ts"),
+        ("make_table.py", "py"),
+    ):
         p = engine_dir / fname
         if not p.exists():
             continue
         text = p.read_text(encoding="utf-8")
-        bad.extend(_find_unsourced_literals(text, fname, allowed, is_python=fname.endswith(".py")))
+        bad.extend(_find_unsourced_literals(text, fname, allowed, lang=lang))
 
     # [Sabian] page.ts: list unsourced numbers in result file WITHOUT PASS or FAIL (checker judges in step 8)
     page_unsourced: list[str] = []
     page_ts = engine_dir / "page.ts"
     if page_ts.exists():
-        page_unsourced = _find_unsourced_literals(page_ts.read_text(encoding="utf-8"), "page.ts", allowed, is_python=False)
+        page_unsourced = _find_unsourced_literals(page_ts.read_text(encoding="utf-8"), "page.ts", allowed, lang="ts")
 
     return CheckResult(
         test="constants",
@@ -303,8 +580,9 @@ def check_engine_constants(engine_dir: Path) -> CheckResult:
     )
 
 
-def spec_to_run_settings(spec: dict[str, Any]) -> RunSettings:
+def spec_to_run_settings(spec: dict[str, Any], *, run_number_override: int | None = None) -> RunSettings:
     st = spec["settings"]
+    rn = run_number_override if run_number_override is not None else int(st.get("runNumber", 0))
     return RunSettings(
         seed=int(st["seed"]),
         photons=int(st["photons"]),
@@ -313,7 +591,7 @@ def spec_to_run_settings(spec: dict[str, Any]) -> RunSettings:
         beam_size=float(st["beamSize"]),
         face=tuple(float(x) for x in st["face"]),
         direction=tuple(float(x) for x in st["direction"]),
-        run_number=int(st["runNumber"]),
+        run_number=rn,
         photons_per_job=int(st["photonsPerJob"]),
         first_photon=int(st.get("firstPhoton", 0)),
         reverse_jobs=bool(st.get("reverseJobs", False)),
@@ -346,31 +624,41 @@ def verify_engine_run_meta(
     *,
     sanitize_values: bool = False,
 ) -> list[str]:
-    """Section 9.1: verify presence, deviceLost, filler, shader hash, jobs/workgroups, and settings BEFORE dose."""
+    """Section 9.1 / 7.4 / 7.5: verify presence, deviceLost, scopeError, filler, shader hash,
+    requested_run_number, and every job's dispatch (x, 1, 1) + settings BEFORE dose."""
     sid = spec["id"]
     if data is None:
         return [f"{sid}: missing_run"]
     errs: list[str] = []
     if data.get("deviceLost"):
         errs.append(f"{sid}: device_lost")
+    if data.get("scopeError"):
+        errs.append(f"{sid}: scope_error")
+    if data.get("uncapturedError"):
+        errs.append(f"{sid}: uncaptured_error")
     if data.get("fillerFound"):
         errs.append(f"{sid}: filler_deadbeef_left")
     if data.get("externalViolation"):
         errs.append(f"{sid}: external_request")
 
-    # Shader hash check
-    if spec.get("skip_run_wrapper"):
-        got_sha = data.get("shader_sha256")
-        if got_sha != expected_shader_sha256:
-            errs.append(f"{sid}: shader_hash_mismatch" if sanitize_values else f"{sid}: shader hash mismatch ({got_sha} != {expected_shader_sha256})")
+    # Point 7: browser-drawn run number must be reported and valid uint32
+    req_rn = data.get("requested_run_number")
+    if isinstance(req_rn, bool) or not isinstance(req_rn, int) or not (0 <= req_rn <= 0xFFFFFFFF):
+        errs.append(f"{sid}: missing_requested_run_number")
+        req_rn_int: int | None = None
     else:
-        sh_list = data.get("shaders")
-        if not isinstance(sh_list, list) or len(sh_list) == 0:
-            errs.append(f"{sid}: no_shader")
-        elif any(h != expected_shader_sha256 for h in sh_list):
-            errs.append(f"{sid}: shader_hash_mismatch" if sanitize_values else f"{sid}: shader hash mismatch ({sh_list} != {expected_shader_sha256})")
+        req_rn_int = req_rn
 
-    # Jobs & workgroups check
+    # Shader hash check (point 29: direct starts use the same wrapDevice recorder -> shaders list)
+    sh_list = data.get("shaders")
+    if not isinstance(sh_list, list) or len(sh_list) == 0:
+        errs.append(f"{sid}: no_shader")
+    elif any(h != expected_shader_sha256 for h in sh_list):
+        errs.append(f"{sid}: shader_hash_mismatch" if sanitize_values else f"{sid}: shader hash mismatch ({sh_list} != {expected_shader_sha256})")
+
+    exp_rs = spec_to_run_settings(spec, run_number_override=req_rn_int)
+
+    # Jobs, dispatches (x, 1, 1), and per-job settings check (point 10)
     jobs = data.get("jobs")
     exp_jobs = expected_jobs_for_spec(spec)
     if not isinstance(jobs, list) or len(jobs) == 0:
@@ -379,23 +667,47 @@ def verify_engine_run_meta(
         errs.append(f"{sid}: job_count_mismatch" if sanitize_values else f"{sid}: job count {len(jobs)} != {len(exp_jobs)}")
     else:
         for i, (g, (ef, ec, ew)) in enumerate(zip(jobs, exp_jobs)):
+            if not isinstance(g, dict):
+                errs.append(f"{sid}: invalid_job")
+                break
             if g.get("first_photon") != ef:
                 errs.append(f"{sid}: job_order_mismatch" if sanitize_values else f"{sid}: job[{i}] first_photon mismatch got={g.get('first_photon')} exp={ef}")
                 break
             if g.get("job_photons") != ec:
                 errs.append(f"{sid}: job_photons_mismatch" if sanitize_values else f"{sid}: job[{i}] job_photons mismatch got={g.get('job_photons')} exp={ec}")
                 break
-            if g.get("workgroups") != ew:
-                errs.append(f"{sid}: job_workgroups_mismatch" if sanitize_values else f"{sid}: job[{i}] workgroups mismatch got={g.get('workgroups')} exp={ew}")
+            dispatches = g.get("dispatches")
+            if dispatches is not None and (not isinstance(dispatches, list) or len(dispatches) != 1):
+                errs.append(f"{sid}: job_dispatch_count_mismatch" if sanitize_values else f"{sid}: job[{i}] expected 1 dispatch, got {dispatches}")
+                break
+            wy = g.get("workgroups_y")
+            wz = g.get("workgroups_z")
+            if g.get("workgroups") != ew or isinstance(wy, bool) or wy != 1 or isinstance(wz, bool) or wz != 1:
+                errs.append(
+                    f"{sid}: job_workgroups_mismatch"
+                    if sanitize_values
+                    else f"{sid}: job[{i}] workgroups mismatch got=({g.get('workgroups')},{wy},{wz}) exp=({ew},1,1)"
+                )
+                break
+            job_settings = g.get("settings")
+            if not isinstance(job_settings, dict):
+                errs.append(f"{sid}: missing_job_settings")
+                break
+            jsr = check_settings_match_plan(job_settings, exp_rs, check_run_number=(req_rn_int is not None))
+            if not jsr.passed:
+                if sanitize_values:
+                    fields = [part.split(":", 1)[0] for part in jsr.measured.split("; ")]
+                    errs.append(f"{sid}: settings_mismatch({','.join(fields)})")
+                else:
+                    errs.append(f"{sid}: job[{i}] settings mismatch ({jsr.measured})")
                 break
 
-    # Settings match plan BEFORE inspecting any dose
+    # Also verify top-level actual_settings if present
     actual_settings = data.get("actual_settings")
     if not isinstance(actual_settings, dict):
         errs.append(f"{sid}: missing_actual_settings")
     else:
-        exp_rs = spec_to_run_settings(spec)
-        sr = check_settings_match_plan(actual_settings, exp_rs)
+        sr = check_settings_match_plan(actual_settings, exp_rs, check_run_number=(req_rn_int is not None))
         if not sr.passed:
             if sanitize_values:
                 fields = [part.split(":", 1)[0] for part in sr.measured.split("; ")]
@@ -405,24 +717,38 @@ def verify_engine_run_meta(
     return errs
 
 
-def check_settings_match_plan(actual: dict[str, Any], expected: RunSettings) -> CheckResult:
-    """Section 9.1: verify run settings before inspecting any dose.
+def check_settings_match_plan(
+    actual: dict[str, Any],
+    expected: RunSettings,
+    *,
+    check_run_number: bool = True,
+) -> CheckResult:
+    """Section 9.1 / 7.1: verify run settings before inspecting any dose.
 
-    Integer fields (photons, seed) must match exactly; float fields are compared
-    as exact IEEE-754 float32 values (matching the GPU uniform buffer).
+    Integer fields (photons, seed, runNumber, unused) must match exactly; float fields
+    are compared as exact IEEE-754 float32 values (matching the GPU uniform buffer).
     """
     mismatches = []
-    for name, a, e in (
+    int_checks: list[tuple[str, Any, int]] = [
         ("photons", actual.get("photons"), expected.photons),
         ("seed", actual.get("seed"), expected.seed),
-    ):
+    ]
+    if check_run_number:
+        int_checks.append(("runNumber", actual.get("runNumber"), expected.run_number))
+    if "unused" in actual:
+        int_checks.append(("unused", actual.get("unused"), 0))
+    for name, a, e in int_checks:
         if isinstance(a, bool) or not isinstance(a, int) or a != e:
             mismatches.append(f"{name}:{a}!={e}")
-    for name, a, e in (
+    float_checks: list[tuple[str, Any, float]] = [
         ("startEnergy", actual.get("startEnergy"), expected.start_energy),
         ("cutoff", actual.get("cutoff"), expected.cutoff),
         ("beamSize", actual.get("beamSize"), expected.beam_size),
-    ):
+    ]
+    if "gap" in actual:
+        exp_gap = expected.gap if expected.gap is not None else compute_gap(expected.face, expected.direction)
+        float_checks.append(("gap", actual.get("gap"), exp_gap))
+    for name, a, e in float_checks:
         fa = _as_float(a)
         if not math.isfinite(fa) or float(np.float32(fa)) != float(np.float32(e)):
             mismatches.append(f"{name}:{a}!={e}")
@@ -444,6 +770,61 @@ def check_settings_match_plan(actual: dict[str, Any], expected: RunSettings) -> 
         measured="; ".join(mismatches) if mismatches else "all match",
         expected="0 mismatches",
     )
+
+
+def judge_job_time_result(
+    jt_spec: dict[str, Any],
+    jt_resp: dict[str, Any],
+    exp_shader_sha: str,
+) -> tuple[bool, list[str], float, CheckResult | None]:
+    """Section 7.5 & 9.3 test 14 (point 9): judge job_time run including exact 1-job meta, counters_text, and 9.2."""
+    jt_errs: list[str] = []
+    jt_s = float("nan")
+    inv_res: CheckResult | None = None
+    if jt_resp.get("externalViolation"):
+        jt_errs.append(f"external request: {jt_resp.get('externalViolation')}")
+    if jt_resp.get("uncapturedError"):
+        jt_errs.append(f"uncapturedError: {jt_resp.get('uncapturedError')}")
+    if jt_resp.get("scopeError"):
+        jt_errs.append(f"scopeError: {jt_resp.get('scopeError')}")
+    jt = jt_resp.get("job_time") if jt_resp.get("ok") else None
+    if not isinstance(jt, dict):
+        jt_errs.append(f"job_time run failed: {jt_resp.get('error')}")
+        return False, jt_errs, jt_s, None
+
+    raw_jt = jt.get("job_time_s")
+    jt_s = float(raw_jt) if isinstance(raw_jt, (int, float)) and not isinstance(raw_jt, bool) else float("nan")
+    if not math.isfinite(jt_s):
+        jt_errs.append("job_time_s is not finite")
+    elif jt_s > 0.5:
+        jt_errs.append(f"job_time_s={jt_s:.4f}s > 0.5s limit")
+
+    m_errs = verify_engine_run_meta(jt_spec, jt, exp_shader_sha)
+    jt_errs.extend(m_errs)
+
+    res_b64 = jt.get("result_b64")
+    rec_b64 = jt.get("record_b64")
+    if not isinstance(res_b64, str) or not isinstance(rec_b64, str):
+        jt_errs.append("missing result_b64 or record_b64")
+        return False, jt_errs, jt_s, None
+
+    try:
+        ro = decode_run_output_b64(res_b64, rec_b64, bool(jt.get("fillerFound")))
+    except Exception as exc:
+        jt_errs.append(f"decode_error: {type(exc).__name__}")
+        return False, jt_errs, jt_s, None
+
+    ct_errs = check_counters_text_match(jt.get("counters_text"), ro.counters)
+    jt_errs.extend(ct_errs)
+
+    req_rn = jt.get("requested_run_number")
+    rn_ov = req_rn if (isinstance(req_rn, int) and not isinstance(req_rn, bool)) else -1
+    rs = spec_to_run_settings(jt_spec, run_number_override=rn_ov)
+    inv_res = check_run_invariants(ro, rs, label="14_job_time")
+    if not inv_res.passed:
+        jt_errs.append(f"rule_92: {inv_res.measured}")
+
+    return len(jt_errs) == 0, jt_errs, jt_s, inv_res
 
 
 def check_run_invariants(out: RunOutput, s: RunSettings, *, label: str = "14") -> CheckResult:
@@ -468,23 +849,25 @@ def check_run_invariants(out: RunOutput, s: RunSettings, *, label: str = "14") -
 
     if out.photoelectric + out.cutoff + out.left != n:
         errs.append(f"endings {out.photoelectric}+{out.cutoff}+{out.left} != {n}")
-    fh_sum = int(np.sum(out.first_hits.astype(np.uint64)))
+    fh_sum = sum(int(x) for x in out.first_hits)
     if fh_sum + out.no_hit != n:
         errs.append(f"first_hits+no_hit {fh_sum}+{out.no_hit} != {n}")
 
     e_counts = int(counts_vec(np.array([rs.start_energy], dtype=np.float32), np.float32)[0])
     exp_e_sum = n * e_counts
-    slices_sum = int(np.sum(out.counters[C_SLICE : C_SLICE + SLICES].astype(np.uint64)))
+    slices_sum = sum(int(x) for x in out.counters[C_SLICE : C_SLICE + SLICES])
     left_e = int(out.counters[C_LEFT])
     if slices_sum + left_e != exp_e_sum:
         errs.append(f"energy {slices_sum}+{left_e} != {exp_e_sum}")
 
-    # Picture column sums equal each slice
-    pic = out.counters[C_PICTURE : C_PICTURE + SLICES * BINS].reshape(SLICES, BINS)
-    col_sums = np.sum(pic, axis=1)
-    bad_cols = np.nonzero(col_sums != out.counters[C_SLICE : C_SLICE + SLICES])[0]
-    if bad_cols.size > 0:
-        errs.append(f"picture slice mismatch at slices {bad_cols[:5].tolist()}")
+    # Picture column sums equal each slice (Python whole numbers, no uint64 wrap, point 11)
+    bad_cols = [
+        k
+        for k in range(SLICES)
+        if sum(int(out.counters[C_PICTURE + k * BINS + bx]) for bx in range(BINS)) != int(out.counters[C_SLICE + k])
+    ]
+    if bad_cols:
+        errs.append(f"picture slice mismatch at slices {bad_cols[:5]}")
 
     if out.seed != rs.seed:
         errs.append(f"seed {out.seed} != {rs.seed}")
@@ -568,19 +951,33 @@ def check_test2_unit(u0: Any, umax: Any) -> CheckResult:
 
 
 def check_test3_summary(t3: dict[str, Any] | None) -> CheckResult:
-    if not isinstance(t3, dict) or not isinstance(t3.get("worst"), dict) or not t3["worst"]:
+    if not isinstance(t3, dict) or not isinstance(t3.get("worst"), dict):
         return CheckResult("3", "Math of the card", False, "device_test.ts limits", "missing t3", "pass=true")
+    worst = t3["worst"]
+    missing = [k for k in TEST3_WORST_LIMITS if k not in worst]
+    extra = sorted(k for k in worst if k not in TEST3_WORST_LIMITS)
     parts: list[str] = []
     all_finite = True
-    for k, v in t3["worst"].items():
-        fv = _as_float(v)
+    within_limits = True
+    for k, lim in TEST3_WORST_LIMITS.items():
+        if k not in worst:
+            parts.append(f"{k}=MISSING")
+            all_finite = False
+            within_limits = False
+            continue
+        fv = _as_float(worst[k])
         if not math.isfinite(fv):
             all_finite = False
+            within_limits = False
             parts.append(f"{k}=NaN/Inf")
         else:
             parts.append(f"{k}={fv:.3g}")
-    passed = bool(t3.get("pass")) and all_finite
-    return CheckResult("3", "Math of the card", passed, "device_test.ts limits", ", ".join(parts), "pass=true")
+            if fv > lim:
+                within_limits = False
+    if extra:
+        parts.append(f"extra={','.join(extra)}")
+    passed = bool(t3.get("pass")) and not missing and not extra and all_finite and within_limits
+    return CheckResult("3", "Math of the card", passed, "device_test.ts limits (all 8 metrics)", ", ".join(parts), "pass=true")
 
 
 def check_test4_table(
@@ -717,33 +1114,49 @@ def check_test8_record(
     ref_dbg: dict[str, np.ndarray],
     label: str = "8",
 ) -> CheckResult:
-    """Section 9.3 Test 8 record comparison against 64-bit Python."""
+    """Section 9.3 Test 8 record comparison against 64-bit Python (points 17 & 18)."""
     errs = []
-    # Counter checks (exact!)
-    sum_w14 = int(np.sum(got.record[:, 14].astype(np.uint64)))
+    gr = got.record
+    rr = ref64.record
+    if gr.shape != (RECORD_PHOTONS, RECORD_WORDS):
+        return CheckResult(label, "Photon by photon", False, "shape (1000,16)", f"shape={gr.shape}", "(1000, 16)")
+
+    # Point 17: BEFORE any photon is left out, check ALL float fields finite and words 10..13 == 0 when word 9 != 1
+    float_cols = (1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13)
+    all_floats = gr[:, float_cols].view(np.float32)
+    if not np.all(np.isfinite(all_floats)):
+        bad_rows = int(np.sum(~np.all(np.isfinite(all_floats), axis=1)))
+        errs.append(f"non_finite_record_floats(rows={bad_rows})")
+    no_scat = gr[:, 9] != 1
+    if np.any(no_scat):
+        nonzero_no_scat = int(np.sum(np.any(gr[no_scat, 10:14] != 0, axis=1)))
+        if nonzero_no_scat > 0:
+            errs.append(f"no_scatter_words_10_13_nonzero(rows={nonzero_no_scat})")
+
+    # Counter checks (exact Python whole numbers)
+    sum_w14 = sum(int(x) for x in gr[:, 14])
     if sum_w14 != got.compton + got.photoelectric:
         errs.append(f"sum(w14)={sum_w14} != compton+pe={got.compton + got.photoelectric}")
-    w15_left = int(np.sum(got.record[:, 15] == 30))
+    w15_left = int(np.sum(gr[:, 15] == 30))
     if w15_left != got.left:
         errs.append(f"count(w15==30)={w15_left} != left={got.left}")
 
-    gr = got.record
-    rr = ref64.record
+    # Point 18: use full 64-bit expectations from ref_dbg (never rounded to float32 first)
     g_start = gr[:, 1:4].view(np.float32).astype(np.float64)
-    r_start = rr[:, 1:4].view(np.float32).astype(np.float64)
+    r_start = ref_dbg["start"]
     max_start = float(np.max(np.abs(g_start - r_start)))
     if not math.isfinite(max_start) or max_start > 0.00001:
         errs.append(f"start={max_start:.6g}>0.00001")
 
     g_path = gr[:, 4].view(np.float32).astype(np.float64)
-    r_path = rr[:, 4].view(np.float32).astype(np.float64)
+    r_path = ref_dbg["path1"]
     path_tol = 0.0001 * np.abs(r_path) + 0.00001
     path_ratio = float(np.max(np.abs(g_path - r_path) / path_tol))
     if not math.isfinite(path_ratio) or path_ratio > 1.0:
         errs.append(f"path_ratio={path_ratio:.4f}>1")
 
     g_place = gr[:, 5:8].view(np.float32).astype(np.float64)
-    r_place = rr[:, 5:8].view(np.float32).astype(np.float64)
+    r_place = ref_dbg["place1"]
     place_tol = (0.0001 * np.abs(r_path) + 0.00001)[:, None]
     place_ratio = float(np.max(np.abs(g_place - r_place) / place_tol))
     if not math.isfinite(place_ratio) or place_ratio > 1.0:
@@ -771,13 +1184,13 @@ def check_test8_record(
 
     chk_cos = chk_type & (rr[:, 9] == 1) & (~acc_near)
     g_cos = gr[chk_cos, 10].view(np.float32).astype(np.float64)
-    r_cos = rr[chk_cos, 10].view(np.float32).astype(np.float64)
+    r_cos = ref_dbg["cos1"][chk_cos]
     max_cos = float(np.max(np.abs(g_cos - r_cos))) if g_cos.size else 0.0
     if not math.isfinite(max_cos) or max_cos > 0.00001:
         errs.append(f"cos={max_cos:.6g}>0.00001")
 
     g_dir = gr[chk_cos, 11:14].view(np.float32).astype(np.float64)
-    r_dir = rr[chk_cos, 11:14].view(np.float32).astype(np.float64)
+    r_dir = ref_dbg["dir1"][chk_cos]
     max_dir = float(np.max(np.abs(g_dir - r_dir))) if g_dir.size else 0.0
     if not math.isfinite(max_dir) or max_dir > 0.001:
         errs.append(f"dir={max_dir:.6g}>0.001")
@@ -832,43 +1245,73 @@ def check_test9_no_hit(out: RunOutput, ref64: RunOutput) -> CheckResult:
     )
 
 
-def _kn_cdf_edges(energy: float, n_bins: int = 50) -> np.ndarray:
-    """50 equiprobable cosine bin edges for Klein-Nishina at given energy."""
-    k = energy / 510.99891
-    grid = np.linspace(-1.0, 1.0, 20001)
-    q = 1.0 / (1.0 + k * (1.0 - grid))
-    pdf = q * q * (q + 1.0 / q - 1.0 + grid * grid)
-    cdf = np.cumsum(pdf) - pdf[0]
-    cdf /= cdf[-1]
-    edges = np.interp(np.linspace(0.0, 1.0, n_bins + 1), cdf, grid)
+@functools.lru_cache(maxsize=16)
+def kn_cdf_edges(energy: float, n_bins: int = 50) -> np.ndarray:
+    """50 equiprobable cosine bin edges for Klein-Nishina from exact 64-bit quadrature (point 19)."""
+    k = float(energy) / 510.99891
+
+    def pdf(c: float) -> float:
+        q = 1.0 / (1.0 + k * (1.0 - c))
+        return q * q * (q + 1.0 / q - 1.0 + c * c)
+
+    tot, _ = integrate.quad(pdf, -1.0, 1.0, epsabs=1e-14, epsrel=1e-13)
+    edges = np.empty(n_bins + 1, dtype=np.float64)
     edges[0] = -1.0
-    edges[-1] = 1.0
+    edges[n_bins] = 1.0
+    prev_c = -1.0
+    for b in range(1, n_bins):
+        bin_target = tot / n_bins
+        cb = float(
+            optimize.brentq(
+                lambda x: integrate.quad(pdf, prev_c, x, epsabs=1e-14, epsrel=1e-13)[0] - bin_target,
+                prev_c,
+                1.0,
+                xtol=1e-15,
+                rtol=1e-14,
+            )
+        )
+        edges[b] = cb
+        prev_c = cb
     return edges
 
 
 def check_test10_summary(energy_stats: list[dict[str, Any]]) -> CheckResult:
-    if not energy_stats:
-        return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0", "empty energyStats", "4 energies")
+    if not isinstance(energy_stats, list) or len(energy_stats) != len(TEST10_REQUIRED_ENERGIES):
+        got_n = len(energy_stats) if isinstance(energy_stats, list) else type(energy_stats).__name__
+        return CheckResult(
+            "10", "Scatter angle", False,
+            f"energies 511/200/60/20 once each; chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0",
+            f"expected 4 energies, got {got_n}", "4 energies",
+        )
     worst_chi2 = 0.0
     worst_e_rel = 0.0
     bad_ok = 0
+    seen_energies: list[float] = []
     for item in energy_stats:
         if not isinstance(item, dict):
             return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0", "invalid energyStats item", "finite")
+        e_val = _as_float(item.get("E"))
         chi2 = _as_float(item.get("chi2"))
         erel = _as_float(item.get("maxERel"))
         bok = _as_int_strict(item.get("badOk"))
-        if bok is None or not (math.isfinite(chi2) and math.isfinite(erel)):
+        if bok is None or not (math.isfinite(e_val) and math.isfinite(chi2) and math.isfinite(erel)):
             return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0", "NaN/Inf", "finite")
+        seen_energies.append(e_val)
         worst_chi2 = max(worst_chi2, chi2)
         worst_e_rel = max(worst_e_rel, erel)
         bad_ok += bok
+    if sorted(seen_energies) != sorted(TEST10_REQUIRED_ENERGIES):
+        return CheckResult(
+            "10", "Scatter angle", False,
+            f"energies 511/200/60/20 once each; chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0",
+            f"energies mismatch: got {seen_energies}", "511, 200, 60, 20 once each",
+        )
     passed = bad_ok == 0 and worst_chi2 < TEST10_CHI2_LIMIT and worst_e_rel <= TEST10_ENERGY_REL_LIMIT
     return CheckResult(
         test="10",
         name="Scatter angle",
         passed=passed,
-        limit=f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0",
+        limit=f"energies 511/200/60/20 once each; chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0",
         measured=f"chi2={worst_chi2:.2f}, e_rel={worst_e_rel*100:.6f}%, bad_ok={bad_ok}",
         expected="all within limits",
     )
@@ -888,7 +1331,7 @@ def check_test10_scatter(
         bad_ok = int(np.sum(~okf))
         if not (np.all(np.isfinite(cf)) and np.all(np.isfinite(ef))):
             return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0", "NaN/Inf", "finite")
-        edges = _kn_cdf_edges(E, 50)
+        edges = kn_cdf_edges(float(E), 50)
         hist, _ = np.histogram(cf, bins=edges)
         exp = cf.size / 50.0
         chi2 = float(np.sum((hist - exp) ** 2 / exp))
@@ -951,8 +1394,8 @@ def check_test11a_turn(
             float(np.max(np.abs(gyf - ey))),
             float(np.max(np.abs(gzf - ez))),
         )
-        # Reconstruct azimuth angle around old direction using Duff basis
-        mid = np.abs(c64) < 0.999999
+        # Reconstruct azimuth angle around old direction using Duff basis (point 20: exclude only exact +-1)
+        mid = np.abs(c64) < 1.0
         if is_const and np.sum(mid) >= 10000:
             dx, dy, dz = float(dxa[0]), float(dya[0]), float(dza[0])
             g = 1.0 if dz >= 0.0 else -1.0
@@ -1049,10 +1492,12 @@ def check_test15a_errors(got_counts: np.ndarray, exp_counts: np.ndarray) -> Chec
 
 def check_test15b_engine(out_e5: RunOutput, out_t5: RunOutput, out_d12: RunOutput) -> CheckResult:
     errs = []
-    if int(out_e5.errors[0]) != 1000 or out_e5.finished != 0 or int(np.sum(out_e5.counters[C_SLICE : C_LEFT])) != 0:
-        errs.append(f"E=5: w2260={out_e5.errors[0]} fin={out_e5.finished} dose={int(np.sum(out_e5.counters[C_SLICE : C_LEFT]))}")
-    if int(out_t5.errors[1]) != 1000 or out_t5.finished != 0 or int(np.sum(out_t5.counters[C_SLICE : C_LEFT])) != 0:
-        errs.append(f"T=5: w2261={out_t5.errors[1]} fin={out_t5.finished} dose={int(np.sum(out_t5.counters[C_SLICE : C_LEFT]))}")
+    dose_e5 = sum(int(x) for x in out_e5.counters[C_SLICE : C_LEFT])
+    if int(out_e5.errors[0]) != 1000 or out_e5.finished != 0 or dose_e5 != 0:
+        errs.append(f"E=5: w2260={out_e5.errors[0]} fin={out_e5.finished} dose={dose_e5}")
+    dose_t5 = sum(int(x) for x in out_t5.counters[C_SLICE : C_LEFT])
+    if int(out_t5.errors[1]) != 1000 or out_t5.finished != 0 or dose_t5 != 0:
+        errs.append(f"T=5: w2261={out_t5.errors[1]} fin={out_t5.finished} dose={dose_t5}")
     w2266 = int(out_d12.errors[6])
     if not (700 <= w2266 <= 950) or (out_d12.finished + w2266 != 1000):
         errs.append(f"dir=1.2: w2266={w2266} fin={out_d12.finished}")
@@ -1124,21 +1569,21 @@ def check_test16a_axes(out: RunOutput) -> CheckResult:
 
 def check_test16b_point(out: RunOutput) -> CheckResult:
     errs = []
-    if out.photoelectric + out.cutoff != int(np.sum(out.first_hits.astype(np.uint64))):
+    fh_sum = sum(int(x) for x in out.first_hits)
+    if out.photoelectric + out.cutoff != fh_sum:
         errs.append("pe+cutoff != sum(first_hits)")
     if out.left != out.no_hit:
         errs.append(f"left={out.left} != no_hit={out.no_hit}")
-    sl_exp = out.first_hits.astype(np.uint64) * np.uint64(125_829_120)
-    if not np.array_equal(out.counters[C_SLICE : C_SLICE + SLICES], sl_exp):
+    if any(int(out.counters[C_SLICE + k]) != int(out.first_hits[k]) * 125_829_120 for k in range(SLICES)):
         errs.append("slice != first_hits * 125829120")
     for p_idx, s_idx in enumerate((5, 15, 25)):
         sl_v = int(out.counters[C_SLICE + s_idx])
         px = out.counters[C_PROFILE + BINS * (2 * p_idx) : C_PROFILE + BINS * (2 * p_idx + 1)]
         py = out.counters[C_PROFILE + BINS * (2 * p_idx + 1) : C_PROFILE + BINS * (2 * p_idx + 2)]
-        if int(np.sum(px)) != sl_v or int(np.sum(py)) != sl_v:
+        if sum(int(x) for x in px) != sl_v or sum(int(x) for x in py) != sl_v:
             errs.append(f"profile sum mismatch at slice {s_idx}")
-        px_bad = int(np.count_nonzero(np.delete(px, 16)))
-        py_bad = int(np.count_nonzero(np.delete(py, 13)))
+        px_bad = sum(1 for bi, x in enumerate(px) if bi != 16 and int(x) != 0)
+        py_bad = sum(1 for bi, x in enumerate(py) if bi != 13 and int(x) != 0)
         if px_bad != 0 or py_bad != 0:
             errs.append(f"profile wrong bin at slice {s_idx} (px_other={px_bad}, py_other={py_bad})")
     pic = out.counters[C_PICTURE : C_PICTURE + SLICES * BINS].reshape(SLICES, BINS)
@@ -1157,16 +1602,25 @@ def check_test16b_point(out: RunOutput) -> CheckResult:
 
 def check_test16c_point(out: RunOutput) -> CheckResult:
     errs = []
-    if int(np.sum(out.counters[C_PROFILE : C_PICTURE])) != 0:
+    # [Sabian] point 21: also check 16 b) endings, left, and slice == first_hits * 125,829,120
+    fh_sum = sum(int(x) for x in out.first_hits)
+    if out.photoelectric + out.cutoff != fh_sum:
+        errs.append("pe+cutoff != sum(first_hits)")
+    if out.left != out.no_hit:
+        errs.append(f"left={out.left} != no_hit={out.no_hit}")
+    if any(int(out.counters[C_SLICE + k]) != int(out.first_hits[k]) * 125_829_120 for k in range(SLICES)):
+        errs.append("slice != first_hits * 125829120")
+    if sum(int(x) for x in out.counters[C_PROFILE : C_PICTURE]) != 0:
         errs.append("side profiles not all 0")
     pic = out.counters[C_PICTURE : C_PICTURE + SLICES * BINS].reshape(SLICES, BINS)
-    if not np.array_equal(pic[:, 17], out.counters[C_SLICE : C_SLICE + SLICES]):
+    pic_bad = int(np.count_nonzero(np.delete(pic, 17, axis=1)))
+    if pic_bad != 0 or not np.array_equal(pic[:, 17], out.counters[C_SLICE : C_SLICE + SLICES]):
         errs.append("picture not all in x bin 17")
     return CheckResult(
         test="16c",
         name="Axes (30 keV point 2.1, -2.1)",
         passed=len(errs) == 0,
-        limit="profiles=0; picture in x bin 17",
+        limit="exact sums; profiles=0; picture in x bin 17",
         measured="OK" if not errs else "; ".join(errs),
         expected="all exact",
     )
