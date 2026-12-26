@@ -1467,7 +1467,7 @@ With `N = 14,000,000` photons, `mu = 0.0961871`, `no_hit_share = 0.055821`, and 
   - Driver shader cache cannot be cleared by Chrome's fresh `--user-data-dir` profile (§4).
   - Pre-existing harmless `tests/reference.py:834: RuntimeWarning: divide by zero encountered in divide` inside `np.where` for the Test 18 `path_along_z` mutant.
 - Questions: none
-- Time: 26 min · Usage: before used unknown, after used unknown, cost unknown
+- Time: 26 min · Usage: before used unknown, after used 17% (remaining 83%), cost unknown
 - Next: Sabian pushes, then Orchestrator checks step 1 try 5 and moves to step 2 (checker).
 
 ### Step 1 try 5 — Items 1 to 5 (changes, seen working, seen refusing)
