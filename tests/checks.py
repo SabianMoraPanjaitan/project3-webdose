@@ -20,11 +20,9 @@ from reference import (
     C_SLICE,
     COUNTS_PER_KEV,
     OFFICIAL_PHILOX_VECTORS,
-    RECORD_PHOTONS,
     SLICES,
     RunOutput,
     RunSettings,
-    compute_gap,
     counts_vec,
     mu_vec,
     philox_vec,
@@ -84,6 +82,24 @@ class CheckResult:
     measured: str
     expected: str
     details: dict[str, Any] | None = None
+
+
+def _as_float(val: Any) -> float:
+    """Convert JSON-decoded number to float, turning None/bool/non-numeric into NaN."""
+    if val is None or isinstance(val, bool) or not isinstance(val, (int, float)):
+        return float("nan")
+    return float(val)
+
+
+def _as_int_strict(val: Any) -> int | None:
+    """Convert JSON-decoded whole number to int, returning None for None/bool/non-finite/non-integer."""
+    if val is None or isinstance(val, bool):
+        return None
+    if isinstance(val, int):
+        return val
+    if isinstance(val, float) and math.isfinite(val) and val.is_integer():
+        return int(val)
+    return None
 
 
 def planned_seed(test_no: int, run: int = 0) -> int:
@@ -407,15 +423,17 @@ def check_settings_match_plan(actual: dict[str, Any], expected: RunSettings) -> 
         ("cutoff", actual.get("cutoff"), expected.cutoff),
         ("beamSize", actual.get("beamSize"), expected.beam_size),
     ):
-        if a is None or isinstance(a, bool) or not math.isfinite(float(a)) or float(np.float32(a)) != float(np.float32(e)):
+        fa = _as_float(a)
+        if not math.isfinite(fa) or float(np.float32(fa)) != float(np.float32(e)):
             mismatches.append(f"{name}:{a}!={e}")
     for key, exp_vec in (("face", expected.face), ("direction", expected.direction)):
         av = actual.get(key)
-        if not av or len(av) != 3:
+        if not isinstance(av, (list, tuple)) or len(av) != 3:
             mismatches.append(f"{key}:{av}!={exp_vec}")
         else:
             for a, e in zip(av, exp_vec):
-                if a is None or isinstance(a, bool) or not math.isfinite(float(a)) or float(np.float32(a)) != float(np.float32(e)):
+                fa = _as_float(a)
+                if not math.isfinite(fa) or float(np.float32(fa)) != float(np.float32(e)):
                     mismatches.append(f"{key}:{av}!={exp_vec}")
                     break
     return CheckResult(
@@ -522,18 +540,47 @@ def check_test1_philox(
     )
 
 
-def check_test2_unit(u0: float, umax: float) -> CheckResult:
+def check_test2_unit(u0: Any, umax: Any) -> CheckResult:
     exp0 = float(np.float32(2.0 ** -24))
     expmax = float(np.float32(1.0 - 2.0 ** -24))
-    ok = (float(np.float32(u0)) == exp0) and (float(np.float32(umax)) == expmax) and math.isfinite(u0) and math.isfinite(umax)
+    f0 = _as_float(u0)
+    fm = _as_float(umax)
+    if not (math.isfinite(f0) and math.isfinite(fm)):
+        s0 = "NaN/Inf" if not math.isfinite(f0) else f"{f0:.9g}"
+        sm = "NaN/Inf" if not math.isfinite(fm) else f"{fm:.9g}"
+        return CheckResult(
+            test="2",
+            name="Decimal unit()",
+            passed=False,
+            limit="exact 2^-24 and 1 - 2^-24",
+            measured=f"u(0)={s0}, u(max)={sm}",
+            expected=f"u(0)={exp0:.9g}, u(max)={expmax:.9g}",
+        )
+    ok = (float(np.float32(f0)) == exp0) and (float(np.float32(fm)) == expmax)
     return CheckResult(
         test="2",
         name="Decimal unit()",
         passed=ok,
         limit="exact 2^-24 and 1 - 2^-24",
-        measured=f"u(0)={u0:.9g}, u(max)={umax:.9g}",
+        measured=f"u(0)={f0:.9g}, u(max)={fm:.9g}",
         expected=f"u(0)={exp0:.9g}, u(max)={expmax:.9g}",
     )
+
+
+def check_test3_summary(t3: dict[str, Any] | None) -> CheckResult:
+    if not isinstance(t3, dict) or not isinstance(t3.get("worst"), dict) or not t3["worst"]:
+        return CheckResult("3", "Math of the card", False, "device_test.ts limits", "missing t3", "pass=true")
+    parts: list[str] = []
+    all_finite = True
+    for k, v in t3["worst"].items():
+        fv = _as_float(v)
+        if not math.isfinite(fv):
+            all_finite = False
+            parts.append(f"{k}=NaN/Inf")
+        else:
+            parts.append(f"{k}={fv:.3g}")
+    passed = bool(t3.get("pass")) and all_finite
+    return CheckResult("3", "Math of the card", passed, "device_test.ts limits", ", ".join(parts), "pass=true")
 
 
 def check_test4_table(
@@ -605,15 +652,26 @@ def check_test5_add64(
     )
 
 
-def check_test6_summary(size: int, bad: int, filler_found: bool = False, expected_n: int = TEST6_COUNT_N) -> CheckResult:
-    ok = (int(size) == expected_n) and (int(bad) == 0) and (not filler_found)
+def check_test6_summary(size: Any, bad: Any, filler_found: bool = False, expected_n: int = TEST6_COUNT_N) -> CheckResult:
+    sz = _as_int_strict(size)
+    bd = _as_int_strict(bad)
+    if sz is None or bd is None:
+        return CheckResult(
+            test="6",
+            name="Photon numbers",
+            passed=False,
+            limit=f"every counter 0..{expected_n - 1} == 1",
+            measured="NaN/Inf",
+            expected=f"size={expected_n}, bad=0",
+        )
+    ok = (sz == expected_n) and (bd == 0) and (not filler_found)
     extra = "; filler left" if filler_found else ""
     return CheckResult(
         test="6",
         name="Photon numbers",
         passed=ok,
         limit=f"every counter 0..{expected_n - 1} == 1",
-        measured=f"size={int(size)}, bad={int(bad)}{extra}",
+        measured=f"size={sz}, bad={bd}{extra}",
         expected=f"size={expected_n}, bad=0",
     )
 
@@ -624,17 +682,19 @@ def check_test6_photon_numbers(counts: np.ndarray, expected_n: int = TEST6_COUNT
     return check_test6_summary(int(arr.size), bad, False, expected_n)
 
 
-def check_test7_summary(outside: int, chi2: float, filler_found: bool = False) -> CheckResult:
-    if not math.isfinite(float(chi2)):
+def check_test7_summary(outside: Any, chi2: Any, filler_found: bool = False) -> CheckResult:
+    out_n = _as_int_strict(outside)
+    chi_f = _as_float(chi2)
+    if out_n is None or not math.isfinite(chi_f):
         return CheckResult("7", "Start square", False, f"outside=0; chi2<{TEST7_CHI2_LIMIT}", "NaN/Inf", "finite")
-    ok = (int(outside) == 0) and (float(chi2) < TEST7_CHI2_LIMIT) and (not filler_found)
+    ok = (out_n == 0) and (chi_f < TEST7_CHI2_LIMIT) and (not filler_found)
     extra = "; filler left" if filler_found else ""
     return CheckResult(
         test="7",
         name="Start square",
         passed=ok,
         limit=f"outside=0; chi2<{TEST7_CHI2_LIMIT}",
-        measured=f"outside={int(outside)}, chi2={float(chi2):.2f}{extra}",
+        measured=f"outside={out_n}, chi2={chi_f:.2f}{extra}",
         expected=f"outside=0, chi2<{TEST7_CHI2_LIMIT}",
     )
 
@@ -793,10 +853,12 @@ def check_test10_summary(energy_stats: list[dict[str, Any]]) -> CheckResult:
     worst_e_rel = 0.0
     bad_ok = 0
     for item in energy_stats:
-        chi2 = float(item["chi2"])
-        erel = float(item["maxERel"])
-        bok = int(item["badOk"])
-        if not (math.isfinite(chi2) and math.isfinite(erel)):
+        if not isinstance(item, dict):
+            return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0", "invalid energyStats item", "finite")
+        chi2 = _as_float(item.get("chi2"))
+        erel = _as_float(item.get("maxERel"))
+        bok = _as_int_strict(item.get("badOk"))
+        if bok is None or not (math.isfinite(chi2) and math.isfinite(erel)):
             return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0", "NaN/Inf", "finite")
         worst_chi2 = max(worst_chi2, chi2)
         worst_e_rel = max(worst_e_rel, erel)
@@ -836,10 +898,10 @@ def check_test10_scatter(
     return check_test10_summary(energy_stats)
 
 
-def check_test11a_summary(worst_dot: float, worst_comp: float, worst_chi2: float) -> CheckResult:
-    wd = float(worst_dot)
-    wc = float(worst_comp)
-    wchi = float(worst_chi2)
+def check_test11a_summary(worst_dot: Any, worst_comp: Any, worst_chi2: Any) -> CheckResult:
+    wd = _as_float(worst_dot)
+    wc = _as_float(worst_comp)
+    wchi = _as_float(worst_chi2)
     if not (math.isfinite(wd) and math.isfinite(wc) and math.isfinite(wchi)):
         return CheckResult("11a", "Direction (small)", False, f"dot<={TEST11_DOT_LIMIT}; comp<={TEST11_COMP_LIMIT}; chi2<{TEST11_PHI_CHI2_LIMIT}", "NaN/Inf", "finite")
     ok = wd <= TEST11_DOT_LIMIT and wc <= TEST11_COMP_LIMIT and wchi < TEST11_PHI_CHI2_LIMIT
@@ -1023,9 +1085,11 @@ def check_test16a_axes(out: RunOutput) -> CheckResult:
     errs = []
     rx = out.record[:, 1].view(np.float32)
     ry = out.record[:, 2].view(np.float32)
-    if np.any((rx < -3.0) | (rx > 7.0)) or np.any((ry < -6.0) | (ry > 4.0)):
+    if not (np.all(np.isfinite(rx)) and np.all(np.isfinite(ry))):
+        errs.append("start contains NaN or Inf")
+    elif np.any((rx < -3.0) | (rx > 7.0)) or np.any((ry < -6.0) | (ry > 4.0)):
         errs.append(f"start out of range x=[{rx.min():.2f},{rx.max():.2f}] y=[{ry.min():.2f},{ry.max():.2f}]")
-    if not (float(np.max(rx)) > 5.0 and float(np.min(ry)) < -5.0):
+    if np.all(np.isfinite(rx)) and np.all(np.isfinite(ry)) and not (float(np.max(rx)) > 5.0 and float(np.min(ry)) < -5.0):
         errs.append(f"start missing tails max_x={rx.max():.2f} min_y={ry.min():.2f}")
 
     # First hits in record (where hit occurred)
@@ -1033,7 +1097,9 @@ def check_test16a_axes(out: RunOutput) -> CheckResult:
     hx = out.record[hit_m, 5].view(np.float32)
     hy = out.record[hit_m, 6].view(np.float32)
     # Note: scattered first hits can spread outside the beam; check range per 9.3 16a literally
-    if np.any((hx < -3.0) | (hx > 7.0)) or np.any((hy < -6.0) | (hy > 4.0)):
+    if not (np.all(np.isfinite(hx)) and np.all(np.isfinite(hy))):
+        errs.append("first hit contains NaN or Inf")
+    elif np.any((hx < -3.0) | (hx > 7.0)) or np.any((hy < -6.0) | (hy > 4.0)):
         errs.append(f"first hit out of range x=[{hx.min():.2f},{hx.max():.2f}] y=[{hy.min():.2f},{hy.max():.2f}]")
 
     centers = np.arange(BINS, dtype=np.float64) - 14.5

@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
-from reference import COUNTS_PER_KEV, SLICE_MASS_G, SLICES, counts_vec
+from reference import SLICE_MASS_G, SLICES, counts_vec
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 CHECK_RUNS_PY = _REPO_ROOT / "geant4-reference" / "check_runs.py"

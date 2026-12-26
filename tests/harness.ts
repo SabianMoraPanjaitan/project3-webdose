@@ -159,6 +159,7 @@ function wrapDevice(
     shaderMutator?: (code: string) => string;
     forceErrorScopeKind?: GPUErrorFilter | null;
     trackJobTiming?: boolean;
+    forceNonFiniteReadback?: boolean;
   } = {}
 ): {
   wrapped: GPUDevice;
@@ -180,7 +181,9 @@ function wrapDevice(
   let forceErr = opts.forceErrorScopeKind ?? null;
   let submitStartMs: number | null = null;
   let submitDonePromise: Promise<number> | null = null;
+  let nonFiniteInjected = false;
 
+  const origCreateBuffer = device.createBuffer.bind(device);
   const origCreateShaderModule = device.createShaderModule.bind(device);
   const origCreateCommandEncoder = device.createCommandEncoder.bind(device);
   const origWriteBuffer = device.queue.writeBuffer.bind(device.queue);
@@ -262,6 +265,28 @@ function wrapDevice(
   const wrapped = new Proxy(device, {
     get(target, prop) {
       if (prop === "queue") return wrappedQueue;
+      if (prop === "createBuffer" && opts.forceNonFiniteReadback) {
+        return (desc: GPUBufferDescriptor) => {
+          const buf = origCreateBuffer(desc);
+          if ((desc.usage & GPUBufferUsage.MAP_READ) !== 0) {
+            const origGetMappedRange = buf.getMappedRange.bind(buf);
+            buf.getMappedRange = (offset?: number, size?: number) => {
+              const range = origGetMappedRange(offset, size);
+              if (!nonFiniteInjected && range.byteLength >= 4) {
+                const copy = range.slice(0);
+                const f = new Float32Array(copy);
+                if (Number.isFinite(f[0])) {
+                  f[0] = Number.NaN;
+                }
+                nonFiniteInjected = true;
+                return copy;
+              }
+              return range;
+            };
+          }
+          return buf;
+        };
+      }
       if (prop === "createShaderModule") {
         return (desc: GPUShaderModuleDescriptor) => {
           const code = opts.shaderMutator ? opts.shaderMutator(desc.code) : desc.code;
@@ -357,6 +382,43 @@ async function fetchT11Inputs(plan: HarnessPlan): Promise<T11InputCache> {
   const nz = await fetchF32("/t11_nz");
   const edges = await fetchF32("/t11_edges");
   return { dirs, batches, nz, edges };
+}
+
+async function runTest2(
+  device: GPUDevice,
+  prefix: string,
+  shaderBody: string,
+  opts: { forceNonFinite?: boolean } = {}
+): Promise<{ u0: number; umax: number; fillerFound: boolean; shader_sha256: string }> {
+  const inU32 = new Uint32Array([0, 0xffffffff]);
+  const code = prefix + shaderBody;
+  const mod = device.createShaderModule({ code });
+  const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
+  const bIn = device.createBuffer({ size: 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+  const bOut = device.createBuffer({ size: 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+  device.queue.writeBuffer(bIn, 0, inU32);
+  const bg1 = device.createBindGroup({
+    layout: pipe.getBindGroupLayout(1),
+    entries: [
+      { binding: 0, resource: { buffer: bIn } },
+      { binding: 1, resource: { buffer: bOut } },
+    ],
+  });
+  const enc = device.createCommandEncoder();
+  const pass = enc.beginComputePass();
+  pass.setPipeline(pipe);
+  pass.setBindGroup(1, bg1);
+  pass.dispatchWorkgroups(1);
+  pass.end();
+  device.queue.submit([enc.finish()]);
+  const { data, fillerFound } = await readBufferWithFiller(device, bOut, 2);
+  const f = new Float32Array(data.buffer);
+  if (opts.forceNonFinite && Number.isFinite(f[0]) && Number.isFinite(f[1])) {
+    f[0] = Number.NaN;
+  }
+  bIn.destroy();
+  bOut.destroy();
+  return { u0: f[0], umax: f[1], fillerFound, shader_sha256: await sha256Hex(code) };
 }
 
 async function runTest6(
@@ -560,7 +622,8 @@ async function runTest11a(
   device: GPUDevice,
   prefix: string,
   shaderBody: string,
-  t11In: T11InputCache
+  t11In: T11InputCache,
+  opts: { forceNonFinite?: boolean } = {}
 ): Promise<{ worstDot: number; worstComp: number; worstChi2: number; shader_sha256: string }> {
   const code = prefix + shaderBody;
   const mod = device.createShaderModule({ code });
@@ -568,6 +631,7 @@ async function runTest11a(
   let worstDot = 0;
   let worstComp = 0;
   let worstChi2 = 0;
+  let injectedNonFinite = false;
 
   const runTurnBatch = async (
     n: number,
@@ -612,7 +676,14 @@ async function runTest11a(
     for (let i = 0; i < n; i++) {
       const dx = inF[i * 8 + 0], dy = inF[i * 8 + 1], dz = inF[i * 8 + 2];
       const c = inF[i * 8 + 3], phi = inF[i * 8 + 4];
-      const gx = ov[i * 4 + 0], gy = ov[i * 4 + 1], gz = ov[i * 4 + 2];
+      let gx = ov[i * 4 + 0];
+      const gy = ov[i * 4 + 1], gz = ov[i * 4 + 2];
+      if (opts.forceNonFinite && !injectedNonFinite && i === 0) {
+        if (Number.isFinite(gx) && Number.isFinite(gy) && Number.isFinite(gz)) {
+          gx = Number.NaN;
+        }
+        injectedNonFinite = true;
+      }
       if (!Number.isFinite(gx) || !Number.isFinite(gy) || !Number.isFinite(gz)) {
         worstDot = Infinity; worstComp = Infinity; continue;
       }
@@ -742,32 +813,7 @@ async function runSmallTests(
 
   // --- Test 2: unit() ---
   if (want("2")) {
-    const inU32 = new Uint32Array([0, 0xffffffff]);
-    const code = prefix + plan.shaders.t02_unit;
-    const mod = device.createShaderModule({ code });
-    const pipe = device.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
-    const bIn = device.createBuffer({ size: 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-    const bOut = device.createBuffer({ size: 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-    device.queue.writeBuffer(bIn, 0, inU32);
-    const bg1 = device.createBindGroup({
-      layout: pipe.getBindGroupLayout(1),
-      entries: [
-        { binding: 0, resource: { buffer: bIn } },
-        { binding: 1, resource: { buffer: bOut } },
-      ],
-    });
-    const enc = device.createCommandEncoder();
-    const pass = enc.beginComputePass();
-    pass.setPipeline(pipe);
-    pass.setBindGroup(1, bg1);
-    pass.dispatchWorkgroups(1);
-    pass.end();
-    device.queue.submit([enc.finish()]);
-    const { data, fillerFound } = await readBufferWithFiller(device, bOut, 2);
-    const f = new Float32Array(data.buffer);
-    bIn.destroy();
-    bOut.destroy();
-    out.t2 = { u0: f[0], umax: f[1], fillerFound, shader_sha256: await sha256Hex(code) };
+    out.t2 = await runTest2(device, prefix, plan.shaders.t02_unit);
   }
 
   // --- Test 4: Table & mu() ---
@@ -960,6 +1006,21 @@ async function runStubSmallMutants(
   const lc = layoutConsts(plan.layout);
   const basePrefix = lc + plan.functions_wgsl + "\n";
 
+  // Test 2 non-finite mutant (§9.1)
+  const fnUnitNan = mustReplace(
+    plan.functions_wgsl,
+    "return (f32(x >> 9u) + 0.5) * 0x1p-23f;",
+    "return bitcast<f32>((x & 0u) | 0x7fc00000u);",
+    "t2_unit_nan"
+  );
+  const t2: Array<Record<string, unknown>> = [
+    {
+      name: "unit returns non-finite (NaN)",
+      added: true,
+      result: await runTest2(device, lc + fnUnitNan + "\n", plan.shaders.t02_unit, { forceNonFinite: true }),
+    },
+  ];
+
   // Test 6 mutants (§9.4 row 6 + each single limit)
   const t6: Array<Record<string, unknown>> = [
     {
@@ -1020,19 +1081,26 @@ async function runStubSmallMutants(
     "let rad_m = (1.0 - item.cosine) * (1.0 + item.cosine); let s_m = max(sqrt(max(rad_m, 0.0)), 0.001); t11_out[i] = turn(item.d, item.cosine, item.phi + 0.0009 * cos(18.0 * item.phi) / s_m);",
     "t11_chi2_only"
   );
+  const fnTurnNan = mustReplace(
+    plan.functions_wgsl,
+    "return vec4<f32>(xyz, w);",
+    "var nan_bits: u32 = 0x7fc00000u;\n  return vec4<f32>(bitcast<f32>(nan_bits), xyz.y, xyz.z, w);",
+    "t11_turn_nan"
+  );
   const t11a: Array<Record<string, unknown>> = [
     { name: "turns as if always along z", added: false, result: await runTest11a(device, lc + fnAlwaysZ + "\n", plan.shaders.t11_turn, t11Cache) },
     { name: "g is always 1", added: false, result: await runTest11a(device, lc + fnGOne + "\n", plan.shaders.t11_turn, t11Cache) },
     { name: "old dot new off 0.0008 (dot only)", added: true, result: await runTest11a(device, lc + fnDotOnly + "\n", plan.shaders.t11_turn, t11Cache) },
     { name: "phi shifted 0.01 rad (comp only)", added: true, result: await runTest11a(device, basePrefix, t11CompOnly, t11Cache) },
     { name: "phi + 0.0009*cos(18*phi)/s (chi2 only)", added: true, result: await runTest11a(device, basePrefix, t11Chi2Only, t11Cache) },
+    { name: "turn returns non-finite (NaN)", added: true, result: await runTest11a(device, lc + fnTurnNan + "\n", plan.shaders.t11_turn, t11Cache, { forceNonFinite: true }) },
   ];
 
-  return { t6, t7, t10, t11a };
+  return { t2, t6, t7, t10, t11a };
 }
 
 async function runStubTest3Mutants(device: GPUDevice): Promise<Array<Record<string, unknown>>> {
-  const muts: Array<{ name: string; added: boolean; mutate: (code: string) => string }> = [
+  const muts: Array<{ name: string; added: boolean; mutate: (code: string) => string; forceNonFiniteReadback?: boolean }> = [
     { name: "log relative error 0.00001", added: false, mutate: (c) => c.replace("log(inp[i])", "log(inp[i]) * 1.00001") },
     { name: "sine wrong by 0.001", added: false, mutate: (c) => c.replace("sin(x)", "sin(x) + 0.001") },
     { name: "log [0.5,2] abs error 0.00001", added: true, mutate: (c) => c.replace("log(inp[i])", "select(log(inp[i]), log(inp[i]) + 0.00001, inp[i] >= 0.5 && inp[i] <= 2.0)") },
@@ -1042,10 +1110,11 @@ async function runStubTest3Mutants(device: GPUDevice): Promise<Array<Record<stri
     { name: "cosine wrong by 0.001", added: true, mutate: (c) => c.replace("cos(x)", "cos(x) + 0.001") },
     { name: "division error", added: true, mutate: (c) => c.replace("num[i] / den[i]", "(num[i] / den[i]) * 1.0001") },
     { name: "inverseSqrt error", added: true, mutate: (c) => c.replace("inverseSqrt(inp[i])", "inverseSqrt(inp[i]) * 1.0001") },
+    { name: "log returns non-finite (NaN)", added: true, mutate: (c) => c.replace("log(inp[i])", "select(log(inp[i]), bitcast<f32>((i & 0u) | 0x7fc00000u), i == 0u)"), forceNonFiniteReadback: true },
   ];
   const results: Array<Record<string, unknown>> = [];
   for (const m of muts) {
-    const w = wrapDevice(device, { shaderMutator: m.mutate });
+    const w = wrapDevice(device, { shaderMutator: m.mutate, forceNonFiniteReadback: m.forceNonFiniteReadback });
     const r = await runDeviceTest(w.wrapped);
     results.push({ name: m.name, added: m.added, pass: r.pass, worst: r.worst });
   }
@@ -1054,11 +1123,10 @@ async function runStubTest3Mutants(device: GPUDevice): Promise<Array<Record<stri
 
 async function runTest22Suite(
   device: GPUDevice,
-  adapter: GPUAdapter,
   table: Float32Array,
   runFn: (d: GPUDevice, t: Float32Array, s: Settings) => Promise<{ result: GPUBuffer; record: GPUBuffer }>,
   variantName: string,
-  extraCase?: { name: string; settings?: Partial<Settings>; badTable?: boolean; destroyDevice?: boolean; injectScope?: GPUErrorFilter }
+  extraCase?: { name: string }
 ): Promise<{ pass: boolean; failures: string[]; cases: Array<{ name: string; refused: boolean }> }> {
   const base: Settings = {
     seed: 2002200,
@@ -1394,12 +1462,12 @@ async function main(): Promise<void> {
       setStatus("Running small tests (1,2,4,5,6,7,10,11a,15a)...");
       const t11Cache = await fetchT11Inputs(plan);
       payload.small = await runSmallTests(device, plan, t11Cache);
-      setStatus("Running stub wrong versions for tests 6, 7, 10, 11a...");
+      setStatus("Running stub wrong versions for tests 2, 6, 7, 10, 11a...");
       payload.small_mutants = await runStubSmallMutants(device, plan, t11Cache);
       setStatus("Running Test 17 stub checks...");
       payload.t17_stub = await runStubTest17Checks(device, tableArr);
       setStatus("Running Test 22 (right + stub mutants)...");
-      payload.t22_right = await runTest22Suite(device, adapter, tableArr, StubEngine.run, "right");
+      payload.t22_right = await runTest22Suite(device, tableArr, StubEngine.run, "right");
       const t22Mutants: Array<Record<string, unknown>> = [];
       const mSpecs: Array<{ v: StubEngine.StubVariant; name: string; caseName: string; skip?: string }> = [
         { v: "missing_energy_check", name: "missing energy refusal", caseName: "energy_9" },
@@ -1431,7 +1499,7 @@ async function main(): Promise<void> {
       ];
       for (const ms of mSpecs) {
         const res = await runTest22Suite(
-          device, adapter, tableArr,
+          device, tableArr,
           (d, t, s) => StubEngine.runWithVariant(d, t, s, ms.v, ms.skip),
           ms.skip ?? ms.v,
           { name: ms.caseName }
@@ -1556,7 +1624,7 @@ async function main(): Promise<void> {
       payload.ok = !stoppedByServer && !payload.deviceLost && uncapturedErrors.length === 0 && externalViolations.length === 0;
     } else if (plan.mode === "t22") {
       setStatus("Running Test 22 on engine...");
-      payload.t22_right = await runTest22Suite(device, adapter, tableArr, RealEngine.run, "engine");
+      payload.t22_right = await runTest22Suite(device, tableArr, RealEngine.run, "engine");
       payload.ok = true;
     } else {
       throw new Error(`Unknown harness mode: ${plan.mode}`);

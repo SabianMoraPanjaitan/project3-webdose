@@ -10,7 +10,6 @@ import math
 import secrets
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
-from typing import Any
 
 import numpy as np
 
@@ -280,19 +279,6 @@ def _eval_t4(table, *, clamp=True, linear=True, pe_scale=1.0, log_ulp_bias=0, oo
     return check_test4_table(got_tab, table, mu_half, mu_edges)
 
 
-def _add64_sim(vals: np.ndarray, *, carry: bool = True) -> np.ndarray:
-    """Simulate uint32 atomic low/high add64 on array of uint32 values (per counter not needed for 1-counter)."""
-    lo = np.uint32(0)
-    hi = np.uint32(0)
-    with np.errstate(over="ignore"):
-        for v in vals:
-            nv = lo + np.uint32(v)
-            if carry and nv < lo:
-                hi += np.uint32(1)
-            lo = nv
-    return np.array([int(lo) + (int(hi) << 32)], dtype=np.uint64)
-
-
 def _eval_t5(*, carry=True, drop_overflow=False, drop_zero=False, bad_3x=False, bad_one=False, bad_mod30=False, bad_jobs=False) -> CheckResult:
     # Exact 64-bit checks matching section 9.3 Test 5
     def pair_add(a: int, b: int) -> int:
@@ -336,7 +322,6 @@ def _eval_t5(*, carry=True, drop_overflow=False, drop_zero=False, bad_3x=False, 
             hi_one = np.uint32(int(exp_one) >> 32)
         else:
             lo_one = np.uint32((int(lo_one) + int(s_all)) & 0xFFFFFFFF)
-        per_bin = np.bincount(t_mod30, weights=vals.astype(np.float64), minlength=30)
         # Use exact integer bincount via loop over 30 bins
         for k in range(30):
             sk = np.uint64(np.sum(vals[t_mod30 == k]))
@@ -407,9 +392,7 @@ def _eval_t11a(
     *,
     always_z: bool = False,
     g_always_one: bool = False,
-    cos_bias: float = 0.0,
     add_dot_bias: float = 0.0,
-    phi_half: bool = False,
     phi_shift: float = 0.0,
     phi_chi2_bump: float = 0.0,
 ) -> CheckResult:
@@ -436,9 +419,7 @@ def _eval_t11a(
         wx, wy, _, _ = draws_vec(ph, idx + 1, 0, seed)
         c = (np.float32(2.0) * unit_vec(wx, np.float32) - np.float32(1.0)).astype(np.float32)
         phi = (np.float32(PI) * (np.float32(2.0) * unit_vec(wy, np.float32) - np.float32(1.0))).astype(np.float32)
-        if phi_half:
-            phi_gen = np.float32(0.5) * (phi + np.float32(PI))
-        elif phi_chi2_bump:
+        if phi_chi2_bump:
             s_val = np.sqrt(np.maximum((np.float32(1.0) - c) * (np.float32(1.0) + c), np.float32(0.0)))
             s_safe = np.maximum(s_val, np.float32(0.001))
             phi_gen = (phi + np.float32(phi_chi2_bump) * np.cos(np.float32(18.0) * phi) / s_safe).astype(np.float32)
@@ -455,7 +436,7 @@ def _eval_t11a(
             gy = (gy + np.float32(add_dot_bias) * dy).astype(np.float32)
             gz = (gz + np.float32(add_dot_bias) * dz).astype(np.float32)
         d_list.append(d)
-        c_list.append((c + np.float32(cos_bias)).astype(np.float32) if cos_bias else c)
+        c_list.append(c)
         p_list.append(phi)
         g_list.append((gx, gy, gz))
 
@@ -472,8 +453,7 @@ def _eval_t11a(
     dza = (-np.sqrt(1.0 - rho * rho)).astype(np.float32)
     cnz = (np.float32(2.0) * unit_vec(wz, np.float32) - np.float32(1.0)).astype(np.float32)
     phinz = (np.float32(PI) * (np.float32(2.0) * unit_vec(ww, np.float32) - np.float32(1.0))).astype(np.float32)
-    phinz_g = (np.float32(0.5) * (phinz + np.float32(PI))) if phi_half else phinz
-    gx, gy, gz, _ = turn_vec(dxa, dya, dza, cnz, phinz_g, "f32", always_z=always_z, g_always_one=g_always_one)
+    gx, gy, gz, _ = turn_vec(dxa, dya, dza, cnz, phinz, "f32", always_z=always_z, g_always_one=g_always_one)
     if add_dot_bias:
         gx = (gx + np.float32(add_dot_bias) * dxa).astype(np.float32)
         gy = (gy + np.float32(add_dot_bias) * dya).astype(np.float32)
@@ -643,7 +623,7 @@ def _eval_constants_checks() -> list[MutantOutcome]:
         r_ld = check_engine_constants(d)
         outcomes.append(MutantOutcome("constants", "leading-dot .5 unsourced", True, False, r_ld.passed, r_ld.limit, r_ld.measured, "FAIL"))
 
-        # Mutant 6: trailing-dot float 1. unsourced? (1 is free, so test 5.!)
+        # Mutant 6: trailing-dot float 5. unsourced (1 is free, so test 5.)
         (d / "constants.csv").write_text(full_csv, encoding="utf-8")
         (d / "engine.wgsl").write_text("const X = 5.;\n", encoding="utf-8")
         r_td = check_engine_constants(d)

@@ -57,21 +57,17 @@ from checks import (
     check_engine_constants,
     check_engine_wgsl_checks,
     check_run_invariants,
-    check_settings_match_plan,
     check_test1_philox,
     check_test2_unit,
+    check_test3_summary,
     check_test4_table,
     check_test5_add64,
-    check_test6_photon_numbers,
     check_test6_summary,
-    check_test7_start_square,
     check_test7_summary,
     check_test8_record,
     check_test9_no_hit,
-    check_test10_scatter,
     check_test10_summary,
     check_test11a_summary,
-    check_test11a_turn,
     check_test11b_engine,
     check_test12_hits,
     check_test13_cutoff,
@@ -759,107 +755,118 @@ def _verify_small_results(
     sm = resp.get("small", {})
 
     if want("3"):
-        t3 = resp.get("t3_right")
-        if not t3:
-            out.append(CheckResult("3", "Math of the card", False, "device_test.ts limits", "missing t3_right", "pass=true"))
-        else:
-            worst_str = ", ".join(f"{k}={v:.3g}" for k, v in t3["worst"].items())
-            out.append(CheckResult("3", "Math of the card", bool(t3["pass"]), "device_test.ts limits", worst_str, "pass=true"))
+        out.append(check_test3_summary(resp.get("t3_right")))
 
     if want("1"):
-        if "t1" not in sm:
+        if "t1" not in sm or not isinstance(sm["t1"], dict):
             out.append(CheckResult("1", "Philox", False, "0 mismatches", "missing t1", "pass"))
         else:
-            t1_raw = _b64_to_u32(sm["t1"]["outputs_b64"]).reshape(-1, 4)
-            off_got = [tuple(int(x) for x in t1_raw[i]) for i in range(3)]
-            rand_in = [(tuple(x["c"]), tuple(x["k"])) for x in plan["t1_inputs"][3:]]
-            rand_got = [tuple(int(x) for x in t1_raw[3 + i]) for i in range(len(rand_in))]
-            out.append(check_test1_philox(off_got, rand_in, rand_got))
+            try:
+                t1_raw = _b64_to_u32(sm["t1"]["outputs_b64"]).reshape(-1, 4)
+                off_got = [tuple(int(x) for x in t1_raw[i]) for i in range(3)]
+                rand_in = [(tuple(x["c"]), tuple(x["k"])) for x in plan["t1_inputs"][3:]]
+                rand_got = [tuple(int(x) for x in t1_raw[3 + i]) for i in range(len(rand_in))]
+                out.append(check_test1_philox(off_got, rand_in, rand_got))
+            except Exception as exc:
+                out.append(CheckResult("1", "Philox", False, "0 mismatches", f"invalid t1 output: {type(exc).__name__}", "pass"))
 
     if want("2"):
-        if "t2" not in sm:
+        if "t2" not in sm or not isinstance(sm["t2"], dict):
             out.append(CheckResult("2", "Decimal unit()", False, "exact", "missing t2", "pass"))
         else:
-            out.append(check_test2_unit(float(sm["t2"]["u0"]), float(sm["t2"]["umax"])))
+            t2 = sm["t2"]
+            out.append(check_test2_unit(t2.get("u0"), t2.get("umax")))
 
     if want("4"):
-        if "t4" not in sm:
+        if "t4" not in sm or not isinstance(sm["t4"], dict):
             out.append(CheckResult("4", "Table", False, "exact", "missing t4", "pass"))
         else:
-            t4_tab = _b64_to_u32(sm["t4"]["table_b64"]).view(np.float32)
-            t4_mu = _b64_to_u32(sm["t4"]["mu_b64"]).view(np.float32).reshape(257, 2)
-            out.append(check_test4_table(t4_tab, table, t4_mu[:255], t4_mu[255:]))
+            try:
+                t4_tab = _b64_to_u32(sm["t4"]["table_b64"]).view(np.float32)
+                t4_mu = _b64_to_u32(sm["t4"]["mu_b64"]).view(np.float32).reshape(257, 2)
+                out.append(check_test4_table(t4_tab, table, t4_mu[:255], t4_mu[255:]))
+            except Exception as exc:
+                out.append(CheckResult("4", "Table", False, "exact", f"invalid t4 output: {type(exc).__name__}", "pass"))
 
     if want("5"):
-        if "t5" not in sm:
+        if "t5" not in sm or not isinstance(sm["t5"], dict):
             out.append(CheckResult("5", "Dose counter", False, "exact", "missing t5", "pass"))
         else:
-            seed5 = plan["seed_t5"]
-            threads = np.arange(1 << 20, dtype=np.uint32)
-            t_mod30 = (threads % np.uint32(30)).astype(np.int32)
-            mod_val = np.uint32(2_143_284_737)
-            exp_one = 0
-            exp_mod30 = np.zeros(30, dtype=np.uint64)
-            for b in range(64):
-                w0, _, _, _ = draws_vec(threads, 1, b, seed5)
-                vals = (w0 % mod_val).astype(np.uint64)
-                exp_one += int(np.sum(vals))
-                for k in range(30):
-                    exp_mod30[k] += np.uint64(np.sum(vals[t_mod30 == k]))
-            t5 = sm["t5"]
-            got_m30 = np.array([int(x) for x in t5["mod30"]], dtype=np.uint64)
-            out.append(check_test5_add64(
-                int(t5["overflow"]), int(t5["zero"]), int(t5["three_x"]),
-                int(t5["one_counter"]), exp_one, got_m30, exp_mod30, int(t5["jobs"]),
-            ))
+            try:
+                seed5 = plan["seed_t5"]
+                threads = np.arange(1 << 20, dtype=np.uint32)
+                t_mod30 = (threads % np.uint32(30)).astype(np.int32)
+                mod_val = np.uint32(2_143_284_737)
+                exp_one = 0
+                exp_mod30 = np.zeros(30, dtype=np.uint64)
+                for b in range(64):
+                    w0, _, _, _ = draws_vec(threads, 1, b, seed5)
+                    vals = (w0 % mod_val).astype(np.uint64)
+                    exp_one += int(np.sum(vals))
+                    for k in range(30):
+                        exp_mod30[k] += np.uint64(np.sum(vals[t_mod30 == k]))
+                t5 = sm["t5"]
+                got_m30 = np.array([int(x) for x in t5["mod30"]], dtype=np.uint64)
+                out.append(check_test5_add64(
+                    int(t5["overflow"]), int(t5["zero"]), int(t5["three_x"]),
+                    int(t5["one_counter"]), exp_one, got_m30, exp_mod30, int(t5["jobs"]),
+                ))
+            except Exception as exc:
+                out.append(CheckResult("5", "Dose counter", False, "all 6 sub-checks exact", f"invalid t5 output: {type(exc).__name__}", "0 mismatches"))
 
     if want("6"):
-        if "t6" not in sm:
+        if "t6" not in sm or not isinstance(sm["t6"], dict):
             out.append(CheckResult("6", "Photon numbers", False, f"every counter 0..{TEST6_COUNT_N - 1} == 1", "missing t6", "pass"))
         else:
             t6 = sm["t6"]
-            out.append(check_test6_summary(int(t6["size"]), int(t6["bad"]), bool(t6["fillerFound"])))
+            out.append(check_test6_summary(t6.get("size"), t6.get("bad"), bool(t6.get("fillerFound"))))
 
     if want("7"):
-        if "t7" not in sm:
+        if "t7" not in sm or not isinstance(sm["t7"], dict):
             out.append(check_test7_summary(-1, float("nan"), False))
         else:
             t7 = sm["t7"]
-            out.append(check_test7_summary(int(t7["outside"]), float(t7["chi2"]), bool(t7["fillerFound"])))
+            out.append(check_test7_summary(t7.get("outside"), t7.get("chi2"), bool(t7.get("fillerFound"))))
 
     if want("10"):
-        if "t10" not in sm:
+        if "t10" not in sm or not isinstance(sm["t10"], dict) or not isinstance(sm["t10"].get("energyStats"), list):
             out.append(check_test10_summary([]))
         else:
             out.append(check_test10_summary(list(sm["t10"]["energyStats"])))
 
     if want("11a"):
-        if "t11a" not in sm:
+        if "t11a" not in sm or not isinstance(sm["t11a"], dict):
             out.append(check_test11a_summary(float("nan"), float("nan"), float("nan")))
         else:
             t11 = sm["t11a"]
-            out.append(check_test11a_summary(float(t11["worstDot"]), float(t11["worstComp"]), float(t11["worstChi2"])))
+            out.append(check_test11a_summary(t11.get("worstDot"), t11.get("worstComp"), t11.get("worstChi2")))
 
     if want("15a"):
-        if "t15a" not in sm:
+        if "t15a" not in sm or not isinstance(sm["t15a"], dict):
             out.append(CheckResult("15a", "Error counters (small)", False, "all 9 words exact", "missing t15a", "pass"))
         else:
-            bits = np.array(plan["t15a_bits"], dtype=np.uint32)
-            fvals = bits.view(np.float32)
-            ivals = bits.view(np.int32)
-            exp_e = np.array([
-                int(np.sum(~in_range_vec(fvals, 10.0, 512.0))),
-                int(np.sum(~in_range_vec(fvals, 0.09, 6.0))),
-                int(np.sum(~in_range_vec(fvals, 0.0, 1000.0))),
-                int(np.sum(~((ivals >= 0) & (ivals <= 29)))),
-                int(np.sum(bits == 0)),
-                int(np.sum(~in_range_vec(fvals, 1.0, 512.0))),
-                int(np.sum(~in_range_vec(fvals, 0.99, 1.01))),
-                int(np.sum(~in_range_vec(fvals, 0.9999, 1.0001))),
-                int(np.sum(bits == 0)),
-            ], dtype=np.uint32)
-            got_e = np.array(sm["t15a"]["errors"], dtype=np.uint32)
-            out.append(check_test15a_errors(got_e, exp_e))
+            try:
+                raw_e = sm["t15a"].get("errors")
+                if not isinstance(raw_e, list) or any(isinstance(x, bool) or not isinstance(x, int) for x in raw_e):
+                    raise ValueError("non-integer error word")
+                bits = np.array(plan["t15a_bits"], dtype=np.uint32)
+                fvals = bits.view(np.float32)
+                ivals = bits.view(np.int32)
+                exp_e = np.array([
+                    int(np.sum(~in_range_vec(fvals, 10.0, 512.0))),
+                    int(np.sum(~in_range_vec(fvals, 0.09, 6.0))),
+                    int(np.sum(~in_range_vec(fvals, 0.0, 1000.0))),
+                    int(np.sum(~((ivals >= 0) & (ivals <= 29)))),
+                    int(np.sum(bits == 0)),
+                    int(np.sum(~in_range_vec(fvals, 1.0, 512.0))),
+                    int(np.sum(~in_range_vec(fvals, 0.99, 1.01))),
+                    int(np.sum(~in_range_vec(fvals, 0.9999, 1.0001))),
+                    int(np.sum(bits == 0)),
+                ], dtype=np.uint32)
+                got_e = np.array(raw_e, dtype=np.uint32)
+                out.append(check_test15a_errors(got_e, exp_e))
+            except Exception as exc:
+                out.append(CheckResult("15a", "Error counters (small)", False, "all 9 words exact", f"invalid t15a output: {type(exc).__name__}", "pass"))
     return out
 
 
@@ -1032,16 +1039,17 @@ def cmd_stub() -> int:
 
     t3_mut_checks = []
     for m in resp.get("t3_mutants", []):
-        caught = not bool(m["pass"])
+        cr3 = check_test3_summary(m if isinstance(m, dict) else None)
+        caught = not cr3.passed
         t3_mut_checks.append({
             "test": "3",
             "name": m["name"],
             "added": bool(m["added"]),
-            "status": "FAIL" if not m["pass"] else "PASS",
+            "status": "PASS" if cr3.passed else "FAIL",
             "expected": "FAIL",
             "ok": caught,
-            "measured": ", ".join(f"{k}={v:.3g}" for k, v in m["worst"].items()),
-            "limit": "device_test.ts limits",
+            "measured": cr3.measured,
+            "limit": cr3.limit,
         })
 
     t17_checks = []
@@ -1075,10 +1083,11 @@ def cmd_stub() -> int:
     sm_mut = resp.get("small_mutants") or {}
     stub_mut_checks: dict[str, list[dict[str, Any]]] = {}
     for tk, eval_fn in (
-        ("t6", lambda r: check_test6_summary(int(r["size"]), int(r["bad"]), bool(r["fillerFound"]))),
-        ("t7", lambda r: check_test7_summary(int(r["outside"]), float(r["chi2"]), bool(r["fillerFound"]))),
-        ("t10", lambda r: check_test10_summary(list(r["energyStats"]))),
-        ("t11a", lambda r: check_test11a_summary(float(r["worstDot"]), float(r["worstComp"]), float(r["worstChi2"]))),
+        ("t2", lambda r: check_test2_unit(r.get("u0"), r.get("umax")) if isinstance(r, dict) else check_test2_unit(None, None)),
+        ("t6", lambda r: check_test6_summary(r.get("size"), r.get("bad"), bool(r.get("fillerFound"))) if isinstance(r, dict) else check_test6_summary(None, None)),
+        ("t7", lambda r: check_test7_summary(r.get("outside"), r.get("chi2"), bool(r.get("fillerFound"))) if isinstance(r, dict) else check_test7_summary(None, None)),
+        ("t10", lambda r: check_test10_summary(list(r["energyStats"])) if isinstance(r, dict) and isinstance(r.get("energyStats"), list) else check_test10_summary([])),
+        ("t11a", lambda r: check_test11a_summary(r.get("worstDot"), r.get("worstComp"), r.get("worstChi2")) if isinstance(r, dict) else check_test11a_summary(None, None, None)),
     ):
         items: list[dict[str, Any]] = []
         raw_list = sm_mut.get(tk)
@@ -1150,7 +1159,7 @@ def cmd_stub() -> int:
         "status": "PASS" if all(m["ok"] for m in t3_mut_checks) else "FAIL",
         "expected": "all mutants FAIL",
     })
-    for tk in ("t6", "t7", "t10", "t11a"):
+    for tk in ("t2", "t6", "t7", "t10", "t11a"):
         t_num = int(re.match(r"\d+", tk[1:]).group(0))
         items = stub_mut_checks[tk]
         _emit_and_save(f"stub_{tk}_mutants", {
@@ -1447,7 +1456,8 @@ def _run_job_time_check(
     if not isinstance(jt, dict):
         jt_errs.append(f"job_time run failed: {jt_resp.get('error')}")
     else:
-        jt_s = float(jt.get("job_time_s", float("nan")))
+        raw_jt = jt.get("job_time_s")
+        jt_s = float(raw_jt) if isinstance(raw_jt, (int, float)) and not isinstance(raw_jt, bool) else float("nan")
         if not math.isfinite(jt_s):
             jt_errs.append("job_time_s is not finite")
         elif jt_s > 0.5:
@@ -2136,12 +2146,14 @@ def cmd_page(file_str: str) -> int:
     errs = []
     for k in range(30):
         exp_c = (c_int[k] / COUNTS_PER_KEV) / (SLICE_MASS_G * photons)
-        got_c = float(curve[k])
+        raw_c = curve[k]
+        got_c = float(raw_c) if isinstance(raw_c, (int, float)) and not isinstance(raw_c, bool) else float("nan")
         if not math.isfinite(got_c) or (got_c != 0.0 if exp_c == 0.0 else abs(got_c - exp_c) / exp_c > 0.00001):
             errs.append(f"curve[{k}] mismatch")
     for idx in range(900):
         exp_p = (c_int[C_PICTURE + idx] / COUNTS_PER_KEV) / (CELL_MASS_G * photons)
-        got_p = float(picture[idx])
+        raw_p = picture[idx]
+        got_p = float(raw_p) if isinstance(raw_p, (int, float)) and not isinstance(raw_p, bool) else float("nan")
         if not math.isfinite(got_p) or (got_p != 0.0 if exp_p == 0.0 else abs(got_p - exp_p) / exp_p > 0.00001):
             errs.append(f"picture[{idx}] mismatch")
     t9_files = sorted(RESULTS_TESTS_DIR.glob("test9_counters_*.json")) if RESULTS_TESTS_DIR.exists() else []
@@ -2304,29 +2316,25 @@ def _run_missing_b1_or_hidden(
             state["rules"] = ["external_request"]
             return 409, {"stop": True, "reason": "external_request"}
 
-        # Filler left IS a rule of 9.2 -> fails the whole attempt!
-        if data.get("fillerFound"):
-            rules = [f"run {i}: rule_92:filler_left"]
-            _write_attempt_failed(eng_dir, i, rules)
-            state["outcome"] = "failed"
-            state["rules"] = rules
-            return 422, {"stop": True, "reason": "rule_92_failed"}
-
-        # Other metadata errors (shader hash, jobs, settings) are NOT rule 9.2 -> NOT FINISHED (no failed.json)
+        # Section 9.1 order: compare settings, jobs, and shader hash first
         m_errs = _verify_engine_run_meta(sp, data, exp_shader_sha, sanitize_values=True)
-        if m_errs:
+
+        # Decode complete result if present; undecodable result -> NOT FINISHED (7.5: no result to judge)
+        res_b64 = data.get("result_b64")
+        rec_b64 = data.get("record_b64")
+        if not isinstance(res_b64, str) or not isinstance(rec_b64, str):
             state["outcome"] = "not_finished"
-            state["rules"] = [_sanitize_meta_error_kind(m_errs)]
-            return 409, {"stop": True, "reason": "meta_failed"}
+            state["rules"] = ["decode_error"]
+            return 409, {"stop": True, "reason": "decode_error"}
 
         try:
-            ro = _decode_run_output(data["result_b64"], data["record_b64"], bool(data.get("fillerFound")))
+            ro = _decode_run_output(res_b64, rec_b64, bool(data.get("fillerFound")))
         except Exception:
             state["outcome"] = "not_finished"
             state["rules"] = ["decode_error"]
             return 409, {"stop": True, "reason": "decode_error"}
 
-        # Check all 9.2 invariants WITHOUT printing any value from the run!
+        # Section 11.1 + [Sabian]: check all 9.2 invariants BEFORE deciding; if both meta and 9.2 fail, 9.2 wins!
         inv = check_run_invariants(ro, _spec_to_run_settings(sp), label=f"{command}_{sid}")
         if not inv.passed:
             rule_tags: list[str] = []
@@ -2352,6 +2360,12 @@ def _run_missing_b1_or_hidden(
             state["outcome"] = "failed"
             state["rules"] = rule_tags
             return 422, {"stop": True, "reason": "rule_92_failed"}
+
+        # Only settings, jobs, or shader hash wrong while 9.2 holds -> NOT FINISHED without failed.json
+        if m_errs:
+            state["outcome"] = "not_finished"
+            state["rules"] = [_sanitize_meta_error_kind(m_errs)]
+            return 409, {"stop": True, "reason": "meta_failed"}
 
         obj = _run_output_to_b1_json(
             ro,

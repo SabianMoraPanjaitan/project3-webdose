@@ -108,21 +108,6 @@ def load_table(water_csv: Path = DEFAULT_WATER_CSV) -> np.ndarray:
     return np.asarray(compt + phot, dtype=np.float32)
 
 
-def load_water_grid_exact(water_csv: Path = DEFAULT_WATER_CSV) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Return exact float64 energy, compton, photoelectric arrays for the 256 grid rows."""
-    digest = sha256_file(water_csv)
-    if digest != WATER_CSV_SHA256:
-        raise ValueError(f"water.csv SHA-256 mismatch: {digest} != {WATER_CSV_SHA256}")
-    es, cs, ps = [], [], []
-    with open(water_csv, newline="") as f:
-        for row in csv.DictReader(f):
-            if row["is_grid_point"].strip() == "1":
-                es.append(float(row["energy_keV"]))
-                cs.append(float(row["compton_per_cm"]))
-                ps.append(float(row["photoelectric_per_cm"]))
-    return np.asarray(es, np.float64), np.asarray(cs, np.float64), np.asarray(ps, np.float64)
-
-
 def table_bytes(table: np.ndarray) -> bytes:
     return np.asarray(table, dtype="<f4").tobytes()
 
@@ -225,23 +210,6 @@ class RunOutput:
 # ---------------------------------------------------------------------------
 # Section 7.3 primitives (vectorized)
 # ---------------------------------------------------------------------------
-
-def mul_high_16(a: np.ndarray | int, b: np.ndarray | int) -> np.ndarray:
-    """Exact 16-bit split formula from section 7.3."""
-    a = np.asarray(a, dtype=np.uint32)
-    b = np.asarray(b, dtype=np.uint32)
-    al = a & np.uint32(0xFFFF)
-    ah = a >> np.uint32(16)
-    bl = b & np.uint32(0xFFFF)
-    bh = b >> np.uint32(16)
-    albl = al * bl
-    albh = al * bh
-    ahbl = ah * bl
-    ahbh = ah * bh
-    with np.errstate(over="ignore"):
-        m = (albl >> np.uint32(16)) + (albh & np.uint32(0xFFFF)) + ahbl
-        return ahbh + (albh >> np.uint32(16)) + (m >> np.uint32(16))
-
 
 def _mul_high(a: np.ndarray, b: np.uint32) -> np.ndarray:
     return ((a.astype(np.uint64) * np.uint64(b)) >> np.uint64(32)).astype(np.uint32)
@@ -652,7 +620,6 @@ def simulate(
     turn_always_z = bool(mut.get("turn_always_z", False))
     turn_g_one = bool(mut.get("turn_g_one", False))
     klein_nishina_sigma = bool(mut.get("klein_nishina_sigma", False))
-    drop_cutoff_if_unused = False
     gap_val = t(s.gap if s.gap is not None else compute_gap(s.face, s.direction))
 
     def _deposit_batch(
@@ -767,8 +734,6 @@ def simulate(
             )
             if mirror_x:
                 px = (-px).astype(t)
-            if mut.get("start_shift_x"):
-                px = (px + t(mut["start_shift_x"])).astype(t)
 
             dx = np.full(cnt, t(s.direction[0]), dtype=t)
             dy = np.full(cnt, t(s.direction[1]), dtype=t)
