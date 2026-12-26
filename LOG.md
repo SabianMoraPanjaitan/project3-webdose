@@ -2035,5 +2035,5 @@ Differences left: 12
   4. First `stub` run on commit `13bd516` (`stub_*_20261227_021251.json`, kept intact) exited `1` because 4 of our new Point 16 strict judges caught real spec/isolation mismatches: `STUB_T2_MUTANT_SPECS` expected only `u0` NaN when the NaN `unit()` mutant makes both `u0` and `umax` NaN; `STUB_T3_MUTANT_SPECS` omitted `log_energy_ulp` from the NaN `log()` mutant's 3 log metrics; two Test 22 refusal-skip variants leaked into sibling refusals (`beam1_on_side_face` skipped z-face square checks, and `face_15_dir_001` loosened `perp` check for `grazing_dir`). Fixed all 4 root causes in commit `0a0cfab` and re-ran `tsc`, `stub`, and `selftest` (all passed with exit `0`).
 - Not checked: No real engine (`engine/` is placeholder), no real B1/hidden runs or real `results/b1/` files touched, no real `LOCK.csv` or git tags created (Sabian's step 3), no physical power loss (interruption tested via injected I/O exception).
 - Questions: none
-- Time: 66 min · Usage: before used unknown, after used unknown, cost unknown
+- Time: 66 min · Usage: before used unknown (remaining unknown), after used 23% (remaining 77%), cost unknown
 - Next: Sabian pushes, then Orchestrator writes the checker's third review prompt (checker, model/effort per role) before locking the tests.
