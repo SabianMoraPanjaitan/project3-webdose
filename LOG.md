@@ -2037,3 +2037,29 @@ Differences left: 12
 - Questions: none
 - Time: 66 min · Usage: before used unknown (remaining unknown), after used 23% (remaining 77%), cost unknown
 - Next: Sabian pushes, then Orchestrator writes the checker's third review prompt (checker, model/effort per role) before locking the tests.
+
+## 2026-12-27 03:44 · Step 2, before the third check · decisions by Sabian, written down by Claude in the planning chat
+
+| Question | Sabian's answer |
+|---|---|
+| The card is lost or WebGPU gives an error, and the filler `0xDEADBEEF` is still there. Failed, or not finished? | `NOT FINISHED`, the run is done again. Filler left without such an error: the attempt has failed. This closes the open point of 27 Dec 00:18 |
+| Does every difference have to be gone before the lock? | no. Everything that could let a wrong engine pass, or that makes a test say something it didn't measure, has to be fixed, limit 0. A difference that only matters with unusual text in the code of `engine/` may stay, if it's listed and step 8 searches for it. Not sure: it has to be fixed |
+
+**Why the second one changed:** the first check found 34 differences, the second 12, and after the tester's fix the orchestrator still found 5 gaps and 2 leftovers, although every own check had passed. So "no difference left" only shows what one checker noticed. And a swapped planted mistake counted the same as a rare line end in a comment.
+
+**When:** before the third check, and before any engine code or any comparison of our engine with Geant4. But after the second check, so the differences found so far were known. For that reason the running fix (step-02_v8) stays as it is: nothing is taken out of it.
+
+**How we got there:** five AI advisors with different ways of thinking and five anonymous reviews, all the same model (Claude), so that isn't five independent opinions.
+
+**Changed in `METHODOLOGY.md`:**
+- section 10, step 2: which differences have to be fixed and which may stay
+- section 9.1: the code files of `engine/` are plain ASCII and have no regular expressions, so most of those strange cases can't happen. Section 10, step 8: the checker searches for them
+- section 9.2 and 11.1: the lost card
+
+No limit changed, and no test or planted mistake is gone.
+
+**For the third check:** the fixes and the changed code, and also one full read of the files of the first lock with one question: could a wrong engine pass because of this? The counts 34, 12 and the next one can't be compared, because each check looks at something else.
+
+**Plan:** still something that has to be fixed after a fourth check: stop, Sabian decides, and that part is written again in its simplest form. First lock planned for 31 Dec. That's a plan, never a reason to lock.
+
+**Still open, for Sabian:** the two rules of `b1` in step-02_v8 (a comparison that was started but never finished, and files that changed between a saved run and the tag).

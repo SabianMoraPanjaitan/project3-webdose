@@ -3,7 +3,7 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (25 Dec 2026, 17:09): step 0 of the build is done and checked, step 1 (the tests) is next
+## Where we are (27 Dec 2026): steps 0 and 1 of the build are done, step 2 (Astra checks the tests) is in its third round
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
@@ -76,7 +76,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Step 0: tools, layout.json, empty engine.ts, attempts for run_b1.sh. Checked by Claude in the planning chat (25 Dec)
 - [x] First run on the RTX 3050. `log` is slightly less exact than the standard asks, limit raised from 3 to 4 ULP by Sabian, before the lock (25 Dec)
 - [x] Step 1: the tests are written. Passed in try 5 (26 Dec)
-- [ ] Step 2: Astra compared the tests with the methodology and found 34 differences (26 Dec). They get fixed first, then Astra checks the fixes. After that Sabian locks them (step 3)
+- [ ] Step 2: Astra compared the tests with the methodology and found 34 differences (26 Dec). Second check: 12 (27 Dec). The tester fixes the rest, then the third check, with the new rule for what may stay (section 10). After that Sabian locks them (step 3). Target 31 Dec
 - [x] `LOG.md` and `AI_MISTAKES.md` have one home, the repo. Agents write there, `publish.py` only copies them back and stops if the Windows copy has lines of its own (25 Dec)
 
 **5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)
