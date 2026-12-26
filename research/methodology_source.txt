@@ -427,7 +427,7 @@ The tester writes the reference in numpy from section 7, and these wrong version
 | 1 | 7 rounds instead of 10. The two key steps swapped |
 | 2 | without the + 0.5 |
 | 3 | `log` with a relative error of 0.00001. Sine wrong by 0.001 |
-| 4 | row number not kept to 254, tried with a `log` that is 2 ULP too high (test 3 allows 3) and 0 for a number outside the table, only the 512 keV check sees it. Photoelectric x 1.5. No straight line between rows. Klein-Nishina formula instead of the table |
+| 4 | row number not kept to 254, tried with a `log` that is 2 ULP too high (test 3 allows 4) and 0 for a number outside the table, only the 512 keV check sees it. Photoelectric x 1.5. No straight line between rows. Klein-Nishina formula instead of the table |
 | 5 | no carry to the high word |
 | 6 | the end of a job isn't checked, so photons run twice |
 | 7 | beam 10.2 cm wide. x and y from the same word |

@@ -1494,3 +1494,32 @@ With `N = 14,000,000` photons, `mu = 0.0961871`, `no_hit_share = 0.055821`, and 
 | `b1`, wrong shader hash in run 3 (9.2 holds), then `b1` again without mistake | 1st: `rc=1`, `NOT FINISHED / Error: shader_hash_mismatch / Missing runs: 3, 4, 5, 6, 7, 8, 9`, no `failed.json`; 2nd: `rc=0`, `B1: PASS / Noise rule: FAIL`, runs 0–2 SHA-256 & commit unchanged, only runs 3–9 ran (10 saved) |
 | `b1`, uncaptured error during run 2 | `rc=1`, `NOT FINISHED / Error: uncaptured_error / Missing runs: 2, 3, 4, 5, 6, 7, 8, 9`, no `failed.json`, saved `['run_0.json', 'run_1.json']` (run 2 not saved) |
 | `small`, `turn` gives non-finite value | `rc=1`, 10 result files saved (`small_t*.json`), `t11a=('FAIL', 'NaN/Inf')`, all 9 other small tests PASS |
+
+## 2026-12-26 07:50 · Step 1, tries 2 to 5 · decisions by Sabian, written down by Claude in the planning chat
+
+**Why step 1 went back four times.** The orchestrator compared the tests with `METHODOLOGY.md` after every try:
+
+| Try | Commit | What was wrong |
+|---|---|---|
+| 1 | `4e20255` | `run.py b1` never started our ten runs, and the noise rule was calculated but not used. The photon number cut to 24 bits and test 15 b) had no wrong version |
+| 2 | `a8d22c9` | `b1` lost finished runs in a crash, and a failed attempt could be repeated. Some limits never failed alone |
+| 3 | `3a2ee57` | No test read `engine/table.bin`, so a wrong table from the builder would have passed. Tests 6, 7, 10 and 11 a) had a second set of rules that was never tried with a mistake |
+| 4 | `ea3980b` | A run that broke 9.2 and had another error too counted as `NOT FINISHED`. A NaN from the card crashed `run.py` without a result file |
+
+**Decided by Sabian:**
+
+| Date | Question | Answer |
+|---|---|---|
+| 25 Dec | Name of the file with the B1 comparison | `results/b1/comparison_attempt_<n>.json`, never overwritten |
+| 25 Dec | How the noise rule is shown | its own PASS or FAIL line, no numbers on the screen or in `results/tests/` |
+| 25 Dec | Our runs stop for another reason than a rule of 9.2 (card lost, wrong shader hash, ...) | `NOT FINISHED`, finished runs stay, only the missing ones run again |
+| 26 Dec | A run breaks a rule of 9.2 and has another error too | the attempt has failed, the same for `hidden` |
+| 26 Dec | Who is the tester | Gemini Neon high from try 5 on, before that Gemini Helium high |
+
+**Changed in `METHODOLOGY.md`:** section 9.4, row 4 said "test 3 allows 3". It's 4 since 25 Dec (section 9.3). Only that number changed, before the lock.
+
+**Try 5, checked by Claude from the result files, no test was run again:** 204 checks in `selftest`, 30 right versions pass, 174 wrong ones fail. They're the same 204 as in try 4, with the same limits. No locked file, no `engine/` file and no older result file changed.
+
+**For the prompt of steps 4 and 5:** the built `engine.js` is in `build/engine/`, so `engine.ts` has to load its files from `../../engine/`. Two stand-in engines of the tester failed on that. Section 7.6 allows it (relative to `import.meta.url`).
+
+**Next:** the orchestrator judges try 5.
