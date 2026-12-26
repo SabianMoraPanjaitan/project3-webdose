@@ -1544,7 +1544,7 @@ Chrome 159.0.8154.113, nvidia ampere, driver 610.91. Battery status 2 at 100%. W
 
 - Failed on the way: two quoting errors in scratch calculation launches and an incomplete JavaScript function extract in the ULP probe. Corrected the invocations. No project test was restarted. P834 emitted a divide-by-zero warning in the deliberately wrong z-distance model because NumPy evaluates the unused division too.
 - Questions: please confirm the suspected items before changing requirements. In particular, should the 0.12% investigation threshold be reported separately per side?
-- Time: 18 min · Usage: before used unknown, after used unknown, cost unknown
+- Time: 18 min · Usage: before used unknown, after used 43% (57% remaining), cost unknown
 - Next: Sabian pushes the review. Orchestrator routes corrections to the tester before a new checker review. No first lock yet.
 
 ### Independent calculations
