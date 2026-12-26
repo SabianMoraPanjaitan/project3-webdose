@@ -1779,3 +1779,17 @@ Differences left: 34
 | E5 | `tests/run.py:349-369,1128-1174`, `tests/harness.ts:1593-1620`, `tests/wrong_versions.py:1305`: `_emit_and_save` prints exact file text for `selftest` and `stub` (progress lines on `stderr` only); `runDeviceTestWithHashes` records real SHA-256 of all 5 Test 3 shaders (`shader_sha256` + `shader_hashes`) | `selftest` stdout byte-for-byte `==` saved JSON files (`98,640 == 98,640`), `stub` stdout `==` saved JSON files (`33,150 == 33,150`); `results/tests/stub_t3_20261226_211401.json` has 64-hex `shader_sha256` and 5 `shader_hashes` |
 | E6 | `tests/run.py:2977-3040`: `cmd_hidden` enforces `50 <= energy <= 511`, `1 <= width <= 28`, `1000 <= photons <= 400_000_000` (without printing any number) and verifies a passed B1 comparison exists for `<tag>` in `results/b1/` | Throwaway `hidden`: unpassed tag (`rc=1`), energy `40` (`rc=1`), width `29` (`rc=1`), zero numbers printed |
 | F | `tests/b1_statistics.py:792`, `tests/run.py`: removed unused `tmp_dir` parameter of `run_selftest()`, `_expected_jobs_for_spec`, `_write_result_file`, and unused aliases; audited all `tests/` Python & TS files for unused symbols | `tsc -p . --noUnusedLocals --noUnusedParameters --noEmit` (`0` errors) and AST unused-symbol audit (`0` unused across `tests/*.py`) |
+
+## 2026-12-27 00:18 · Step 2, try 2 · check by Claude in the planning chat
+
+Read from the saved files. Nothing was run again.
+
+| What | Found |
+|---|---|
+| `selftest` | 267 checks, all right: 39 right versions pass, 228 wrong versions fail. All 204 checks of the last run are still there |
+| `stub` | 63 of 63 wrong versions fail. All of the last run are still there |
+| Limits | none changed. The new list of test 3 limits in `tests/checks.py` has the same numbers as `tests/device_test.ts` |
+| Files | only `tests/`, new files in `results/tests/`, `LOG.md` and `AI_MISTAKES.md`. No older result file changed, no older log line changed |
+
+- Not checked: the 15 throwaway cases (their files are deleted), and whether each of the 32 fixes is right. Astra checks the fixes.
+- **Still open, for Sabian:** if the card is lost, or there's an uncaptured error, and the filler `0xDEADBEEF` is still there, the tests now say `NOT FINISHED`. Section 9.2 counts filler as a broken rule, section 11.1 says to run `b1` again after a lost card. The prompt proposed this, his answer isn't written down yet.
