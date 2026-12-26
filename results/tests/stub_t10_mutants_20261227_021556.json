@@ -1,0 +1,68 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "0a0cfab",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "10",
+  "name": "Test 10 Chrome stub wrong versions",
+  "seed": 2001000,
+  "control_shader_sha256": "67137c8406ad43c1aa4dfac28529b139407884d0f71fb648b42aacc0338db259",
+  "name_errors": [],
+  "results": [
+    {
+      "test": "10",
+      "name": "u1 and u2 from same word",
+      "added": false,
+      "shader_sha256": "8c649ed948abfb7b49f42ab59336e2222dd8b01ecfc729095eb25c1aacfe8eaf",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "chi2=30944860.15, e_rel=0.000018%, bad_ok=0",
+      "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0"
+    },
+    {
+      "test": "10",
+      "name": "gives up after 8 tries",
+      "added": false,
+      "shader_sha256": "43638f28067aa8849436b23150bd39ca16f2b24d37302eb9a28072572913a6cd",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "chi2=17804.09, e_rel=0.000018%, bad_ok=335999",
+      "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0"
+    },
+    {
+      "test": "10",
+      "name": "new energy off 0.001%",
+      "added": true,
+      "shader_sha256": "5ecca3342ec58e1fa0f0507a8707e08a24b8206900af27fe2776d9b16da1e47e",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "chi2=58.52, e_rel=0.001025%, bad_ok=0",
+      "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0"
+    },
+    {
+      "test": "10",
+      "name": "1 of 16M returns ok=false",
+      "added": true,
+      "shader_sha256": "1eabfc41eddbc883b464d3e1d40188a3c16d770ac3ab8a903dd96e5093d7c4a2",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "chi2=58.52, e_rel=0.000018%, bad_ok=1",
+      "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0"
+    }
+  ],
+  "status": "PASS",
+  "expected": "all mutants FAIL"
+}

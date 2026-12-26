@@ -1,0 +1,178 @@
+{
+  "command": "selftest",
+  "commit": "13bd516",
+  "overall": "PASS",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "total_checks": 334,
+  "b1_stats_cases": [
+    {
+      "case": "equal_runs",
+      "expected": "PASS",
+      "got": "PASS",
+      "ok": true,
+      "note": "total_diff=0.0012%"
+    },
+    {
+      "case": "last_slice_1.2pct_off",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "last_low=1.160%"
+    },
+    {
+      "case": "29_slices",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[0]:slice_keV: expected length 30, got 29', 'engine[0]: missing_or_invalid_slice_counts', 'engine[1]:slice_keV: expected length 30, got 29', 'engine[1]: missing_or_invalid_slice_counts', 'engine[2]:slice_keV: expected length 30, got 29', 'engine[2]: missing_or_invalid_slice_counts', 'engine[3]:slice_keV: expected length 30, got 29', 'engine[3]: missing_or_invalid_slice_counts', 'engine[4]:slice_keV: expected length 30, got 29', 'engine[4]: missing_or_invalid_slice_counts', 'engine[5]:slice_keV: expected length 30, got 29', 'engine[5]: missing_or_invalid_slice_counts', 'engine[6]:slice_keV: expected length 30, got 29', 'engine[6]: missing_or_invalid_slice_counts', 'engine[7]:slice_keV: expected length 30, got 29', 'engine[7]: missing_or_invalid_slice_counts', 'engine[8]:slice_keV: expected length 30, got 29', 'engine[8]: missing_or_invalid_slice_counts', 'engine[9]:slice_keV: expected length 30, got 29', 'engine[9]: missing_or_invalid_slice_counts']"
+    },
+    {
+      "case": "9_runs",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['expected 10 runs each, got 9 and 10']"
+    },
+    {
+      "case": "nan_value",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[0]:slice_keV: contains NaN or Inf']"
+    },
+    {
+      "case": "empty_file",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "load_json_strict must reject empty file"
+    },
+    {
+      "case": "same_run_ten_times",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[1]: duplicate slice_counts', 'engine[2]: duplicate slice_counts']"
+    },
+    {
+      "case": "div_by_max_distinguished",
+      "expected": "PASS",
+      "got": "PASS",
+      "ok": true,
+      "note": "right=False wrong_by_max=True wrong_last_diff=0.197%"
+    },
+    {
+      "case": "metadata_exact_before_slices",
+      "expected": "PASS",
+      "got": "PASS",
+      "ok": true,
+      "note": "['engine[0]_vs_g4[0]: metadata_mismatch:photon_energy_keV']"
+    },
+    {
+      "case": "hidden_beam_cm_exact",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['g4[3]: metadata_mismatch:beam_cm']"
+    },
+    {
+      "case": "saved_shader_hash_mismatch",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[7]: shader_hash_mismatch']"
+    },
+    {
+      "case": "saved_engine_js_hash_mismatch",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[4]: engine_js_hash_mismatch']"
+    },
+    {
+      "case": "slice_keV_counts_mismatch",
+      "expected": "PASS",
+      "got": "PASS",
+      "ok": true,
+      "note": "['engine[0]: slice_keV_counts_mismatch:slice_29']"
+    },
+    {
+      "case": "per_side_noise_warning_0_12pct",
+      "expected": "PASS",
+      "got": "PASS",
+      "ok": true,
+      "note": "pass=True eng_warn=[29] g4_warn=[]"
+    },
+    {
+      "case": "slice_counts_leading_zero_rejected",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[1]: missing_or_invalid_slice_counts']"
+    },
+    {
+      "case": "slice_counts_plain_int_rejected",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[2]: missing_or_invalid_slice_counts']"
+    },
+    {
+      "case": "slice_counts_plus_sign_rejected",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[3]: missing_or_invalid_slice_counts']"
+    },
+    {
+      "case": "slice_counts_space_padded_rejected",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[3]: missing_or_invalid_slice_counts']"
+    },
+    {
+      "case": "slice_counts_underscore_rejected",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[3]: missing_or_invalid_slice_counts']"
+    },
+    {
+      "case": "slice_counts_unicode_digit_rejected",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[3]: missing_or_invalid_slice_counts']"
+    },
+    {
+      "case": "slice_counts_trailing_newline_rejected",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[3]: missing_or_invalid_slice_counts']"
+    },
+    {
+      "case": "canonical_zero_ok_double_zero_bad",
+      "expected": "PASS",
+      "got": "PASS",
+      "ok": true,
+      "note": "0 ok, 00 rejected"
+    },
+    {
+      "case": "saved_commit_validator_rejected",
+      "expected": "FAIL",
+      "got": "FAIL",
+      "ok": true,
+      "note": "['engine[5]: commit_not_found']"
+    },
+    {
+      "case": "on_before_intervals_order",
+      "expected": "PASS",
+      "got": "PASS",
+      "ok": true,
+      "note": "calls=['good']"
+    }
+  ]
+}

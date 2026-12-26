@@ -1,0 +1,864 @@
+{
+  "command": "selftest",
+  "test": "meta",
+  "seed": 2001700,
+  "inputs": {
+    "photons": 1000000,
+    "photonsPerJob": 200000
+  },
+  "commit": "13bd516",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "meta",
+      "name": "RIGHT metadata",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing run (None)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: missing_run",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "deviceLost=True",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: device_lost",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "scopeError present",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: scope_error (readback[validation]: bad copy)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "fillerFound=True",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: filler_deadbeef_left",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "externalViolation present",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: external_request",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing requested_run_number",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: missing_requested_run_number",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "no shader created",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: no_shader",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "shader hash mismatch",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: shader hash mismatch (['bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'] != aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "RIGHT skip_run_wrapper recorded metadata",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "skip_run_wrapper shader hash mismatch",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "15c: shader hash mismatch (['cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'] != aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "skip_run_wrapper wrong workgroups_y",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "15c: job[0] dispatch/workgroups mismatch scalar=(313,2,1) dispatch=(313,1,1) exp=(313,1,1)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "no jobs submitted",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: no_jobs",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong job count (4 instead of 5)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job count 4 != 5",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong job order (reversed)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[0] first_photon mismatch got=800000 exp=0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong photons in a job",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[2] job_photons mismatch got=199999 exp=200000",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong workgroups count in a job",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[2] dispatch/workgroups mismatch scalar=(3124,1,1) dispatch=(3125,1,1) exp=(3125,1,1)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong workgroups y=2 in later job",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[2] dispatch/workgroups mismatch scalar=(3125,2,1) dispatch=(3125,1,1) exp=(3125,1,1)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong workgroups z=2 in later job",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[2] dispatch/workgroups mismatch scalar=(3125,1,2) dispatch=(3125,1,1) exp=(3125,1,1)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "two dispatches in one submit",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[2] missing or invalid dispatches=[{'x': 3125, 'y': 1, 'z': 1}, {'x': 1, 'y': 1, 'z': 1}]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong beamSize in later job (job[2])",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[2] settings mismatch (beamSize:8.0!=10.0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong runNumber in later job (job[2])",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[2] settings mismatch (runNumber:424243!=424242)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing gap in last job settings",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[4] settings mismatch (gap:None!=0.1)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing unused in last job settings",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[4] settings mismatch (unused:None!=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing gap in actual_settings",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (gap:None!=0.1)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing unused in actual_settings",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (unused:None!=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing dispatches list in job",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[4] missing or invalid dispatches=None",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "dispatches[0].y disagrees with workgroups_y",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[4] dispatch/workgroups mismatch scalar=(3125,1,1) dispatch=(3125,2,1) exp=(3125,1,1)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "recorderError partial uniform write rejected",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: recorder_error (partial_or_offset_uniform_write(offset=24, size=4))",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing fillerFound rejected (point 38)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: missing_or_invalid_fillerFound",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing deviceLost rejected (point 38)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: missing_or_invalid_deviceLost",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing scopeError rejected (point 38)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: missing_scopeError",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing uncapturedError rejected (point 38)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: missing_uncapturedError",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing recorderError rejected (point 38)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: missing_recorderError",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong type fillerFound=0 rejected (point 38)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: missing_or_invalid_fillerFound",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong type deviceLost='false' rejected (point 38)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: missing_or_invalid_deviceLost",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong type scopeError=False rejected (point 38)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: invalid_scopeError",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "RIGHT small status fields (with filler)",
+      "added": true,
+      "limit": "all present & false/empty",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "small status missing fillerFound rejected",
+      "added": true,
+      "limit": "fillerFound required",
+      "measured": "missing_or_invalid_fillerFound",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "small status missing deviceLost rejected",
+      "added": true,
+      "limit": "deviceLost required",
+      "measured": "missing_or_invalid_deviceLost",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "small status missing scopeErrors rejected",
+      "added": true,
+      "limit": "scopeErrors required",
+      "measured": "missing_or_invalid_scopeErrors",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "small status wrong type scopeErrors='ok' rejected",
+      "added": true,
+      "limit": "list[str]",
+      "measured": "missing_or_invalid_scopeErrors",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing actual_settings",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: missing_actual_settings",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong energy",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (startEnergy:500.0!=510.99891)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong beam",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (beamSize:8.0!=10.0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong face",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (face:[1.0, 0.0, 0.0]!=(0.0, 0.0, 0.0))",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong direction",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (direction:[0.0, 0.6, 0.8]!=(0.0, 0.0, 1.0))",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong cutoff",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (cutoff:20.0!=10.0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong photon number",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (photons:999999!=1000000)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong seed",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (seed:2001701!=2001700)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "RIGHT counters_text (64-bit BigInt)",
+      "added": true,
+      "limit": "exact 1112 strings",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "counters_text missing (None)",
+      "added": true,
+      "limit": "exact 1112 strings",
+      "measured": "counters_text_invalid_length:NoneType",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "counters_text wrong length (1111)",
+      "added": true,
+      "limit": "exact 1112 strings",
+      "measured": "counters_text_invalid_length:1111",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "counters_text off by 1",
+      "added": true,
+      "limit": "exact 1112 strings",
+      "measured": "counters_text_mismatch:idx_0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "counters_text int instead of str",
+      "added": true,
+      "limit": "exact 1112 strings",
+      "measured": "counters_text_mismatch:idx_0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "RIGHT case name list",
+      "added": true,
+      "limit": "exact names",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing case name rejected",
+      "added": true,
+      "limit": "exact names",
+      "measured": "missing(1): c",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "duplicate case name rejected",
+      "added": true,
+      "limit": "exact names",
+      "measured": "duplicate(1): a",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "unknown case name rejected",
+      "added": true,
+      "limit": "exact names",
+      "measured": "unknown(1): d",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "RIGHT full Chrome and driver versions",
+      "added": true,
+      "limit": "full versions",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "shortened Chrome 159.0.0.0 rejected",
+      "added": true,
+      "limit": "not x.0.0.0",
+      "measured": "159.0.0.0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "unknown Chrome rejected",
+      "added": true,
+      "limit": "full version",
+      "measured": "unknown",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "unknown driver rejected",
+      "added": true,
+      "limit": "real driver",
+      "measured": "unknown",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "RIGHT stub t3 mutant judged valid (point 16)",
+      "added": true,
+      "limit": "valid intended fail",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "empty stub t3 mutant rejected (point 16)",
+      "added": true,
+      "limit": "complete result",
+      "measured": "missing_or_invalid_deviceLost; missing_or_invalid_scopeErrors; missing_or_invalid_pass; missing_or_invalid_shader_sha256; missing_or_invalid_shader_hashes; missing_worst_dict",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "stub t3 mutant with unchanged committed hashes rejected (point 16)",
+      "added": true,
+      "limit": "at least 1 hash differs",
+      "measured": "no_shader_hash_differs_from_committed",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "stub t3 mutant failing wrong metric rejected (point 16)",
+      "added": true,
+      "limit": "intended metric",
+      "measured": "failed_metrics_mismatch(got=['cos_abs'], exp=['sin_abs'])",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "stub t3 mutant with unexpected NaN rejected (point 16)",
+      "added": true,
+      "limit": "finite metrics",
+      "measured": "nan_metrics_mismatch(got=['div_ulp'], exp=[])",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "empty stub t2 mutant rejected (point 16)",
+      "added": true,
+      "limit": "complete result",
+      "measured": "missing_or_invalid_deviceLost; missing_or_invalid_scopeErrors; missing_or_invalid_fillerFound; missing_or_invalid_shader_sha256; missing_field:u0; missing_field:umax",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "empty stub t6 mutant rejected (point 16)",
+      "added": true,
+      "limit": "complete result",
+      "measured": "missing_or_invalid_deviceLost; missing_or_invalid_scopeErrors; missing_or_invalid_fillerFound; missing_or_invalid_shader_sha256; missing_or_non_int_size_or_bad",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "empty stub t7 mutant rejected (point 16)",
+      "added": true,
+      "limit": "complete result",
+      "measured": "missing_or_invalid_deviceLost; missing_or_invalid_scopeErrors; missing_or_invalid_fillerFound; missing_or_invalid_shader_sha256; missing_or_non_finite_outside_or_chi2",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "empty stub t10 mutant rejected (point 16)",
+      "added": true,
+      "limit": "complete result",
+      "measured": "missing_or_invalid_deviceLost; missing_or_invalid_scopeErrors; missing_or_invalid_shader_sha256; incomplete_energyStats",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "empty stub t11a mutant rejected (point 16)",
+      "added": true,
+      "limit": "complete result",
+      "measured": "missing_or_invalid_deviceLost; missing_or_invalid_scopeErrors; missing_or_invalid_shader_sha256; missing_field:worstDot; missing_field:worstComp; missing_field:worstChi2",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "RIGHT stub t22 mutant with all 27 cases (point 16)",
+      "added": true,
+      "limit": "exact 27 cases",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "stub t22 mutant with only 1 case rejected (point 16)",
+      "added": true,
+      "limit": "all 27 cases required",
+      "measured": "missing(26): energy_9, energy_513, photons_999, photons_400000001, photonsPerJob_0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "stub t22 mutant with extra unrefused case rejected (point 16)",
+      "added": true,
+      "limit": "exact expected refusal only",
+      "measured": "unrefused_mismatch(got=['energy_9', 'cutoff_9'], exp=['cutoff_9'])",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "RIGHT canonical uint strings ('0', '97999993000000')",
+      "added": true,
+      "limit": "canonical ASCII digits",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "plain int 5 rejected (point 35/36)",
+      "added": true,
+      "limit": "canonical ASCII digits",
+      "measured": "5",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "leading zero '0005' rejected (point 35/36)",
+      "added": true,
+      "limit": "canonical ASCII digits",
+      "measured": "'0005'",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "double zero '00' rejected (point 35/36)",
+      "added": true,
+      "limit": "canonical ASCII digits",
+      "measured": "'00'",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "plus sign '+5' rejected (point 35/36)",
+      "added": true,
+      "limit": "canonical ASCII digits",
+      "measured": "'+5'",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "space ' 5' rejected (point 35/36)",
+      "added": true,
+      "limit": "canonical ASCII digits",
+      "measured": "' 5'",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "underscore '1_000' rejected (point 35/36)",
+      "added": true,
+      "limit": "canonical ASCII digits",
+      "measured": "'1_000'",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "unicode digit rejected (point 35/36)",
+      "added": true,
+      "limit": "canonical ASCII digits",
+      "measured": "'\u0665'",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "trailing newline '5\\n' rejected (point 35/36)",
+      "added": true,
+      "limit": "canonical ASCII digits",
+      "measured": "'5\\n'",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

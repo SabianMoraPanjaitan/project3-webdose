@@ -1,0 +1,92 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "0a0cfab",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "11a",
+  "name": "Test 11a Chrome stub wrong versions",
+  "seed": 2001100,
+  "control_shader_sha256": "c205c54356070c41807e1b155dda8e0cfcbaff8d73f78ac24c6ee2ffd1cd138e",
+  "name_errors": [],
+  "results": [
+    {
+      "test": "11a",
+      "name": "turns as if always along z",
+      "added": false,
+      "shader_sha256": "0c72a7c3769bdee9e27b7665969db76cb4ebe700f4e0b4b024d6f192e883ac08",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "dot=2.000000, comp=2.000000, chi2=53.58",
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9"
+    },
+    {
+      "test": "11a",
+      "name": "g is always 1",
+      "added": false,
+      "shader_sha256": "01f53f661cce17e205a4a324aaf75c72816e7374041d55ee591152220e3213d9",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "dot=1.000000, comp=1.998309, chi2=35000000.00",
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9"
+    },
+    {
+      "test": "11a",
+      "name": "old dot new off 0.0008 (dot only)",
+      "added": true,
+      "shader_sha256": "95435f46bc8bb968728a1c2a3ad9b13d5065d5da2500758a6d2cc52f1f0c481a",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "dot=0.000801, comp=0.000800, chi2=53.62",
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9"
+    },
+    {
+      "test": "11a",
+      "name": "phi shifted 0.01 rad (comp only)",
+      "added": true,
+      "shader_sha256": "cc8171a53d41d89c0cadf71b223245ac8603da8807eb403e67696f49d6de04df",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "dot=0.000001, comp=0.010000, chi2=53.16",
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9"
+    },
+    {
+      "test": "11a",
+      "name": "phi + 0.0009*cos(18*phi)/s (chi2 only)",
+      "added": true,
+      "shader_sha256": "9bbf00f77f07cbb8b1e0b690daa9387a83d1ee6075b973d3834553918e721ff2",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "dot=0.000001, comp=0.000900, chi2=326.53",
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9"
+    },
+    {
+      "test": "11a",
+      "name": "turn returns non-finite (NaN)",
+      "added": true,
+      "shader_sha256": "edf6f636323b9a50ee9e05c56768dc9a2afa907ad349bdcd253d805683617de5",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "NaN/Inf",
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9"
+    }
+  ],
+  "status": "PASS",
+  "expected": "all mutants FAIL"
+}

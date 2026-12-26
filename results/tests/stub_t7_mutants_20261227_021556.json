@@ -1,0 +1,56 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "0a0cfab",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "7",
+  "name": "Test 7 Chrome stub wrong versions",
+  "seed": 2000700,
+  "control_shader_sha256": "25cfd7dd10a93146a9f73d03ad6e1ec1cf2c18a5212b53a27dcd65c6eaf365f8",
+  "name_errors": [],
+  "results": [
+    {
+      "test": "7",
+      "name": "beam 10.2 cm wide",
+      "added": false,
+      "shader_sha256": "25cfd7dd10a93146a9f73d03ad6e1ec1cf2c18a5212b53a27dcd65c6eaf365f8",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "outside=38820, chi2=1609.18",
+      "limit": "outside=0; chi2<180.8"
+    },
+    {
+      "test": "7",
+      "name": "x and y from same word",
+      "added": false,
+      "shader_sha256": "eed79e9f89f0571526d16a1eee84cac72a7aacb038820cccb769d967042d7475",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "outside=0, chi2=9000189.72",
+      "limit": "outside=0; chi2<180.8"
+    },
+    {
+      "test": "7",
+      "name": "beam 10.01 cm wide (bounds only)",
+      "added": true,
+      "shader_sha256": "25cfd7dd10a93146a9f73d03ad6e1ec1cf2c18a5212b53a27dcd65c6eaf365f8",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "outside=1992, chi2=120.25",
+      "limit": "outside=0; chi2<180.8"
+    }
+  ],
+  "status": "PASS",
+  "expected": "all mutants FAIL"
+}

@@ -1,0 +1,53 @@
+{
+  "command": "selftest",
+  "test": "again",
+  "seed": 0,
+  "inputs": {
+    "n_emittable": 89
+  },
+  "commit": "0a0cfab",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "again",
+      "name": "RIGHT all emittable small/quick/big/full names",
+      "added": true,
+      "limit": "all 89 names routed",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "all routed",
+      "ok": true
+    },
+    {
+      "test": "again",
+      "name": "unknown test id refused (unknown_test)",
+      "added": true,
+      "limit": "RuntimeError",
+      "measured": "refused",
+      "status": "FAIL",
+      "expected": "RuntimeError",
+      "ok": true
+    },
+    {
+      "test": "again",
+      "name": "unknown test id refused (14_bogus)",
+      "added": true,
+      "limit": "RuntimeError",
+      "measured": "refused",
+      "status": "FAIL",
+      "expected": "RuntimeError",
+      "ok": true
+    },
+    {
+      "test": "again",
+      "name": "unknown test id refused (meta_bogus)",
+      "added": true,
+      "limit": "RuntimeError",
+      "measured": "refused",
+      "status": "FAIL",
+      "expected": "RuntimeError",
+      "ok": true
+    }
+  ]
+}

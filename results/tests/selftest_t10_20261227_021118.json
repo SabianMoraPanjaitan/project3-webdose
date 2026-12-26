@@ -1,0 +1,99 @@
+{
+  "command": "selftest",
+  "test": "10",
+  "seed": 2001000,
+  "inputs": {
+    "energies": [
+      511.0,
+      200.0,
+      60.0,
+      20.0
+    ],
+    "photons_per_energy": 4000000
+  },
+  "commit": "13bd516",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "10",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+      "measured": "chi2=58.52, e_rel=0.000016%, bad_ok=0",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "10",
+      "name": "u1 and u2 from same word",
+      "added": false,
+      "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+      "measured": "chi2=30944860.15, e_rel=0.000016%, bad_ok=0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "10",
+      "name": "gives up after 8 tries",
+      "added": false,
+      "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+      "measured": "chi2=869650.00, e_rel=0.000016%, bad_ok=336000",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "10",
+      "name": "new energy off 0.001%",
+      "added": true,
+      "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+      "measured": "chi2=58.52, e_rel=0.001023%, bad_ok=0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "10",
+      "name": "1 of 16M returns ok=False",
+      "added": true,
+      "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+      "measured": "chi2=58.52, e_rel=0.000016%, bad_ok=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "10",
+      "name": "exact 64-bit KN bin borders (exp=80000)",
+      "added": true,
+      "limit": "|exp-80000|<0.001",
+      "measured": "max_err=8.09e-09",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "10",
+      "name": "only 511 keV in summary rejected",
+      "added": true,
+      "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+      "measured": "expected 4 energies, got 1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "10",
+      "name": "duplicate 511 keV in summary rejected",
+      "added": true,
+      "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+      "measured": "energies mismatch: got [511.0, 511.0, 60.0, 20.0]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

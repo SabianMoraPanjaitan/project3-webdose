@@ -1,0 +1,64 @@
+{
+  "command": "selftest",
+  "test": "job_time",
+  "seed": 2000900,
+  "inputs": {
+    "photons": 1000,
+    "photonsPerJob": 1000
+  },
+  "commit": "0a0cfab",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "job_time",
+      "name": "RIGHT job_time run",
+      "added": true,
+      "limit": "1 job, <=0.5s, settings, hash, counters_text, 9.2",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "job_time",
+      "name": "two jobs of half size rejected",
+      "added": true,
+      "limit": "1 job, <=0.5s, settings, hash, counters_text, 9.2",
+      "measured": "job_time: job count 2 != 1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "job_time",
+      "name": "job_time > 0.5s rejected",
+      "added": true,
+      "limit": "1 job, <=0.5s, settings, hash, counters_text, 9.2",
+      "measured": "job_time_s=0.5100s > 0.5s limit",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "job_time",
+      "name": "broken 9.2 in job_time rejected",
+      "added": true,
+      "limit": "1 job, <=0.5s, settings, hash, counters_text, 9.2",
+      "measured": "rule_92: finished 999 != 1000",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "job_time",
+      "name": "counters_text mismatch in job_time rejected",
+      "added": true,
+      "limit": "1 job, <=0.5s, settings, hash, counters_text, 9.2",
+      "measured": "counters_text_mismatch:idx_0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

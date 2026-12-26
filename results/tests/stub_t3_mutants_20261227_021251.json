@@ -1,0 +1,238 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "13bd516",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "3",
+  "name": "Test 3 shader-injection wrong versions",
+  "seed": 2000300,
+  "control_shader_sha256": "48d1715472c361d34547585b8e6b7b52fcc25c97bcffaa0172655667a8567707",
+  "control_shader_hashes": [
+    "142e99c68fe7eaf401a219247bff64a9e5c405eee037c7f824c6f80cd3f43633",
+    "37d30de18ed306337375efe0019d39ff65e10ed71b8835333bb477c381ea6b79",
+    "5db40323b023c2f49039f4f6d8a0389453b91aec2ffc1e4ef36819aca33b1097",
+    "d62f988a92bbd5aee0d5aae4ff7007131d0caafe724c7bea78f2c9c8abc16f28",
+    "dc894d3f0ca7b762709c17774a7ae7e605bd957d19f20c9bf08071427f657bb7"
+  ],
+  "name_errors": [],
+  "results": [
+    {
+      "test": "3",
+      "name": "log relative error 0.00001",
+      "added": false,
+      "shader_sha256": "4c634432b4a7089658e871c3f675dff19e7ca73219933f58ee3170518acca86f",
+      "shader_hashes": [
+        "f778521a6afa33b30b477baaba1377b9722abd70aa3c3fb146618e8e05d1cd4c",
+        "37d30de18ed306337375efe0019d39ff65e10ed71b8835333bb477c381ea6b79",
+        "5db40323b023c2f49039f4f6d8a0389453b91aec2ffc1e4ef36819aca33b1097",
+        "d62f988a92bbd5aee0d5aae4ff7007131d0caafe724c7bea78f2c9c8abc16f28",
+        "dc894d3f0ca7b762709c17774a7ae7e605bd957d19f20c9bf08071427f657bb7"
+      ],
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "log_unit_abs_mid=6.95e-06, log_unit_ulp_out=168, log_energy_ulp=169, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits (all 8 metrics)"
+    },
+    {
+      "test": "3",
+      "name": "sine wrong by 0.001",
+      "added": false,
+      "shader_sha256": "1fa7f967e9d5a266f1ab0864b03048e935a93487be030de08da092be46ffd01c",
+      "shader_hashes": [
+        "142e99c68fe7eaf401a219247bff64a9e5c405eee037c7f824c6f80cd3f43633",
+        "447b00bbc79f6456dc8afc8d908b73be16e121543f3d7d40e36d12483c222c5a",
+        "5db40323b023c2f49039f4f6d8a0389453b91aec2ffc1e4ef36819aca33b1097",
+        "d62f988a92bbd5aee0d5aae4ff7007131d0caafe724c7bea78f2c9c8abc16f28",
+        "dc894d3f0ca7b762709c17774a7ae7e605bd957d19f20c9bf08071427f657bb7"
+      ],
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=0.001, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits (all 8 metrics)"
+    },
+    {
+      "test": "3",
+      "name": "log [0.5,2] abs error 0.00001",
+      "added": true,
+      "shader_sha256": "6ef3a2a03a65d16e62d22e953e787da396ba778269a55afe28ac9df1f8f15c59",
+      "shader_hashes": [
+        "682f10dbc9ae3cb53dc43628ddacaed954d20dfbb4d8af9bfbd7668c16b97e1c",
+        "37d30de18ed306337375efe0019d39ff65e10ed71b8835333bb477c381ea6b79",
+        "5db40323b023c2f49039f4f6d8a0389453b91aec2ffc1e4ef36819aca33b1097",
+        "d62f988a92bbd5aee0d5aae4ff7007131d0caafe724c7bea78f2c9c8abc16f28",
+        "dc894d3f0ca7b762709c17774a7ae7e605bd957d19f20c9bf08071427f657bb7"
+      ],
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "log_unit_abs_mid=1.02e-05, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits (all 8 metrics)"
+    },
+    {
+      "test": "3",
+      "name": "log unit outside [0.5,2] error",
+      "added": true,
+      "shader_sha256": "2e4ceb05a3b3c6939f6e3270cc68f99534fd12c79d12837ff2a87607a6d82c66",
+      "shader_hashes": [
+        "05316b46d2ecbd1f27f0b093246e6755096cbd94a7dca3bf04f02641ec054269",
+        "37d30de18ed306337375efe0019d39ff65e10ed71b8835333bb477c381ea6b79",
+        "5db40323b023c2f49039f4f6d8a0389453b91aec2ffc1e4ef36819aca33b1097",
+        "d62f988a92bbd5aee0d5aae4ff7007131d0caafe724c7bea78f2c9c8abc16f28",
+        "dc894d3f0ca7b762709c17774a7ae7e605bd957d19f20c9bf08071427f657bb7"
+      ],
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=168, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits (all 8 metrics)"
+    },
+    {
+      "test": "3",
+      "name": "log energies [10,512] error",
+      "added": true,
+      "shader_sha256": "78119e6a1a966ef427183bb4e756ebd4d7a2c0048ac3120a0063d0e8dd6f72a0",
+      "shader_hashes": [
+        "5865955bbda252580faeba9d3c5bb7ad1f5efe66840ee355f0028110b4f0733c",
+        "37d30de18ed306337375efe0019d39ff65e10ed71b8835333bb477c381ea6b79",
+        "5db40323b023c2f49039f4f6d8a0389453b91aec2ffc1e4ef36819aca33b1097",
+        "d62f988a92bbd5aee0d5aae4ff7007131d0caafe724c7bea78f2c9c8abc16f28",
+        "dc894d3f0ca7b762709c17774a7ae7e605bd957d19f20c9bf08071427f657bb7"
+      ],
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=169, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits (all 8 metrics)"
+    },
+    {
+      "test": "3",
+      "name": "exp error",
+      "added": true,
+      "shader_sha256": "de3b58bf06aec9b6ea95034ceae48960b6f24e46712adce14282a2858d4b8015",
+      "shader_hashes": [
+        "142e99c68fe7eaf401a219247bff64a9e5c405eee037c7f824c6f80cd3f43633",
+        "37d30de18ed306337375efe0019d39ff65e10ed71b8835333bb477c381ea6b79",
+        "14e9a164db79c0698b4e7872cb9107ee583ffd62679b47e75c936f023710db56",
+        "d62f988a92bbd5aee0d5aae4ff7007131d0caafe724c7bea78f2c9c8abc16f28",
+        "dc894d3f0ca7b762709c17774a7ae7e605bd957d19f20c9bf08071427f657bb7"
+      ],
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=5.59e+03, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits (all 8 metrics)"
+    },
+    {
+      "test": "3",
+      "name": "cosine wrong by 0.001",
+      "added": true,
+      "shader_sha256": "4e5753c19ee7c397ba9ef38754cf7836e76138bfccaf796b068e27870bd4d66a",
+      "shader_hashes": [
+        "142e99c68fe7eaf401a219247bff64a9e5c405eee037c7f824c6f80cd3f43633",
+        "78356f76bb9592fd4bcf6b8dffadaa4466a5976da06c4c235571704423fff929",
+        "5db40323b023c2f49039f4f6d8a0389453b91aec2ffc1e4ef36819aca33b1097",
+        "d62f988a92bbd5aee0d5aae4ff7007131d0caafe724c7bea78f2c9c8abc16f28",
+        "dc894d3f0ca7b762709c17774a7ae7e605bd957d19f20c9bf08071427f657bb7"
+      ],
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=0.001, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits (all 8 metrics)"
+    },
+    {
+      "test": "3",
+      "name": "division error",
+      "added": true,
+      "shader_sha256": "7c0cb4a70010f866b0d3b8888af0222408ae3e889e61c820b0143a7c830f6446",
+      "shader_hashes": [
+        "142e99c68fe7eaf401a219247bff64a9e5c405eee037c7f824c6f80cd3f43633",
+        "37d30de18ed306337375efe0019d39ff65e10ed71b8835333bb477c381ea6b79",
+        "5db40323b023c2f49039f4f6d8a0389453b91aec2ffc1e4ef36819aca33b1097",
+        "c6155a080b212b6f863c8f8a6b0d539f60e148ac121274345216b905b92767e0",
+        "dc894d3f0ca7b762709c17774a7ae7e605bd957d19f20c9bf08071427f657bb7"
+      ],
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.68e+03, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits (all 8 metrics)"
+    },
+    {
+      "test": "3",
+      "name": "inverseSqrt error",
+      "added": true,
+      "shader_sha256": "a6418232ed2fc4ba880bcd776ce2c6b1b0512c7bef680e36fdc465a3d7ec613b",
+      "shader_hashes": [
+        "142e99c68fe7eaf401a219247bff64a9e5c405eee037c7f824c6f80cd3f43633",
+        "37d30de18ed306337375efe0019d39ff65e10ed71b8835333bb477c381ea6b79",
+        "5db40323b023c2f49039f4f6d8a0389453b91aec2ffc1e4ef36819aca33b1097",
+        "d62f988a92bbd5aee0d5aae4ff7007131d0caafe724c7bea78f2c9c8abc16f28",
+        "c082ba445a39e16740e6b94c09f2719e4b405915395e3bf0cd4c4bbbf9bf777e"
+      ],
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.68e+03",
+      "limit": "device_test.ts limits (all 8 metrics)"
+    },
+    {
+      "test": "3",
+      "name": "log returns non-finite (NaN)",
+      "added": true,
+      "shader_sha256": "c17013bd130c1a61cade3728520d28822dc9651115b35f3fd3ca40093946a34a",
+      "shader_hashes": [
+        "639980cbb0b06c73d57e628375a1731a2348176f339c93b40b80361798249342",
+        "37d30de18ed306337375efe0019d39ff65e10ed71b8835333bb477c381ea6b79",
+        "5db40323b023c2f49039f4f6d8a0389453b91aec2ffc1e4ef36819aca33b1097",
+        "d62f988a92bbd5aee0d5aae4ff7007131d0caafe724c7bea78f2c9c8abc16f28",
+        "dc894d3f0ca7b762709c17774a7ae7e605bd957d19f20c9bf08071427f657bb7"
+      ],
+      "status": "PASS",
+      "expected": "FAIL",
+      "ok": false,
+      "judge_errors": [
+        "nan_metrics_mismatch(got=['log_energy_ulp', 'log_unit_abs_mid', 'log_unit_ulp_out'], exp=['log_unit_abs_mid', 'log_unit_ulp_out'])"
+      ],
+      "measured": "log_unit_abs_mid=NaN/Inf, log_unit_ulp_out=NaN/Inf, log_energy_ulp=NaN/Inf, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits (all 8 metrics)"
+    },
+    {
+      "test": "3",
+      "name": "log at unit 3085996 gives -(1 + 2^-22)",
+      "added": true,
+      "shader_sha256": "52fcc26a8ae87942bcaed7487ae7e8a4e65d705d1d65c711295a7e3aa511bb47",
+      "shader_hashes": [
+        "cdb3f61dd59c2f0bef960039494fe5d69be1dfd9252111670107725ceb92d21b",
+        "37d30de18ed306337375efe0019d39ff65e10ed71b8835333bb477c381ea6b79",
+        "5db40323b023c2f49039f4f6d8a0389453b91aec2ffc1e4ef36819aca33b1097",
+        "d62f988a92bbd5aee0d5aae4ff7007131d0caafe724c7bea78f2c9c8abc16f28",
+        "dc894d3f0ca7b762709c17774a7ae7e605bd957d19f20c9bf08071427f657bb7"
+      ],
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "log_unit_abs_mid=1.74e-07, log_unit_ulp_out=4.42, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33",
+      "limit": "device_test.ts limits (all 8 metrics)"
+    }
+  ],
+  "status": "FAIL",
+  "expected": "all mutants FAIL"
+}

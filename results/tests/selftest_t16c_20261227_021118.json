@@ -1,0 +1,80 @@
+{
+  "command": "selftest",
+  "test": "16c",
+  "seed": 2001602,
+  "inputs": {
+    "photons": 1000000,
+    "startEnergy": 30.0,
+    "cutoff": 100.0,
+    "face": [
+      2.1,
+      -2.1,
+      0.0
+    ]
+  },
+  "commit": "13bd516",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "16c",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "exact sums; profiles=0; picture in x bin 17",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "16c",
+      "name": "picture in x bin 16 instead of 17",
+      "added": true,
+      "limit": "exact sums; profiles=0; picture in x bin 17",
+      "measured": "picture not all in x bin 17",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16c",
+      "name": "pe+cutoff != sum(first_hits)",
+      "added": true,
+      "limit": "exact sums; profiles=0; picture in x bin 17",
+      "measured": "pe+cutoff != sum(first_hits)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16c",
+      "name": "left != no_hit",
+      "added": true,
+      "limit": "exact sums; profiles=0; picture in x bin 17",
+      "measured": "left=61 != no_hit=60",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16c",
+      "name": "slice != first_hits * 125829120 (first hit shifted)",
+      "added": true,
+      "limit": "exact sums; profiles=0; picture in x bin 17",
+      "measured": "slice != first_hits * 125829120",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16c",
+      "name": "profiles +2^64 wrap caught",
+      "added": true,
+      "limit": "exact sums; profiles=0; picture in x bin 17",
+      "measured": "side profiles not all 0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,231 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "13bd516",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "17_stub",
+  "name": "Stub job size/order and uniform-recorder checks (NOT Test 17 itself)",
+  "seed": 2001700,
+  "control_shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+  "name_errors": [],
+  "results": [
+    {
+      "test": "17_stub",
+      "name": "RIGHT stub forward",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [],
+      "measured": "jobs=5",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "RIGHT stub reverse",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [],
+      "measured": "jobs=5",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "ignore photonsPerJob",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: job count 1 != 5"
+      ],
+      "measured": "jobs=1; 17_stub: job count 1 != 5",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "ignore reverseJobs",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: job[0] first_photon mismatch got=0 exp=800000"
+      ],
+      "measured": "jobs=5; 17_stub: job[0] first_photon mismatch got=0 exp=800000",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "wrong workgroups count",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: job[0] dispatch/workgroups mismatch scalar=(3124,1,1) dispatch=(3124,1,1) exp=(3125,1,1)"
+      ],
+      "measured": "jobs=5; 17_stub: job[0] dispatch/workgroups mismatch scalar=(3124,1,1) dispatch=(3124,1,1) exp=(3125,1,1)",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "wrong workgroups y dimension",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: job[1] dispatch/workgroups mismatch scalar=(3125,2,1) dispatch=(3125,2,1) exp=(3125,1,1)"
+      ],
+      "measured": "jobs=5; 17_stub: job[1] dispatch/workgroups mismatch scalar=(3125,2,1) dispatch=(3125,2,1) exp=(3125,1,1)",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "wrong photons per job count",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: job[0] job_photons mismatch got=199999 exp=200000"
+      ],
+      "measured": "jobs=5; 17_stub: job[0] job_photons mismatch got=199999 exp=200000",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "wrong settings in later job",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: job[1] settings mismatch (beamSize:12!=10.0)"
+      ],
+      "measured": "jobs=5; 17_stub: job[1] settings mismatch (beamSize:12!=10.0)",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "partial 4-byte uniform write changes beam width",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: recorder_error (partial_or_offset_uniform_write(offset=24, size=4))"
+      ],
+      "measured": "jobs=5; 17_stub: recorder_error (partial_or_offset_uniform_write(offset=24, size=4))",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "non-zero offset uniform write",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: recorder_error (uniform_buffer_size_not_64(size=80); partial_or_offset_uniform_write(offset=16, size=64); uniform_binding_offset_or_size_invalid; dispatch_bound_settings_buffer_mismatch_or_unwritten; partial_or_offset_uniform_write(offset=16, size=64); uniform_binding_offset_or_size_invalid; dispatch_bound_settings_buffer_mismatch_or_unwritten; partial_or_offset_uniform_write(offset=16, size=64); uniform_binding_offset_or_size_invalid; dispatch_bound_settings_buffer_mismatch_or_unwritten; partial_or_offset_uniform_write(offset=16, size=64); uniform_binding_offset_or_size_invalid; dispatch_bound_settings_buffer_mismatch_or_unwritten; partial_or_offset_uniform_write(offset=16, size=64); uniform_binding_offset_or_size_invalid; dispatch_bound_settings_buffer_mismatch_or_unwritten)",
+        "17_stub: job[0] first_photon mismatch got=-1 exp=0",
+        "17_stub: missing_actual_settings"
+      ],
+      "measured": "jobs=5; 17_stub: recorder_error (uniform_buffer_size_not_64(size=80); partial_or_offset_uniform_write(offset=16, size=64); uniform_binding_offset_or_size_invalid; dispatch_bound_settings_buffer_mismatch_or_unwritten; partial_or_offset_uniform_write(offset=16, size=64); uniform_binding_offset_or_size_invalid; dispatch_bound_settings_buffer_mismatch_or_unwritten; partial_or_offset_uniform_write(offset=16, size=64); uniform_binding_offset_or_size_invalid; dispatch_bound_settings_buffer_mismatch_or_unwritten; partial_or_offset_uniform_write(offset=16, size=64); uniform_binding_offset_or_size_invalid; dispatch_bound_settings_buffer_mismatch_or_unwritten; partial_or_offset_uniform_write(offset=16, size=64); uniform_binding_offset_or_size_invalid; dispatch_bound_settings_buffer_mismatch_or_unwritten); 17_stub: job[0] first_photon mismatch got=-1 exp=0; 17_stub: missing_actual_settings",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "copyBufferToBuffer into uniform buffer",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: recorder_error (copyBufferToBuffer_into_uniform_buffer; dispatch_bound_settings_buffer_mismatch_or_unwritten; copyBufferToBuffer_into_uniform_buffer; dispatch_bound_settings_buffer_mismatch_or_unwritten; copyBufferToBuffer_into_uniform_buffer; dispatch_bound_settings_buffer_mismatch_or_unwritten; copyBufferToBuffer_into_uniform_buffer; dispatch_bound_settings_buffer_mismatch_or_unwritten; copyBufferToBuffer_into_uniform_buffer; dispatch_bound_settings_buffer_mismatch_or_unwritten)",
+        "17_stub: job[0] first_photon mismatch got=-1 exp=0",
+        "17_stub: missing_actual_settings"
+      ],
+      "measured": "jobs=5; 17_stub: recorder_error (copyBufferToBuffer_into_uniform_buffer; dispatch_bound_settings_buffer_mismatch_or_unwritten; copyBufferToBuffer_into_uniform_buffer; dispatch_bound_settings_buffer_mismatch_or_unwritten; copyBufferToBuffer_into_uniform_buffer; dispatch_bound_settings_buffer_mismatch_or_unwritten; copyBufferToBuffer_into_uniform_buffer; dispatch_bound_settings_buffer_mismatch_or_unwritten; copyBufferToBuffer_into_uniform_buffer; dispatch_bound_settings_buffer_mismatch_or_unwritten); 17_stub: job[0] first_photon mismatch got=-1 exp=0; 17_stub: missing_actual_settings",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "clearBuffer on uniform buffer",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: recorder_error (clearBuffer_on_uniform_buffer)"
+      ],
+      "measured": "jobs=5; 17_stub: recorder_error (clearBuffer_on_uniform_buffer)",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "second uniform buffer created",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: recorder_error (second_uniform_settings_buffer_created)"
+      ],
+      "measured": "jobs=5; 17_stub: recorder_error (second_uniform_settings_buffer_created)",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "mappedAtCreation uniform buffer",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: recorder_error (uniform_buffer_mappedAtCreation)"
+      ],
+      "measured": "jobs=5; 17_stub: recorder_error (uniform_buffer_mappedAtCreation)",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "dispatchWorkgroupsIndirect used",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "meta_errors": [
+        "17_stub: recorder_error (dispatchWorkgroupsIndirect_forbidden; dispatchWorkgroupsIndirect_forbidden; dispatchWorkgroupsIndirect_forbidden; dispatchWorkgroupsIndirect_forbidden; dispatchWorkgroupsIndirect_forbidden)",
+        "17_stub: job[0] dispatch/workgroups mismatch scalar=(-1,-1,-1) dispatch=(-1,-1,-1) exp=(3125,1,1)"
+      ],
+      "measured": "jobs=5; 17_stub: recorder_error (dispatchWorkgroupsIndirect_forbidden; dispatchWorkgroupsIndirect_forbidden; dispatchWorkgroupsIndirect_forbidden; dispatchWorkgroupsIndirect_forbidden; dispatchWorkgroupsIndirect_forbidden); 17_stub: job[0] dispatch/workgroups mismatch scalar=(-1,-1,-1) dispatch=(-1,-1,-1) exp=(3125,1,1)",
+      "limit": "exact job size, y=z=1, settings, recorder integrity, and order (stub, NOT test 17 itself)"
+    }
+  ],
+  "status": "PASS",
+  "expected": "right PASS, mutants FAIL"
+}

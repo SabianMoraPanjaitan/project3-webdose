@@ -1,0 +1,19 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "13bd516",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "10",
+  "name": "Scatter angle",
+  "seed": 2001000,
+  "shader_sha256": "67137c8406ad43c1aa4dfac28529b139407884d0f71fb648b42aacc0338db259",
+  "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+  "measured": "chi2=58.52, e_rel=0.000018%, bad_ok=0",
+  "status": "PASS",
+  "expected": "PASS"
+}
