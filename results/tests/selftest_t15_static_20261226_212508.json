@@ -1,0 +1,163 @@
+{
+  "command": "selftest",
+  "test": "15_static",
+  "seed": 0,
+  "inputs": {
+    "n_checks": 9
+  },
+  "commit": "97e5cce",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "15_static",
+      "name": "right 9 checks in engine.wgsl",
+      "added": true,
+      "limit": "each of 9 calls exactly once",
+      "measured": "9/9 exact",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "missing check W_ERRORS+0u",
+      "added": false,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(in_range(E, 10.0, 512.0), W_ERRORS + 0u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "missing check W_ERRORS+1u",
+      "added": false,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(in_range(m.x + m.y, 0.09, 6.0), W_ERRORS + 1u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "missing check W_ERRORS+2u",
+      "added": false,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(in_range(path, 0.0, 1000.0), W_ERRORS + 2u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "missing check W_ERRORS+3u",
+      "added": false,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(k >= 0 && k <= 29 && bx >= 0 && bx <= 29 && by >= 0 && by <= 29, W_ERRORS + 3u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "missing check W_ERRORS+4u",
+      "added": false,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(s.ok, W_ERRORS + 4u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "missing check W_ERRORS+5u",
+      "added": false,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(in_range(s.energy, 1.0, E), W_ERRORS + 5u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "missing check W_ERRORS+6u",
+      "added": false,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(in_range(t.w, 0.99, 1.01), W_ERRORS + 6u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "missing check W_ERRORS+7u",
+      "added": false,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(in_range(dot(t.xyz, t.xyz), 0.9999, 1.0001), W_ERRORS + 7u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "missing check W_ERRORS+8u",
+      "added": false,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(false, W_ERRORS + 8u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "duplicate check W_ERRORS+0u",
+      "added": true,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(in_range(E, 10.0, 512.0), W_ERRORS + 0u) (count=2)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "line-commented check W_ERRORS+0u",
+      "added": true,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(in_range(E, 10.0, 512.0), W_ERRORS + 0u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "block-commented check W_ERRORS+1u",
+      "added": true,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(in_range(m.x + m.y, 0.09, 6.0), W_ERRORS + 1u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "nested-block-commented check W_ERRORS+2u",
+      "added": true,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(in_range(path, 0.0, 1000.0), W_ERRORS + 2u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15_static",
+      "name": "precheck(false, W_ERRORS+8u) rejected",
+      "added": true,
+      "limit": "each of 9 calls exactly once",
+      "measured": "8/9 exact; bad: check(false, W_ERRORS + 8u) (count=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

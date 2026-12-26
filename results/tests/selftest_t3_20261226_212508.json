@@ -1,0 +1,43 @@
+{
+  "command": "selftest",
+  "test": "3",
+  "seed": 2000300,
+  "inputs": {
+    "metrics": 8
+  },
+  "commit": "97e5cce",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "3",
+      "name": "RIGHT summary (all 8 metrics)",
+      "added": true,
+      "limit": "device_test.ts limits (all 8 metrics)",
+      "measured": "log_unit_abs_mid=1e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.5, sin_abs=1e-06, cos_abs=1e-06, div_ulp=1.96, invsqrt_ulp=1.33",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "3",
+      "name": "missing div_ulp metric rejected",
+      "added": true,
+      "limit": "device_test.ts limits (all 8 metrics)",
+      "measured": "log_unit_abs_mid=1e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.5, sin_abs=1e-06, cos_abs=1e-06, div_ulp=MISSING, invsqrt_ulp=1.33",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "3",
+      "name": "unknown metric rejected",
+      "added": true,
+      "limit": "device_test.ts limits (all 8 metrics)",
+      "measured": "log_unit_abs_mid=1e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.5, sin_abs=1e-06, cos_abs=1e-06, div_ulp=1.96, invsqrt_ulp=1.33, extra=bogus",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

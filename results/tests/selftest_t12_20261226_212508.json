@@ -1,0 +1,73 @@
+{
+  "command": "selftest",
+  "test": "12",
+  "seed": 2001200,
+  "inputs": {
+    "photons": 14000000
+  },
+  "commit": "97e5cce",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "12",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "compton<=0.12%; pe<=0.4%; left<=0.11%",
+      "measured": "compton=4.29952 (0.021%), pe=0.11341 (0.014%), left=188.418 (0.019%)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "12",
+      "name": "photoelectric x 1.5",
+      "added": false,
+      "limit": "compton<=0.12%; pe<=0.4%; left<=0.11%",
+      "measured": "compton=4.19844 (2.371%), pe=0.13564 (19.576%), left=187.027 (0.719%)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "12",
+      "name": "same word for path and type",
+      "added": false,
+      "limit": "compton<=0.12%; pe<=0.4%; left<=0.11%",
+      "measured": "compton=4.51317 (4.948%), pe=0.08930 (21.273%), left=189.922 (0.817%)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "12",
+      "name": "compton off 0.2%",
+      "added": true,
+      "limit": "compton<=0.12%; pe<=0.4%; left<=0.11%",
+      "measured": "compton=4.30812 (0.179%), pe=0.11341 (0.014%), left=188.418 (0.019%)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "12",
+      "name": "photoelectric off 0.5%",
+      "added": true,
+      "limit": "compton<=0.12%; pe<=0.4%; left<=0.11%",
+      "measured": "compton=4.29952 (0.021%), pe=0.11398 (0.486%), left=188.418 (0.019%)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "12",
+      "name": "escaped energy off 0.2%",
+      "added": true,
+      "limit": "compton<=0.12%; pe<=0.4%; left<=0.11%",
+      "measured": "compton=4.29952 (0.021%), pe=0.11341 (0.014%), left=188.795 (0.219%)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

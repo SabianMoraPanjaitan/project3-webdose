@@ -1,0 +1,110 @@
+{
+  "command": "selftest",
+  "test": "16b",
+  "seed": 2001601,
+  "inputs": {
+    "photons": 1000000,
+    "startEnergy": 30.0,
+    "cutoff": 100.0,
+    "face": [
+      1.9,
+      -1.9,
+      0.0
+    ]
+  },
+  "commit": "97e5cce",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "16b",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "pe+cutoff != sum(first_hits)",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "pe+cutoff != sum(first_hits)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "left != no_hit",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "left=75 != no_hit=74",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "slice != first_hits * 125829120",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "slice != first_hits * 125829120",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "profile sum missing 1 count (sum only)",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "profile sum mismatch at slice 5",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "profile +2^64 wrap caught",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "profile sum mismatch at slice 5; profile wrong bin at slice 5 (px_other=2, py_other=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "x profile wrong bin",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "profile wrong bin at slice 5 (px_other=1, py_other=0); profile wrong bin at slice 15 (px_other=1, py_other=0); profile wrong bin at slice 25 (px_other=1, py_other=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "y profile wrong bin",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "profile wrong bin at slice 5 (px_other=0, py_other=1); profile wrong bin at slice 15 (px_other=0, py_other=1); profile wrong bin at slice 25 (px_other=0, py_other=1)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16b",
+      "name": "picture wrong x bin (bin 15 instead of 16)",
+      "added": true,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "picture not all in x bin 16 (other_bins=1)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

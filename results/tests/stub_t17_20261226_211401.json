@@ -1,0 +1,92 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "97e5cce",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "17_stub",
+  "name": "Stub job size/order checks (NOT Test 17 itself)",
+  "seed": 2001700,
+  "shader_sha256": "4bca66bcb8087e24fb07d4bcd3e4a8ba2bd96506ed1704fd82922d2cccf407b5",
+  "name_errors": [],
+  "results": [
+    {
+      "test": "17_stub",
+      "name": "RIGHT stub forward",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true,
+      "measured": "jobs=5",
+      "limit": "exact job size, y=z=1, settings, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "RIGHT stub reverse",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true,
+      "measured": "jobs=5",
+      "limit": "exact job size, y=z=1, settings, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "ignore photonsPerJob",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "jobs=1",
+      "limit": "exact job size, y=z=1, settings, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "ignore reverseJobs",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "jobs=5",
+      "limit": "exact job size, y=z=1, settings, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "wrong workgroups count",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "jobs=5",
+      "limit": "exact job size, y=z=1, settings, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "wrong workgroups y dimension",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "jobs=5",
+      "limit": "exact job size, y=z=1, settings, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "wrong photons per job count",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "jobs=5",
+      "limit": "exact job size, y=z=1, settings, and order (stub, NOT test 17 itself)"
+    },
+    {
+      "test": "17_stub",
+      "name": "wrong settings in later job",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "jobs=5",
+      "limit": "exact job size, y=z=1, settings, and order (stub, NOT test 17 itself)"
+    }
+  ],
+  "status": "PASS",
+  "expected": "right PASS, mutants FAIL"
+}

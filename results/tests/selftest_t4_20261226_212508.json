@@ -1,0 +1,98 @@
+{
+  "command": "selftest",
+  "test": "4",
+  "seed": 2000400,
+  "inputs": {
+    "grid_points": 256,
+    "midpoints": 255,
+    "edges": [
+      10.0,
+      512.0
+    ]
+  },
+  "commit": "97e5cce",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "4",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "tab_bad=0; half<=0.002%; edges<=0.01%",
+      "measured": "tab_bad=0, half=0.00015%, e10=0.00000%, e512=0.00010%",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "4",
+      "name": "row not kept to 254 (log +2 ULP, oob=0)",
+      "added": false,
+      "limit": "tab_bad=0; half<=0.002%; edges<=0.01%",
+      "measured": "tab_bad=0, half=0.00041%, e10=0.00015%, e512=100.00000%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "4",
+      "name": "photoelectric x 1.5",
+      "added": false,
+      "limit": "tab_bad=0; half<=0.002%; edges<=0.01%",
+      "measured": "tab_bad=0, half=50.00022%, e10=50.00001%, e512=50.00015%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "4",
+      "name": "no straight line between rows",
+      "added": false,
+      "limit": "tab_bad=0; half<=0.002%; edges<=0.01%",
+      "measured": "tab_bad=0, half=3.23601%, e10=0.00000%, e512=4.24418%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "4",
+      "name": "Klein-Nishina formula instead of table",
+      "added": false,
+      "limit": "tab_bad=0; half<=0.002%; edges<=0.01%",
+      "measured": "tab_bad=0, half=45.94948%, e10=45.50764%, e512=0.40307%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "4",
+      "name": "one table entry corrupted",
+      "added": true,
+      "limit": "tab_bad=0; half<=0.002%; edges<=0.01%",
+      "measured": "tab_bad=1, half=0.00050%, e10=0.00000%, e512=0.00010%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "4",
+      "name": "mu at 10 keV off 0.05%",
+      "added": true,
+      "limit": "tab_bad=0; half<=0.002%; edges<=0.01%",
+      "measured": "tab_bad=0, half=0.00015%, e10=0.05000%, e512=0.00010%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "4",
+      "name": "mu halfway off 0.005%",
+      "added": true,
+      "limit": "tab_bad=0; half<=0.002%; edges<=0.01%",
+      "measured": "tab_bad=0, half=0.00514%, e10=0.00000%, e512=0.00010%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

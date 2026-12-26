@@ -1,0 +1,19 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "97e5cce",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "4",
+  "name": "Table",
+  "seed": 2000400,
+  "shader_sha256": "5ffdf20cfb77cd4a8e3f7f4592600252f484fb59d9ddfdd83ad8adcdd81187ae",
+  "limit": "tab_bad=0; half<=0.002%; edges<=0.01%",
+  "measured": "tab_bad=0, half=0.00032%, e10=0.00001%, e512=0.00013%",
+  "status": "PASS",
+  "expected": "PASS"
+}

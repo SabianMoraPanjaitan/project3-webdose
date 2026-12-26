@@ -1,0 +1,54 @@
+{
+  "command": "selftest",
+  "test": "6",
+  "seed": 2000600,
+  "inputs": {
+    "photons": 4194304,
+    "job_size": 100000
+  },
+  "commit": "97e5cce",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "6",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "every counter 0..4194303 == 1",
+      "measured": "size=4194304, bad=0",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "6",
+      "name": "end of job not checked",
+      "added": false,
+      "limit": "every counter 0..4194303 == 1",
+      "measured": "size=4194304, bad=1312",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "6",
+      "name": "photon number off by 1",
+      "added": true,
+      "limit": "every counter 0..4194303 == 1",
+      "measured": "size=4194304, bad=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "6",
+      "name": "size mismatch (4194303)",
+      "added": true,
+      "limit": "every counter 0..4194303 == 1",
+      "measured": "size=4194303, bad=-1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}
