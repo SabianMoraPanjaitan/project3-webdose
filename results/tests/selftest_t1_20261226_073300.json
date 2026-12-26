@@ -1,0 +1,60 @@
+{
+  "command": "selftest",
+  "test": "1",
+  "seed": 2000100,
+  "commit": "dbccdd7",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "1",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "0 mismatches (3 official + 4096 random)",
+      "measured": "official_bad=0, random_bad=0",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "1",
+      "name": "7 rounds instead of 10",
+      "added": false,
+      "limit": "0 mismatches (3 official + 4096 random)",
+      "measured": "official_bad=3, random_bad=4096",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "1",
+      "name": "two key steps swapped",
+      "added": false,
+      "limit": "0 mismatches (3 official + 4096 random)",
+      "measured": "official_bad=3, random_bad=4096",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "1",
+      "name": "1 official word bit flipped",
+      "added": true,
+      "limit": "0 mismatches (3 official + 4096 random)",
+      "measured": "official_bad=1, random_bad=0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "1",
+      "name": "1 random word bit flipped",
+      "added": true,
+      "limit": "0 mismatches (3 official + 4096 random)",
+      "measured": "official_bad=0, random_bad=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

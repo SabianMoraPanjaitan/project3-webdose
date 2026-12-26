@@ -1,0 +1,50 @@
+{
+  "command": "selftest",
+  "test": "16d",
+  "seed": 2001600,
+  "commit": "dbccdd7",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "16d",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "slices<=0.1%; profiles<=0.5%; picture<=0.5%",
+      "measured": "slices=0.0000%, profiles=0.0000%, picture=0.0000%",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "16d",
+      "name": "slice energy scaled 0.2%",
+      "added": true,
+      "limit": "slices<=0.1%; profiles<=0.5%; picture<=0.5%",
+      "measured": "slices=0.2000%, profiles=0.0000%, picture=0.0000%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16d",
+      "name": "profile energy scaled 0.6%",
+      "added": true,
+      "limit": "slices<=0.1%; profiles<=0.5%; picture<=0.5%",
+      "measured": "slices=0.0000%, profiles=0.6000%, picture=0.0000%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16d",
+      "name": "picture energy scaled 0.6%",
+      "added": true,
+      "limit": "slices<=0.1%; profiles<=0.5%; picture<=0.5%",
+      "measured": "slices=0.0000%, profiles=0.0000%, picture=0.6000%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

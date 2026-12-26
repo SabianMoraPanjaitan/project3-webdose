@@ -1,0 +1,49 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "dbccdd7",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "6",
+  "name": "Test 6 Chrome stub wrong versions",
+  "seed": 2000600,
+  "shader_sha256": "injected_mutants",
+  "results": [
+    {
+      "test": "6",
+      "name": "end of job not checked",
+      "added": false,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "size=4194304, bad=1312",
+      "limit": "every counter 0..4194303 == 1"
+    },
+    {
+      "test": "6",
+      "name": "photon number off by 1",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "size=4194304, bad=1",
+      "limit": "every counter 0..4194303 == 1"
+    },
+    {
+      "test": "6",
+      "name": "size mismatch (4194303)",
+      "added": true,
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "measured": "size=4194303, bad=0",
+      "limit": "every counter 0..4194303 == 1"
+    }
+  ],
+  "status": "PASS",
+  "expected": "all mutants FAIL"
+}

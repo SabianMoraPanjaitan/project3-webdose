@@ -1,0 +1,220 @@
+{
+  "command": "selftest",
+  "test": "meta",
+  "seed": 0,
+  "commit": "dbccdd7",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "meta",
+      "name": "RIGHT metadata",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing run (None)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: missing_run",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "deviceLost=True",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: device_lost",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "fillerFound=True",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: filler_deadbeef_left",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "externalViolation present",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: external_request",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "no shader created",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: no_shader",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "shader hash mismatch",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: shader hash mismatch (['bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'] != aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "skip_run_wrapper shader hash mismatch",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "15c: shader hash mismatch (cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc != aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "no jobs submitted",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: no_jobs",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong job count (4 instead of 5)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job count 4 != 5",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong job order (reversed)",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[0] first_photon mismatch got=800000 exp=0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong photons in a job",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[2] job_photons mismatch got=199999 exp=200000",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "wrong workgroups count in a job",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: job[2] workgroups mismatch got=3124 exp=3125",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "missing actual_settings",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: missing_actual_settings",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong energy",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (startEnergy:500.0!=510.99891)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong beam",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (beamSize:8.0!=10.0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong face",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (face:[1.0, 0.0, 0.0]!=(0.0, 0.0, 0.0))",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong direction",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (direction:[0.0, 0.6, 0.8]!=(0.0, 0.0, 1.0))",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong cutoff",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (cutoff:20.0!=10.0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong photon number",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (photons:999999!=1000000)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "meta",
+      "name": "settings wrong seed",
+      "added": true,
+      "limit": "0 meta errors",
+      "measured": "17_J: settings mismatch (seed:2001701!=2001700)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

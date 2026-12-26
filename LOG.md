@@ -1437,3 +1437,60 @@ With `N = 14,000,000` photons, `mu = 0.0961871`, `no_hit_share = 0.055821`, and 
 | 11 | 11.1 [Sabian] | Throwaway `build/test_step1_v6.py`: made-up `b1` (`rc=0, B1: PASS / Noise rule: PASS`), `hidden` (`rc=0, 31 lines`), resume after `shader_hash_mismatch` & `device_lost` preserves SHA-256 of earlier runs | Throwaway `build/test_step1_v6.py`: wrong GPU (`NOT FINISHED | Error: wrong_gpu | Missing runs: 0..9`, `fj=False`), `shader_hash_mismatch` (`fj=False`), `uncaptured_error` (`fj=False`), `device_lost` (`fj=False`), run 3 breaks 9.2 (`fj=True`, 2nd run starts 0 jobs) |
 | 12 | 7.5 | Throwaway `build/test_uncaptured_chrome.py` (real Chrome RTX 3050): runs 0 and 1 saved normally before fault | Throwaway `build/test_uncaptured_chrome.py` (`saved=['run_0.json', 'run_1.json']`, run 2 not saved, `rules=['uncaptured_error']`, `failed_json=False`) |
 | 13 | 10 | Throwaway `build/test_step1_v6.py`: `again` on `14_8b`, `14_18`, `8a`, `18` ran exact same inputs then new random inputs matching logged JSON (`14_8b`: `c0=(4200001, 30.0), c1=(342699349, 30.0)`; `14_18`: `c0=(2001800, 123.4), c1=(2001800, 255.57)`) | not checked (bad/corrupted `again` file refusal not separately tested in try 4) |
+
+## 2026-12-26 07:34 · Step 1, try 5 · tester, Gemini Neon, high
+- Prompt: step-01_v7
+- Result: PASS
+- Rules built: §4 (NVIDIA card, charger, visible window), §7.5 (stop on uncaptured error / lost card / undecodable result without partial dose), §9.1 (settings checked first; NaN/non-finite is FAIL; clean `engine`/`tests` before Chrome), §9.2 (all invariants including seed/run_number/photons/finished/filler), §9.3–§9.4 (wrong versions and limits), §10 (one file per test, `lock 1` / `lock 2`), §11.1 (`b1` 9.2 failure fails whole attempt via `failed.json`; `[Sabian]` 9.2 wins when both meta and 9.2 fail), §11.2 (`b1_statistics.py` 0 wrong answers), §13 (`hidden` 9.2 failure).
+- Numbers:
+
+| What | Measured | Limit | Result file |
+|---|---|---|---|
+| Wrong versions that get through their test (`selftest`, 204 checks) | 0 | 0 | `results/tests/selftest_summary_20261226_073300.json` |
+| Wrong answers of `b1_statistics.py` on made-up data (8 cases) | 0 | 0 | `results/tests/selftest_summary_20261226_073300.json` |
+| `stub` small tests on `nvidia`/`ampere` (driver `610.91`, Chrome `159.0.8154.113`, `engine.js` SHA-256 `4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1`) | 10/10 PASS (worst Test 3: `log_unit_ulp_out=3.33 <= 4`) | all PASS (`counts_as_pass: false`) | `results/tests/stub_t*_20261226_072016.json` |
+| `stub` wrong versions caught (tests 2, 3, 6, 7, 10, 11a, 17, 22) | 58/58 FAIL (t2=1, t3=10, t6=3, t7=3, t10=4, t11a=6, t17=4 + 2 right PASS, t22=27 + 27 right PASS), 0 slipped | 0 slipped | `results/tests/stub_*_mutants_20261226_072016.json`, `stub_t17_20261226_072016.json`, `stub_t22_20261226_072016.json` |
+| `tsc -p .` | 0 errors (exit `0`) | 0 errors | stdout |
+| Throwaway 10-case matrix (`build/tmp_v7_repo`, deleted afterwards) | 10/10 PASS | 10/10 PASS | see table below |
+
+- Files changed: `tests/b1_statistics.py`, `tests/checks.py`, `tests/harness.ts`, `tests/reference.py`, `tests/run.py`, `tests/wrong_versions.py` (committed as `dbccdd7`), `results/tests/*_20261226_072016.json`, `results/tests/*_20261226_073300.json`, `LOG.md`, `AI_MISTAKES.md`. Nothing changed in `tests/device_test.ts`, `tests/shaders/`, `tests/TESTS.csv`, `engine/`, `METHODOLOGY.md`, `B1_TEST.md`, `geant4-reference/`, `results/b1/`, or `LOCK.csv`. No tags set in the real repo, no push.
+- Commands (all three "done when" run from committed `dbccdd7`):
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py selftest; echo $?` → `selftest: 204 version checks, slipped=0, b1_stats_wrong=0 -> PASS`, exit `0`
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py stub; echo $?` → all 10 small tests PASS (Test 1 secret seed `109062825`), all wrong versions of tests 2, 3, 6, 7, 10, 11a, 17, and 22 FAIL in their own result files (including the 3 new non-finite mutants: `u(0)=NaN/Inf, u(max)=NaN/Inf`; `log_unit_abs_mid=NaN/Inf, log_unit_ulp_out=NaN/Inf, log_energy_ulp=NaN/Inf`; `NaN/Inf`), exit `0`
+  - `~/.local/bin/micromamba run -n webdose tsc -p .; echo $?` → 0 errors, exit `0`
+- Failed on the way:
+  1. First run of throwaway `build/test_step1_v7.py` failed cases 5–7 with `Error: tsc_error` because stand-in `engine.ts` declared `const FAULT = "..."` (TS2367 on comparisons against other string literals). Changed to `const FAULT: string = "..."`.
+  2. Second run of throwaway `build/test_step1_v7.py` failed cases 5–9 with `harness_error` because stand-in `engine.ts` fetched `layout.json` from `new URL("./", import.meta.url)` (`/build/engine/`) instead of `new URL("../../engine/", import.meta.url)`, and failed case 10 with WGSL parse error `value nan cannot be represented as 'f32'` on constant `bitcast<f32>(0x7fc00000u)`. Fixed the stand-in fetch URL and switched WGSL NaN expressions in both `tests/harness.ts` and `build/test_step1_v7.py` to runtime bitcasts (`bitcast<f32>((x & 0u) | 0x7fc00000u)` / `var nan_bits: u32 = 0x7fc00000u; bitcast<f32>(nan_bits)`). Re-run passed 10/10.
+- Not checked:
+  - Real-engine execution of `small`, `quick`, `big`, `full`, `again`, `serve`, `page`, `b1`, and `hidden` (`engine/` is not built yet).
+  - Throwaway `b1` with a corrupted/undecodable `result_b64` or with a settings-only mismatch where §9.2 holds (code path inspected in `on_save_run`, not separately executed in Chrome).
+  - Driver shader cache cannot be cleared by Chrome's fresh `--user-data-dir` profile (§4).
+  - Pre-existing harmless `tests/reference.py:834: RuntimeWarning: divide by zero encountered in divide` inside `np.where` for the Test 18 `path_along_z` mutant.
+- Questions: none
+- Time: 26 min · Usage: before used unknown, after used unknown, cost unknown
+- Next: Sabian pushes, then Orchestrator checks step 1 try 5 and moves to step 2 (checker).
+
+### Step 1 try 5 — Items 1 to 5 (changes, seen working, seen refusing)
+
+| Item | What changed | Seen working | Seen refusing |
+|---|---|---|---|
+| 1 | `tests/run.py` `on_save_run` now compares §9.1 metadata first (`_verify_engine_run_meta`), then decodes complete `result_b64`/`record_b64` (undecodable → `NOT FINISHED` / `decode_error`), then checks all §9.2 invariants (`check_run_invariants`) before deciding so §9.2 wins over metadata errors and writes `failed.json`; metadata-only errors while §9.2 holds still yield `NOT FINISHED` without `failed.json`; `deviceLost`, `uncapturedError`, `externalViolation` still return `NOT FINISHED` without `failed.json`; no run numbers printed or written to `results/tests/`. | Throwaway case 8 (2nd `b1` run completes runs 3–9 with 0–2 untouched, `B1: PASS`, rc `0`). | Throwaway cases 5 (`b1` wrong seed in settings & result → `failed.json`, 2nd run starts 0 runs), 6 (`b1` missing job → `failed.json`), 7 (`hidden` wrong seed → `failed.json`), 8 (1st run wrong shader hash with §9.2 holding → `NOT FINISHED`, no `failed.json`), 9 (`b1` uncaptured error in run 2 → runs 0–1 saved, `NOT FINISHED` 2–9, no `failed.json`). |
+| 2 | `tests/checks.py` added `_as_float`, `_as_int_strict`, and `check_test3_summary`, made `check_test2_unit`, `check_test6_summary`, `check_test7_summary`, `check_test10_summary`, `check_test11a_summary`, `check_settings_match_plan`, and `check_test16a_axes` handle `None`/non-finite without crashing; `tests/run.py` updated `_verify_small_results`, `cmd_stub` (added `stub_t2_mutants` and safe judgment for `t2`/`t3`/`t6`/`t7`/`t10`/`t11a`), `_run_job_time_check`, and `cmd_page` to treat JSON `null`/non-finite as per-test FAIL without crashing; `tests/harness.ts` extracted `runTest2`, added post-readback non-finite fallback (`forceNonFinite` / `forceNonFiniteReadback`), and added stub wrong versions for test 2 (`unit returns non-finite (NaN)`), test 3 (`log returns non-finite (NaN)`), and test 11a (`turn returns non-finite (NaN)`). `tests/device_test.ts` untouched. | `stub` on `dbccdd7`: all 10 small tests PASS (`stub_t*_20261226_072016.json`), `selftest` 204/204 PASS (`selftest_summary_20261226_073300.json`). | `stub` on `dbccdd7`: `stub_t2_mutants_20261226_072016.json` (`u(0)=NaN/Inf, u(max)=NaN/Inf` FAIL), `stub_t3_mutants_20261226_072016.json` (`log_*=NaN/Inf` FAIL), `stub_t11a_mutants_20261226_072016.json` (`NaN/Inf` FAIL); throwaway case 10 (`small` with non-finite `turn`: `small_t11a` FAIL with `NaN/Inf`, all 9 other small tests saved PASS, rc `1`). |
+| 3 | Removed `_add64_sim`, `cos_bias`, `phi_half` (in `_eval_t11a`), `Any`, unused `per_bin`, and fixed the mutant-6 comment in `tests/wrong_versions.py`; removed `load_water_grid_exact`, `mul_high_16`, `start_shift_x`, and `drop_cutoff_if_unused` in `tests/reference.py`; removed `adapter` and unused `extraCase` fields from `runTest22Suite` in `tests/harness.ts`; removed unused imports in `tests/run.py`, `tests/checks.py`, and `tests/b1_statistics.py`. | `tsc -p . --noUnusedLocals --noUnusedParameters --noEmit` (0 unused in `tests/`), AST import check (0 unused in `tests/*.py`), `selftest` (204 checks, rc `0`), `stub` (rc `0`). | Not applicable (cleanup; verified no regressions via `selftest` and `stub`). |
+| 4 | Verified all 10 throwaway cases in `build/tmp_v7_repo` (own `git init`, tags, synthetic Geant4 files passing `check_runs.py`, stand-in `engine/`, nothing from `results/`), then deleted `build/tmp_v7_repo` and `build/test_step1_v7.py`. | Cases 1, 3, 8 (2nd run) PASS (see table below). | Cases 2, 4, 5, 6, 7, 8 (1st run), 9, 10 refused/failed as specified (see table below). |
+| 5 | Checked charger (`BatteryStatus = 2`, 100%), committed `tests/` changes (`dbccdd7`), ran `tsc -p .`, `stub`, and `selftest` from committed files on RTX 3050 with visible Chrome windows. | `tsc -p .` (rc `0`), `stub` (rc `0`), `selftest` (rc `0`). | Clean-repo check verified by throwaway case 4 (`LOCK.csv verification failed`). |
+
+### Step 1 try 5 — Item 4 throwaway verification (`build/tmp_v7_repo`, live Chrome RTX 3050, deleted afterwards)
+
+| Case | Shortened real output |
+|---|---|
+| `lock 1` | `rc=0`, `lock 1 wrote 11 entries to tests/LOCK.csv` (all non-lock2 `tests/` files + `METHODOLOGY.md`, `B1_TEST.md`, `water.csv`; excludes `harness.ts`, `harness.html`, `device_test.ts`, `shaders/`, `LOCK.csv`) |
+| `lock 2` after 1 changed byte in `lock 1` file | `rc=1`, `lock 2 failed: lock 1 file changed or missing: tests/checks.py`, `LOCK.csv` byte-identical |
+| `lock 2` without that change | `rc=0`, `lock 2 updated tests/LOCK.csv to 23 entries`, all 11 old lines identical, 12 lock-2 files added |
+| `small` after 1 changed byte in locked file | `rc=1`, `RuntimeError: LOCK.csv verification failed: changed: tests/device_test.ts` |
+| `b1`, run 3 wrong seed in settings & result, then `b1` again | 1st: `rc=1`, `B1: FAIL / Noise rule: FAIL`, stderr `b1 failed: run 3: rule_92:seed_mismatch`, `failed.json` written, runs 0–2 saved; 2nd: `rc=1`, `B1: FAIL / Noise rule: FAIL`, 0 new runs started |
+| `b1`, one job missing in run 3 (`finished != photons`) | `rc=1`, `B1: FAIL / Noise rule: FAIL`, stderr `b1 failed: run 3: rule_92:finished_mismatch`, `failed.json` written, runs 0–2 saved |
+| `hidden` (`510.99891` keV, `10` cm), run 3 wrong seed in settings & result | `rc=1`, `FAIL`, stderr `hidden failed: run 3: rule_92:seed_mismatch`, `failed.json` written, runs 0–2 saved |
+| `b1`, wrong shader hash in run 3 (9.2 holds), then `b1` again without mistake | 1st: `rc=1`, `NOT FINISHED / Error: shader_hash_mismatch / Missing runs: 3, 4, 5, 6, 7, 8, 9`, no `failed.json`; 2nd: `rc=0`, `B1: PASS / Noise rule: FAIL`, runs 0–2 SHA-256 & commit unchanged, only runs 3–9 ran (10 saved) |
+| `b1`, uncaptured error during run 2 | `rc=1`, `NOT FINISHED / Error: uncaptured_error / Missing runs: 2, 3, 4, 5, 6, 7, 8, 9`, no `failed.json`, saved `['run_0.json', 'run_1.json']` (run 2 not saved) |
+| `small`, `turn` gives non-finite value | `rc=1`, 10 result files saved (`small_t*.json`), `t11a=('FAIL', 'NaN/Inf')`, all 9 other small tests PASS |

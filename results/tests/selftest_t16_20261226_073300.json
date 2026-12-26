@@ -1,0 +1,120 @@
+{
+  "command": "selftest",
+  "test": "16",
+  "seed": 2001600,
+  "commit": "dbccdd7",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "16",
+      "name": "x and y swapped in profiles",
+      "added": false,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "16a:F 16b:F 16c:P 16d:F | z=5 mean_x=-0.979 not in [1,2.6]; z=5 mean_y=1.954 not in [-1.6,-0.3]; z=15 mean_x=-0.957 not in [1,2.6]; z=15 mean_y=1.723 not in [-1.6,-0.3]; z=25 mean_x=-0.846 not in [1,2.6]; z=25 mean_y=1.933 not in [-1.6,-0.3]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "x mirrored",
+      "added": false,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "16a:F 16b:P 16c:P 16d:F | start out of range x=[-7.00,3.00] y=[-6.00,4.00]; start missing tails max_x=3.00 min_y=-6.00; first hit out of range x=[-7.00,3.00] y=[-6.00,4.00]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "dose one slice too deep",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "16a:P 16b:F 16c:F 16d:F | slice != first_hits * 125829120; profile sum mismatch at slice 5; profile sum mismatch at slice 15; profile sum mismatch at slice 25",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "x profile one bin off",
+      "added": false,
+      "limit": "starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3]",
+      "measured": "16a:F 16b:F 16c:P 16d:F | z=5 mean_x=2.938 not in [1,2.6]; z=15 mean_x=2.686 not in [1,2.6]; z=25 mean_x=2.846 not in [1,2.6]",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "side profiles from next slice",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "16a:P 16b:F 16c:P 16d:F | profile sum mismatch at slice 5; profile sum mismatch at slice 15; profile sum mismatch at slice 25",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "dose picture one x bin off (clamped)",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "16a:P 16b:F 16c:F 16d:F | picture not all in x bin 16 (other_bins=30)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "profiles with 3 cm instead of 2",
+      "added": false,
+      "limit": "profiles=0; picture in x bin 17",
+      "measured": "16a:P 16b:P 16c:F 16d:F | side profiles not all 0",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "photoelectric energy missing in profiles",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "16a:P 16b:F 16c:P 16d:F | profile sum mismatch at slice 5; profile sum mismatch at slice 15; profile sum mismatch at slice 25",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "cutoff energy missing in profiles",
+      "added": false,
+      "limit": "exact sums, x bin 16, y bin 13",
+      "measured": "16a:P 16b:F 16c:P 16d:P | profile sum mismatch at slice 5; profile sum mismatch at slice 15; profile sum mismatch at slice 25",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "slice of first hit used for all later hits",
+      "added": false,
+      "limit": "slices<=0.1%; profiles<=0.5%; picture<=0.5%",
+      "measured": "16a:P 16b:P 16c:P 16d:F | slices=26.7075%, profiles=16.2906%, picture=26.9779%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "16",
+      "name": "x and y bin of first hit used for all later hits",
+      "added": false,
+      "limit": "slices<=0.1%; profiles<=0.5%; picture<=0.5%",
+      "measured": "16a:P 16b:P 16c:P 16d:F | slices=0.0000%, profiles=24.7422%, picture=34.1311%",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}
