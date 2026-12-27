@@ -2137,6 +2137,6 @@ No limit changed.
   3. No project test or compile command failed.
 - Not checked: No real engine (`engine/` is placeholder), no real B1/hidden runs or real `results/b1/` files touched, no `LOCK.csv` or git tags created (Sabian's step 3). Note: the exact `uniform_buffer_usage_invalid` check in `wrapDevice` was added and verified by code inspection/compile, without adding a separate `QUERY_RESOLVE` stub mutant beyond what the prompt asked.
 - Questions: none
-- Time: 24 min · Usage: before used unknown (remaining unknown), after used unknown (remaining unknown), cost unknown
+- Time: 24 min · Usage: before used unknown (remaining unknown), after used 5% (remaining 95%), cost unknown
 - Next: Sabian pushes, then Orchestrator prepares the checker's third review before locking the tests.
 
