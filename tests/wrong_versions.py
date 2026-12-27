@@ -57,12 +57,14 @@ from checks import (
     expected_t15a_counts,
     extract_device_test_shader_hashes,
     judge_job_time_result,
+    judge_stub_harness_mutant,
     judge_stub_t2_mutant,
     judge_stub_t3_mutant,
     judge_stub_t6_mutant,
     judge_stub_t7_mutant,
     judge_stub_t10_mutant,
     judge_stub_t11a_mutant,
+    judge_stub_t17_case,
     judge_stub_t22_mutant,
     kn_cdf_edges,
     parse_canonical_uint_str,
@@ -785,6 +787,13 @@ def _eval_constants_checks() -> list[MutantOutcome]:
             ("TS regex after return does not hide 98765", 'function f() { return /"/; } const u = "http://localhost"; const x = 98765;\n', False),
             ("TS regex after ( and , does not hide 98765", 'foo(/"/, /\'/); const u = "http://localhost"; const x = 98765;\n', False),
             ("TS regex inside ${...} template expr does not hide 98765", 'const s = `${/[/"\']/.test(a)} // not comment`; const x = 98765;\n', False),
+            ("TS for-await regex does not hide 98765", 'for await (const l of y) /"/.test(l); const u = "http://h"; const x = 98765;\n', False),
+            ("TS // comment ends at U+2028", '// hi\u2028const x = 98765;\n', False),
+            ("TS // comment ends at U+2029", '// hi\u2029const x = 98765;\n', False),
+            ("TS // comment ends at CR", '// hi\rconst x = 98765;\n', False),
+            ("TS regex ends at U+2028 (unterminated)", 'const r = /a\u2028b/;\n', False),
+            ("RIGHT TS U+2028 allowed inside quoted string", 'const s = "a\u2028b"; // 98765 in comment\n', True),
+            ("RIGHT TS U+2029 allowed inside single-quoted string", "const s = 'a\u2029b'; // 98765 in comment\n", True),
             ("TS number inside regex literal searched", 'const r = /98765/;\n', False),
             ("TS unterminated regex fails safely", 'const r = /unterminated\n', False),
             ("RIGHT TS division stays division and comment stays free", 'const a = (b + 1) / 2 / (c + 1); // 98765 in comment\n', True),
@@ -793,6 +802,21 @@ def _eval_constants_checks() -> list[MutantOutcome]:
             (d / "engine.ts").write_text(ts_src, encoding="utf-8")
             r_re = check_engine_constants(d)
             outcomes.append(MutantOutcome("constants", lbl, True, exp_pass, r_re.passed, r_re.limit, r_re.measured, "PASS" if exp_pass else "FAIL"))
+
+        # Point 13: WGSL // line comment terminators (U+000A..U+000D, U+0085, U+2028, U+2029)
+        (d / "engine.ts").write_text("export const N = 30;\n", encoding="utf-8")
+        for lbl, wgsl_src in (
+            ("WGSL // comment ends at U+2028", "// hi\u2028const x = 98765;\n"),
+            ("WGSL // comment ends at U+2029", "// hi\u2029const x = 98765;\n"),
+            ("WGSL // comment ends at U+0085", "// hi\u0085const x = 98765;\n"),
+            ("WGSL // comment ends at U+000B", "// hi\x0bconst x = 98765;\n"),
+            ("WGSL // comment ends at U+000C", "// hi\x0cconst x = 98765;\n"),
+            ("WGSL // comment ends at CR", "// hi\rconst x = 98765;\n"),
+        ):
+            (d / "engine.wgsl").write_text(wgsl_src, encoding="utf-8")
+            r_wl = check_engine_constants(d)
+            outcomes.append(MutantOutcome("constants", lbl, True, False, r_wl.passed, r_wl.limit, r_wl.measured, "FAIL"))
+        (d / "engine.wgsl").write_text("const E0 = 510.99891;\n", encoding="utf-8")
     return outcomes
 
 
@@ -1213,6 +1237,45 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     ok_22, je_22 = judge_stub_t22_mutant({"name": "missing cutoff_9 refusal", "shader_sha256": ctrl_sh, "pass": False, "cases": extra_un_cases}, ctrl_sh)
     outcomes.append(MutantOutcome("meta", "stub t22 mutant with extra unrefused case rejected (point 16)", True, False, ok_22, "exact expected refusal only", "; ".join(je_22), "FAIL"))
 
+    # Point 16: harness & device_test mutant judges require deviceLost, scopeErrors (exact prefix), shader_hashes, and valid worst
+    h_name_1 = "harness submit with out-of-bounds copy caught by error scopes"
+    h_name_2 = "device_test submit with validation error caught by scopes"
+    h_name_3 = "device_test device lost during mapAsync caught"
+    h_name_4 = "device_test buffer creation error caught by scopes"
+    h_good_1 = {"name": h_name_1, "pass": False, "deviceLost": False, "scopeErrors": ["stub_bad_submit[validation]: oob"], "shader_hashes": []}
+    h_good_2 = {"name": h_name_2, "pass": False, "deviceLost": False, "scopeErrors": ["validation: oob"], "shader_hashes": list(exp_t3_hashes), "worst": dict(good_t3["worst"])}
+    h_good_3 = {"name": h_name_3, "pass": False, "deviceLost": True, "scopeErrors": [], "shader_hashes": list(exp_t3_hashes), "worst": dict(good_t3["worst"])}
+    h_good_4 = {"name": h_name_4, "pass": False, "deviceLost": False, "scopeErrors": ["validation: bad usage"], "shader_hashes": list(exp_t3_hashes), "worst": dict(good_t3["worst"])}
+    for lbl_h, obj_h, exp_ok_h in (
+        ("RIGHT harness scope mutant accepted (point 16)", h_good_1, True),
+        ("RIGHT device_test submit validation mutant accepted (point 16)", h_good_2, True),
+        ("RIGHT device_test device lost mutant accepted (point 16)", h_good_3, True),
+        ("RIGHT device_test buffer creation mutant accepted (point 16)", h_good_4, True),
+        ("device_test mutant without scopeErrors rejected (point 16)", {k: v for k, v in h_good_2.items() if k != "scopeErrors"}, False),
+        ("device_test mutant without shader_hashes rejected (point 16)", {k: v for k, v in h_good_2.items() if k != "shader_hashes"}, False),
+        ("device_test mutant with empty shader_hashes rejected (point 16)", {**h_good_2, "shader_hashes": []}, False),
+        ("device_test lost mutant with deviceLost=False rejected (point 16)", {**h_good_3, "deviceLost": False}, False),
+        ("harness submit mutant with only internal error rejected (point 16)", {**h_good_1, "scopeErrors": ["stub_bad_submit[internal]: validation word"]}, False),
+        ("device_test submit mutant with only internal error rejected (point 16)", {**h_good_2, "scopeErrors": ["internal: validation word"]}, False),
+        ("device_test buffer mutant with only internal error rejected (point 16)", {**h_good_4, "scopeErrors": ["internal: validation word"]}, False),
+    ):
+        ok_h, je_h = judge_stub_harness_mutant(obj_h, exp_t3_hashes)
+        outcomes.append(MutantOutcome("meta", lbl_h, True, exp_ok_h, ok_h, "strict harness mutant rules", "OK" if ok_h else "; ".join(je_h), "PASS" if exp_ok_h else "FAIL"))
+
+    # Point 16: Test 17 recorder wrong version MUST fail with its own recorder error message
+    t17_clear_ok = {
+        "name": "clearBuffer on uniform buffer",
+        "run": {**good_data, "recorderError": "clearBuffer_on_uniform_buffer"},
+    }
+    t17_clear_wrong = {
+        "name": "clearBuffer on uniform buffer",
+        "run": {**good_data, "recorderError": "copyBufferToBuffer_into_uniform_buffer"},
+    }
+    ok_17r, je_17r, _ = judge_stub_t17_case(t17_clear_ok, sha)
+    outcomes.append(MutantOutcome("meta", "RIGHT stub t17 clearBuffer mutant accepted (point 16)", True, True, ok_17r, "exact recorder error", "OK" if ok_17r else "; ".join(je_17r), "PASS"))
+    ok_17w, je_17w, _ = judge_stub_t17_case(t17_clear_wrong, sha)
+    outcomes.append(MutantOutcome("meta", "stub t17 clearBuffer mutant with other recorder error rejected (point 16)", True, False, ok_17w, "exact recorder error", "; ".join(je_17w), "FAIL"))
+
     # Points 35 & 36: canonical decimal integer text parser
     outcomes.append(MutantOutcome("meta", "RIGHT canonical uint strings ('0', '97999993000000')", True, True, parse_canonical_uint_str("0") == 0 and parse_canonical_uint_str("97999993000000") == 97999993000000, "canonical ASCII digits", "OK", "PASS"))
     for bad_lbl, bad_val in (
@@ -1334,24 +1397,72 @@ def run_t8_selftests(
     # Point 17: dynamically pick a photon without a first scatter in the run (seed-independent!)
     add8("NaN in word 10 of non-scattered photon", True, False, _check_t8_clone({"record_no_scat_nan": True}))
     add8("nonzero word 10 on non-scattered photon", True, False, _check_t8_clone({"record_no_scat_nonzero": True}))
-    # Point 18: 64-bit expectation boundary (dynamically pick row in the run, seed-independent!)
+    # Point 18 / 14: search all 1,000 photons of beam 8a for an f32 place1.z within f32 limit but outside f64 limit (no fallback)
     ref8a_out, ref8a_dbg = t8_refs[0]
     got8a_p18 = simulate(t8_configs[0], table, mode="f32")
-    p18_r_f64 = ref8a_dbg["place1"][:, 2]
-    p18_r_f32 = ref8a_out.record[:, 7].view(np.float32).astype(np.float64)
-    p18_diff = p18_r_f64 - p18_r_f32
-    p18_idx = int(np.argmax(np.abs(p18_diff)))
-    p18_tol = 0.0001 * abs(float(ref8a_dbg["path1"][p18_idx])) + 0.00001
-    sgn = 1.0 if p18_diff[p18_idx] > 0 else -1.0
-    target_val = float(p18_r_f64[p18_idx] - sgn * (p18_tol + 0.5 * abs(float(p18_diff[p18_idx]))))
-    got_f32 = float(np.float32(target_val))
-    if abs(got_f32 - float(p18_r_f64[p18_idx])) > p18_tol and abs(got_f32 - float(p18_r_f32[p18_idx])) <= p18_tol:
-        got8a_p18.record[p18_idx, 7] = np.float32(got_f32).view(np.uint32)
-        add8("uses 64-bit expectation not float32 record", True, False, check_test8_record(got8a_p18, ref8a_out, ref8a_dbg, label="8a"))
+    p18_dbg32 = {
+        "start": ref8a_out.record[:, 1:4].view(np.float32).astype(np.float64),
+        "path1": ref8a_out.record[:, 4].view(np.float32).astype(np.float64),
+        "place1": ref8a_out.record[:, 5:8].view(np.float32).astype(np.float64),
+        "u_type": ref8a_dbg["u_type"],
+        "p_type": ref8a_dbg["p_type"],
+        "min_margin": ref8a_dbg["min_margin"],
+        "cos1": ref8a_out.record[:, 10].view(np.float32).astype(np.float64),
+        "dir1": ref8a_out.record[:, 11:14].view(np.float32).astype(np.float64),
+    }
+    p18_found: tuple[int, np.float32, CheckResult, CheckResult] | None = None
+    for i in range(ref8a_out.record.shape[0]):
+        r64 = float(ref8a_dbg["place1"][i, 2])
+        r32 = float(ref8a_out.record[i, 7].view(np.float32))
+        tol64 = 0.0001 * abs(float(ref8a_dbg["path1"][i])) + 0.00001
+        tol32 = 0.0001 * abs(float(p18_dbg32["path1"][i])) + 0.00001
+        cands = []
+        for edge in (r32 - tol32, r32 + tol32):
+            e32 = np.float32(edge)
+            cands.extend([
+                e32,
+                np.nextafter(e32, np.float32(-np.inf)),
+                np.nextafter(e32, np.float32(np.inf)),
+            ])
+        orig_w7 = got8a_p18.record[i, 7]
+        for cand in cands:
+            cf = float(cand)
+            if abs(cf - r32) <= tol32 and abs(cf - r64) > tol64:
+                got8a_p18.record[i, 7] = cand.view(np.uint32)
+                res64 = check_test8_record(got8a_p18, ref8a_out, ref8a_dbg, label="8a")
+                res32 = check_test8_record(got8a_p18, ref8a_out, p18_dbg32, label="8a")
+                got8a_p18.record[i, 7] = orig_w7
+                err64 = res64.measured.split(" | ", 1)[1] if " | " in res64.measured else ""
+                if (not res64.passed) and err64.startswith("place_ratio=") and ("; " not in err64) and res32.passed:
+                    p18_found = (i, cand, res64, res32)
+                    break
+        if p18_found is not None:
+            break
+    if p18_found is not None:
+        p18_idx, p18_cand, res64, res32 = p18_found
+        res_p18 = CheckResult(
+            test="8a",
+            name="Photon by photon",
+            passed=res64.passed,
+            limit=res64.limit,
+            measured=f"idx={p18_idx}, cand={float(p18_cand):.9g}, f32={'PASS' if res32.passed else 'FAIL'} | {res64.measured}",
+            expected=res64.expected,
+        )
+        add8("uses 64-bit expectation not float32 record", True, False, res_p18)
     else:
-        p18_dbg_copy = {k: v.copy() for k, v in ref8a_dbg.items()}
-        p18_dbg_copy["start"][0, 0] = float(ref8a_out.record[0, 1].view(np.float32)) + 2e-5
-        add8("uses 64-bit expectation not float32 record", True, False, check_test8_record(got8a_p18, ref8a_out, p18_dbg_copy, label="8a"))
+        add8(
+            "uses 64-bit expectation not float32 record",
+            True,
+            False,
+            CheckResult(
+                test="8a",
+                name="Photon by photon",
+                passed=True,
+                limit="find f32 photon within f32 tol and outside f64 tol",
+                measured="no qualifying f32 boundary photon found in 1000 photons",
+                expected="FAIL on place_ratio only",
+            ),
+        )
 
     return secret8, t8_outcomes, t8_meta
 

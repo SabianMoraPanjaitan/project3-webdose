@@ -254,7 +254,7 @@ function wrapDevice(
   const scopeStack: GPUErrorFilter[] = [];
   const observedScopeErrors: string[] = [];
   const recorderErrors: string[] = [];
-  const bufferMeta = new Map<GPUBuffer, { size: number; usage: number; mappedAtCreation: boolean }>();
+  const bufferMeta = new Map<GPUBuffer, { size: number; usage: number }>();
   const uniformBuffers = new Set<GPUBuffer>();
   const bindGroupBinding0 = new Map<GPUBindGroup, { buffer: GPUBuffer; offset: number; size?: number }>();
   let pendingSettings: RecordedSettings | null = null;
@@ -390,7 +390,6 @@ function wrapDevice(
           bufferMeta.set(buf, {
             size: desc.size,
             usage: desc.usage,
-            mappedAtCreation: Boolean(desc.mappedAtCreation),
           });
           if (isUniform) {
             if (uniformBuffers.size >= 1) {
@@ -408,6 +407,9 @@ function wrapDevice(
             }
             if ((desc.usage & GPUBufferUsage.STORAGE) !== 0) {
               recordViolation("uniform_buffer_STORAGE");
+            }
+            if (desc.usage !== (GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST)) {
+              recordViolation(`uniform_buffer_usage_invalid(usage=${desc.usage})`);
             }
             const origMap = buf.mapAsync.bind(buf);
             buf.mapAsync = (mode: GPUMapModeFlags, offset?: number, size?: number) => {
@@ -469,6 +471,17 @@ function wrapDevice(
             }
             return (origCopy as (...a: unknown[]) => void)(...args);
           }) as typeof enc.copyBufferToBuffer;
+          const origCopyTex = enc.copyTextureToBuffer.bind(enc);
+          enc.copyTextureToBuffer = ((
+            source: GPUTexelCopyTextureInfo,
+            destination: GPUTexelCopyBufferInfo,
+            copySize: GPUExtent3DStrict
+          ) => {
+            if (destination?.buffer && isUniformBuffer(destination.buffer)) {
+              recordViolation("copyTextureToBuffer_into_uniform_buffer");
+            }
+            return origCopyTex(source, destination, copySize);
+          }) as typeof enc.copyTextureToBuffer;
           const origClear = enc.clearBuffer.bind(enc);
           enc.clearBuffer = (buffer: GPUBuffer, offset?: number, size?: number) => {
             if (isUniformBuffer(buffer)) {
@@ -1482,11 +1495,14 @@ async function runStubHarnessScopeMutant(device: GPUDevice): Promise<Array<Recor
     src.destroy();
     dst.destroy();
   });
+  const lost1 = (await isDeviceLost(device)) !== null;
   out.push({
     name: "harness submit with out-of-bounds copy caught by error scopes",
     added: true,
     pass: scopeErrors.length === 0,
+    deviceLost: lost1,
     scopeErrors,
+    shader_hashes: [],
   });
 
   // 2) Point 8: a submit inside device_test.ts with a validation mistake -> device_test.ts scopes catch it and return pass: false
@@ -1527,11 +1543,13 @@ async function runStubHarnessScopeMutant(device: GPUDevice): Promise<Array<Recor
     const r = await runDeviceTest(devBadSubmit);
     await w.flushShaders();
     const uniqHashes = Array.from(new Set(w.shaders.map((s) => s.sha256)));
+    const lost2 = (await isDeviceLost(device)) !== null;
     out.push({
       name: "device_test submit with validation error caught by scopes",
       added: true,
       pass: r.pass,
       worst: r.worst,
+      deviceLost: lost2,
       scopeErrors: w.observedScopeErrors.slice(),
       shader_hashes: uniqHashes,
     });
@@ -1571,11 +1589,14 @@ async function runStubHarnessScopeMutant(device: GPUDevice): Promise<Array<Recor
     const r = await runDeviceTest(devLoseOnMap);
     await w.flushShaders();
     const uniqHashes = Array.from(new Set(w.shaders.map((s) => s.sha256)));
+    const lost3 = (await isDeviceLost(freshDev)) !== null;
     out.push({
       name: "device_test device lost during mapAsync caught",
       added: true,
       pass: r.pass,
       worst: r.worst,
+      deviceLost: lost3,
+      scopeErrors: w.observedScopeErrors.slice(),
       shader_hashes: uniqHashes,
     });
   }
@@ -1609,11 +1630,13 @@ async function runStubHarnessScopeMutant(device: GPUDevice): Promise<Array<Recor
     const r = await runDeviceTest(devBadBuf);
     await w.flushShaders();
     const uniqHashes = Array.from(new Set(w.shaders.map((s) => s.sha256)));
+    const lost4 = (await isDeviceLost(device)) !== null;
     out.push({
       name: "device_test buffer creation error caught by scopes",
       added: true,
       pass: r.pass,
       worst: r.worst,
+      deviceLost: lost4,
       scopeErrors: w.observedScopeErrors.slice(),
       shader_hashes: uniqHashes,
     });
@@ -1773,8 +1796,11 @@ async function runStubTest17Checks(
     const rn = randomRunNumber();
     const r = await StubEngine.runWithVariant(w.wrapped, table, { ...base, runNumber: rn, reverseJobs: rev }, variant);
     await w.flushShaders();
+    const rRes = await readBufferWithFiller(device, r.result, RESULT_WORDS);
+    const rRec = await readBufferWithFiller(device, r.record, RECORD_WORDS);
     r.result.destroy(); r.record.destroy();
-    const lost = (await isDeviceLost(device)) !== null;
+    const lost = (await isDeviceLost(device)) !== null || rRes.deviceLost || rRec.deviceLost;
+    const allScopeErrs = [...w.observedScopeErrors, ...rRes.scopeErrors, ...rRec.scopeErrors];
     const shList = w.shaders.map((s) => s.sha256);
     results.push({
       name,
@@ -1783,8 +1809,8 @@ async function runStubTest17Checks(
       run: {
         requested_run_number: rn,
         deviceLost: lost,
-        fillerFound: false,
-        scopeError: w.observedScopeErrors.length > 0 ? w.observedScopeErrors.join("; ") : null,
+        fillerFound: rRes.fillerFound || rRec.fillerFound,
+        scopeError: allScopeErrs.length > 0 ? allScopeErrs.join("; ") : null,
         uncapturedError: uncapturedErrors.length > 0 ? uncapturedErrors.join("; ") : null,
         recorderError: w.recorderError(),
         shaders: shList,
@@ -1806,6 +1832,7 @@ async function runStubTest17Checks(
   await runCase("partial 4-byte uniform write changes beam width", "partial_uniform_write", false);
   await runCase("non-zero offset uniform write", "offset_uniform_write", false);
   await runCase("copyBufferToBuffer into uniform buffer", "copy_into_uniform", false);
+  await runCase("copyTextureToBuffer into uniform buffer", "copy_texture_into_uniform", false);
   await runCase("clearBuffer on uniform buffer", "clear_uniform", false);
   await runCase("second uniform buffer created", "second_uniform_buffer", false);
   await runCase("mappedAtCreation uniform buffer", "mapped_uniform_buffer", false);

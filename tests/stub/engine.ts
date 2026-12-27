@@ -26,6 +26,7 @@ export type StubVariant =
   | "partial_uniform_write"
   | "offset_uniform_write"
   | "copy_into_uniform"
+  | "copy_texture_into_uniform"
   | "clear_uniform"
   | "second_uniform_buffer"
   | "mapped_uniform_buffer"
@@ -270,6 +271,13 @@ export async function runWithVariant(
   const stageCopyBuf = variant === "copy_into_uniform"
     ? device.createBuffer({ size: 64, usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST })
     : null;
+  const stageTex = variant === "copy_texture_into_uniform"
+    ? device.createTexture({
+      size: [1, 1, 1],
+      format: "rgba8unorm",
+      usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST,
+    })
+    : null;
   const indirectBuf = variant === "indirect_dispatch"
     ? device.createBuffer({ size: 12, usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST })
     : null;
@@ -354,6 +362,10 @@ export async function runWithVariant(
     if (variant === "copy_into_uniform" && stageCopyBuf) {
       enc.copyBufferToBuffer(stageCopyBuf, 0, settingsBuf, 0, 64);
     }
+    if (variant === "copy_texture_into_uniform" && stageTex && jobIdx === jobs.length - 1) {
+      device.queue.writeTexture({ texture: stageTex }, new Float32Array([8.0]), { bytesPerRow: 4 }, [1, 1, 1]);
+      enc.copyTextureToBuffer({ texture: stageTex }, { buffer: settingsBuf, offset: 24 }, [1, 1, 1]);
+    }
     if (variant === "clear_uniform" && jobIdx === jobs.length - 1) {
       enc.clearBuffer(settingsBuf, 0, 64);
     }
@@ -379,6 +391,7 @@ export async function runWithVariant(
   settingsBuf.destroy();
   secondSettingsBuf?.destroy();
   stageCopyBuf?.destroy();
+  stageTex?.destroy();
   indirectBuf?.destroy();
   return { result, record };
 }

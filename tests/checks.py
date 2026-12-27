@@ -353,7 +353,7 @@ def _strip_wgsl_comments(text: str) -> tuple[str, list[str]]:
         if depth == 0 and ch == "/" and nxt == "/":
             out.append(" ")
             i += 2
-            while i < n and text[i] != "\n":
+            while i < n and text[i] not in _WGSL_LINE_ENDS:
                 i += 1
             continue
         if ch == "/" and nxt == "*":
@@ -378,7 +378,10 @@ _TS_REGEX_PRECEDING_KEYWORDS = frozenset({
     "instanceof", "new", "of", "await", "yield", "do", "else",
     "export", "default",
 })
-_TS_CTRL_PAREN_KEYWORDS = frozenset({"if", "while", "for", "with"})
+_TS_CTRL_PAREN_KEYWORDS = frozenset({"if", "while", "for", "for_await", "with"})
+_TS_LINE_ENDS = frozenset({"\n", "\r", "\u2028", "\u2029"})
+_TS_STRING_LINE_ENDS = frozenset({"\n", "\r"})
+_WGSL_LINE_ENDS = frozenset({"\n", "\x0b", "\x0c", "\r", "\x85", "\u2028", "\u2029"})
 
 
 def _is_ts_ident_start(ch: str) -> bool:
@@ -418,7 +421,7 @@ def _strip_ts_comments(text: str) -> tuple[str, list[str]]:
                 out.append(nxt)
                 i += 2
                 continue
-            if in_quote in ("'", '"') and ch in ("\n", "\r"):
+            if in_quote in ("'", '"') and ch in _TS_STRING_LINE_ENDS:
                 scan_errors.append("unterminated_ts_string")
                 in_quote = None
                 out.append(ch)
@@ -453,7 +456,7 @@ def _strip_ts_comments(text: str) -> tuple[str, list[str]]:
         if ch == "/" and nxt == "/":
             out.append(" ")
             i += 2
-            while i < n and text[i] != "\n":
+            while i < n and text[i] not in _TS_LINE_ENDS:
                 i += 1
             continue
 
@@ -481,10 +484,10 @@ def _strip_ts_comments(text: str) -> tuple[str, list[str]]:
                 closed = False
                 while i < n:
                     rc = text[i]
-                    if rc in ("\n", "\r"):
+                    if rc in _TS_LINE_ENDS:
                         break
                     if rc == "\\":
-                        if i + 1 < n and text[i + 1] not in ("\n", "\r"):
+                        if i + 1 < n and text[i + 1] not in _TS_LINE_ENDS:
                             out.append(rc)
                             out.append(text[i + 1])
                             i += 2
@@ -541,7 +544,10 @@ def _strip_ts_comments(text: str) -> tuple[str, list[str]]:
                 i += 1
             word = text[start:i]
             out.append(word)
-            if not prev_was_dot and word in _TS_REGEX_PRECEDING_KEYWORDS:
+            if not prev_was_dot and prev_kw == "for" and word == "await":
+                can_start_regex = False
+                prev_kw = "for_await"
+            elif not prev_was_dot and word in _TS_REGEX_PRECEDING_KEYWORDS:
                 can_start_regex = True
                 prev_kw = word
             elif not prev_was_dot and word in _TS_CTRL_PAREN_KEYWORDS:
@@ -2282,10 +2288,30 @@ STUB_T11A_MUTANT_SPECS: dict[str, dict[str, Any]] = {
 }
 
 STUB_HARNESS_MUTANT_SPECS: dict[str, dict[str, Any]] = {
-    "harness submit with out-of-bounds copy caught by error scopes": {"kind": "harness_scope"},
-    "device_test submit with validation error caught by scopes": {"kind": "device_test_error"},
-    "device_test device lost during mapAsync caught": {"kind": "device_test_error"},
-    "device_test buffer creation error caught by scopes": {"kind": "device_test_error"},
+    "harness submit with out-of-bounds copy caught by error scopes": {
+        "kind": "harness_scope",
+        "device_lost": False,
+        "scope_prefix": "stub_bad_submit[validation]:",
+        "expect_shaders": "empty",
+    },
+    "device_test submit with validation error caught by scopes": {
+        "kind": "device_test_error",
+        "device_lost": False,
+        "scope_prefix": "validation:",
+        "expect_shaders": "non_empty_committed",
+    },
+    "device_test device lost during mapAsync caught": {
+        "kind": "device_test_error",
+        "device_lost": True,
+        "scope_prefix": None,
+        "expect_shaders": "non_empty_committed",
+    },
+    "device_test buffer creation error caught by scopes": {
+        "kind": "device_test_error",
+        "device_lost": False,
+        "scope_prefix": "validation:",
+        "expect_shaders": "non_empty_committed",
+    },
 }
 
 STUB_T17_CASE_SPECS: dict[str, dict[str, Any]] = {
@@ -2297,13 +2323,14 @@ STUB_T17_CASE_SPECS: dict[str, dict[str, Any]] = {
     "wrong workgroups y dimension": {"expect_pass": False, "reverse": False, "must_contain": "dispatch/workgroups mismatch"},
     "wrong photons per job count": {"expect_pass": False, "reverse": False, "must_contain": "job_photons mismatch"},
     "wrong settings in later job": {"expect_pass": False, "reverse": False, "must_contain": "settings mismatch"},
-    "partial 4-byte uniform write changes beam width": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
-    "non-zero offset uniform write": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
-    "copyBufferToBuffer into uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
-    "clearBuffer on uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
-    "second uniform buffer created": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
-    "mappedAtCreation uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
-    "dispatchWorkgroupsIndirect used": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error"},
+    "partial 4-byte uniform write changes beam width": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:partial_or_offset_uniform_write(offset=24, size=4)"},
+    "non-zero offset uniform write": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:partial_or_offset_uniform_write(offset=16, size=64)"},
+    "copyBufferToBuffer into uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:copyBufferToBuffer_into_uniform_buffer"},
+    "copyTextureToBuffer into uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:copyTextureToBuffer_into_uniform_buffer"},
+    "clearBuffer on uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:clearBuffer_on_uniform_buffer"},
+    "second uniform buffer created": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:second_uniform_settings_buffer_created"},
+    "mappedAtCreation uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:uniform_buffer_mappedAtCreation"},
+    "dispatchWorkgroupsIndirect used": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:dispatchWorkgroupsIndirect_forbidden"},
 }
 
 STUB_T22_RIGHT_CASES: tuple[str, ...] = (
@@ -2629,11 +2656,34 @@ def judge_stub_harness_mutant(entry: Any, committed_t3_hashes: list[str]) -> tup
     errs: list[str] = []
     if not isinstance(entry.get("pass"), bool) or entry["pass"] is not False:
         errs.append("expected_pass_false")
-    if spec["kind"] == "harness_scope":
-        se = entry.get("scopeErrors")
-        if not isinstance(se, list) or len(se) == 0 or not all(isinstance(x, str) and x.strip() for x in se):
-            errs.append("missing_scopeErrors")
-    elif spec["kind"] == "device_test_error":
+
+    # All four entries MUST send deviceLost (bool) and scopeErrors (list of non-empty strings)
+    exp_lost = bool(spec["device_lost"])
+    if "deviceLost" not in entry or not isinstance(entry["deviceLost"], bool):
+        errs.append("missing_or_invalid_deviceLost")
+    elif entry["deviceLost"] is not exp_lost:
+        errs.append(f"deviceLost_mismatch(got={entry['deviceLost']}, exp={exp_lost})")
+
+    se = entry.get("scopeErrors")
+    scope_prefix = spec["scope_prefix"]
+    if "scopeErrors" not in entry or not isinstance(se, list) or not all(isinstance(x, str) and x.strip() for x in se):
+        errs.append("missing_or_invalid_scopeErrors")
+    elif scope_prefix is not None:
+        if not any(x.startswith(scope_prefix) for x in se):
+            errs.append(f"missing_scopeError_prefix:{scope_prefix}")
+
+    sh_list = entry.get("shader_hashes")
+    exp_sh = spec["expect_shaders"]
+    if exp_sh == "empty":
+        if not isinstance(sh_list, list) or len(sh_list) != 0:
+            errs.append("expected_empty_shader_hashes")
+    else:
+        if not isinstance(sh_list, list) or len(sh_list) == 0:
+            errs.append("missing_or_empty_shader_hashes")
+        elif not all(isinstance(h, str) and h in committed_t3_hashes for h in sh_list):
+            errs.append("unexpected_shader_hash_in_device_test_error")
+
+    if spec["kind"] == "device_test_error":
         # Must fail with pass=False even though all 8 math metrics are present, finite, and within limits
         worst = entry.get("worst")
         if not isinstance(worst, dict) or set(worst.keys()) != set(TEST3_WORST_LIMITS.keys()):
@@ -2643,9 +2693,6 @@ def judge_stub_harness_mutant(entry: Any, committed_t3_hashes: list[str]) -> tup
                 fv = _as_float(worst[k])
                 if not math.isfinite(fv) or fv > lim:
                     errs.append(f"expected_finite_within_limit:{k}={fv}")
-        sh_list = entry.get("shader_hashes")
-        if not isinstance(sh_list, list) or not all(isinstance(h, str) and h in committed_t3_hashes for h in sh_list):
-            errs.append("unexpected_shader_hash_in_device_test_error")
     return len(errs) == 0, errs
 
 
@@ -2682,7 +2729,11 @@ def judge_stub_t17_case(entry: Any, stub_engine_shader_sha: str) -> tuple[bool, 
             judge_errs.append("mutant_passed_verify_engine_run_meta")
         else:
             must_sub = str(spec_meta["must_contain"])
-            if not any(must_sub in e for e in meta_errs):
+            if must_sub.startswith("recorder_error:"):
+                needle = must_sub.split(":", 1)[1]
+                if not any("recorder_error" in e and needle in e for e in meta_errs):
+                    judge_errs.append(f"wrong_failure_reason(expected '{must_sub}', got {meta_errs})")
+            elif not any(must_sub in e for e in meta_errs):
                 judge_errs.append(f"wrong_failure_reason(expected '{must_sub}', got {meta_errs})")
     return len(judge_errs) == 0, judge_errs, meta_errs
 

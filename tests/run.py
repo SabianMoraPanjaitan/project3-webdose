@@ -1236,12 +1236,17 @@ def cmd_stub() -> int:
                 "test": "harness_scopes",
                 "name": m.get("name", "") if isinstance(m, dict) else "",
                 "added": bool(m.get("added", True)) if isinstance(m, dict) else True,
+                "deviceLost": m.get("deviceLost") if isinstance(m, dict) else None,
+                "scopeErrors": m.get("scopeErrors") if isinstance(m, dict) else None,
                 "shader_hashes": m.get("shader_hashes", []) if isinstance(m, dict) else [],
                 "status": "FAIL" if ok_h else "PASS",
                 "expected": "FAIL",
                 "ok": ok_h,
                 "judge_errors": j_errs,
-                "measured": str(m.get("scopeErrors") if (isinstance(m, dict) and "scopeErrors" in m) else (m.get("worst") if isinstance(m, dict) else "missing")),
+                "measured": (
+                    f"deviceLost={m.get('deviceLost')}, scopeErrors={m.get('scopeErrors')}, "
+                    f"shaders={len(m.get('shader_hashes')) if isinstance(m.get('shader_hashes'), list) else m.get('shader_hashes')}"
+                ) if isinstance(m, dict) else "missing",
                 "limit": "3 error scopes and post-mapAsync device.lost catch GPU errors",
             })
 

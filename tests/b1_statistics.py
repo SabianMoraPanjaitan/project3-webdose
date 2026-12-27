@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import math
-import re
 import subprocess
 import sys
 from collections.abc import Callable
@@ -13,6 +12,7 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
+from checks import parse_canonical_uint_str
 from reference import COUNTS_PER_KEV, SLICE_MASS_G, SLICES, counts_vec
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -175,20 +175,8 @@ REQUIRED_B1_LEN900_NUMS = ("picture_keV",)
 REQUIRED_B1_LEN900_COUNT_STRS = ("picture_counts",)
 
 
-_CANONICAL_UINT_RE = re.compile(r"0|[1-9][0-9]*")
-
-
 def _is_int_strict(v: Any) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
-
-
-def _parse_count_int(v: Any) -> int | None:
-    """Point 36 (section 11.1): exact counts must be canonical ASCII non-negative decimal text."""
-    if not isinstance(v, str):
-        return None
-    if not _CANONICAL_UINT_RE.fullmatch(v):
-        return None
-    return int(v)
 
 
 def _is_finite_num(v: Any) -> bool:
@@ -228,7 +216,7 @@ def check_b1_engine_92(
     for k in REQUIRED_B1_COUNT_STRS:
         if k not in d:
             errs.append(f"missing_field:{k}")
-        elif _parse_count_int(d[k]) is None:
+        elif parse_canonical_uint_str(d[k]) is None:
             errs.append(f"invalid_field:{k}")
 
     for k in REQUIRED_B1_STRS:
@@ -266,13 +254,13 @@ def check_b1_engine_92(
     for k in REQUIRED_B1_LEN30_COUNT_STRS:
         if k not in d:
             errs.append(f"missing_field:{k}")
-        elif not isinstance(d[k], list) or len(d[k]) != SLICES or any(_parse_count_int(x) is None for x in d[k]):
+        elif not isinstance(d[k], list) or len(d[k]) != SLICES or any(parse_canonical_uint_str(x) is None for x in d[k]):
             errs.append(f"bad_length_or_type:{k}")
 
     for k in REQUIRED_B1_LEN180_COUNT_STRS:
         if k not in d:
             errs.append(f"missing_field:{k}")
-        elif not isinstance(d[k], list) or len(d[k]) != SLICES * 6 or any(_parse_count_int(x) is None for x in d[k]):
+        elif not isinstance(d[k], list) or len(d[k]) != SLICES * 6 or any(parse_canonical_uint_str(x) is None for x in d[k]):
             errs.append(f"bad_length_or_type:{k}")
 
     for k in REQUIRED_B1_LEN900_NUMS:
@@ -284,7 +272,7 @@ def check_b1_engine_92(
     for k in REQUIRED_B1_LEN900_COUNT_STRS:
         if k not in d:
             errs.append(f"missing_field:{k}")
-        elif not isinstance(d[k], list) or len(d[k]) != SLICES * 30 or any(_parse_count_int(x) is None for x in d[k]):
+        elif not isinstance(d[k], list) or len(d[k]) != SLICES * 30 or any(parse_canonical_uint_str(x) is None for x in d[k]):
             errs.append(f"bad_length_or_type:{k}")
 
     # Seed & photons checks
@@ -301,7 +289,7 @@ def check_b1_engine_92(
     # Finished & photon sum (exact)
     if _is_int_strict(d.get("n_finished")) and d["n_finished"] != photons:
         errs.append("rule_92:finished_mismatch")
-    p_sum = _parse_count_int(d.get("photon_sum"))
+    p_sum = parse_canonical_uint_str(d.get("photon_sum"))
     if p_sum is not None:
         exp_sum = photons * (photons - 1) // 2
         if p_sum != exp_sum:
@@ -319,8 +307,8 @@ def check_b1_engine_92(
     # Exact energy conservation via integer counts
     e_keV = expected_energy_keV if expected_energy_keV is not None else d.get("photon_energy_keV")
     sc_raw = d.get("slice_counts")
-    sc_ints = [_parse_count_int(x) for x in sc_raw] if isinstance(sc_raw, list) and len(sc_raw) == SLICES else None
-    lc_int = _parse_count_int(d.get("left_counts"))
+    sc_ints = [parse_canonical_uint_str(x) for x in sc_raw] if isinstance(sc_raw, list) and len(sc_raw) == SLICES else None
+    lc_int = parse_canonical_uint_str(d.get("left_counts"))
     if sc_ints is not None and all(x is not None for x in sc_ints) and lc_int is not None and _is_finite_num(e_keV):
         e_counts = int(counts_vec(np.array([np.float32(float(e_keV))], dtype=np.float32), np.float32)[0])
         exp_e = photons * e_counts
@@ -330,7 +318,7 @@ def check_b1_engine_92(
 
     # Picture column sums equal each slice
     pc_raw = d.get("picture_counts")
-    pc_ints = [_parse_count_int(x) for x in pc_raw] if isinstance(pc_raw, list) and len(pc_raw) == SLICES * 30 else None
+    pc_ints = [parse_canonical_uint_str(x) for x in pc_raw] if isinstance(pc_raw, list) and len(pc_raw) == SLICES * 30 else None
     if pc_ints is not None and all(x is not None for x in pc_ints) and sc_ints is not None and all(x is not None for x in sc_ints):
         for k in range(SLICES):
             col_sum = sum(int(pc_ints[30 * k + bx]) for bx in range(30) if pc_ints[30 * k + bx] is not None)
@@ -430,7 +418,7 @@ def check_engine_runs_list(
         elif any(x != 0 for x in ev):
             errs.append(f"engine[{i}]: rule_92:error_words_nonzero")
         sc = d.get("slice_counts")
-        sc_ints = [_parse_count_int(x) for x in sc] if isinstance(sc, list) and len(sc) == SLICES else None
+        sc_ints = [parse_canonical_uint_str(x) for x in sc] if isinstance(sc, list) and len(sc) == SLICES else None
         if sc_ints is None or any(x is None for x in sc_ints):
             errs.append(f"engine[{i}]: missing_or_invalid_slice_counts")
         else:
@@ -975,7 +963,7 @@ def run_selftest() -> tuple[int, list[dict[str, Any]]]:
         record(f"slice_counts_{bad_lbl}_rejected", False, bool(r_bf["pass"]), str(r_bf.get("pre_errors", [])))
 
     # Zero itself ("0") is canonical; "00" is not
-    record("canonical_zero_ok_double_zero_bad", True, (_parse_count_int("0") == 0) and (_parse_count_int("00") is None), "0 ok, 00 rejected")
+    record("canonical_zero_ok_double_zero_bad", True, (parse_canonical_uint_str("0") == 0) and (parse_canonical_uint_str("00") is None), "0 ok, 00 rejected")
 
     # Point 4: commit_validator rejects bad commit before comparison
     eng_c4 = copy.deepcopy(eng_eq)
