@@ -3,7 +3,7 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (27 Dec 2026): steps 0 and 1 of the build are done, step 2 (Astra checks the tests) is in its third round
+## Where we are (27 Dec 2026): steps 0 and 1 of the build are done, step 2 (the tests get checked): one more fix round, then Astra's third check
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
@@ -70,13 +70,13 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 **4. Build** our engine, following that methodology
 - How we work, chosen by Sabian (23 Dec 2026): one AI writes a full prompt per step, a second AI checks it against `METHODOLOGY.md` and reads the research when unsure, a bad prompt goes back and is checked again, Sabian pastes a good one into the building agent, and the test result goes back to the first AI. Details: `LOG.md`, 23 Dec. Full draft with the graph: `ORCHESTRATOR_DRAFT.md`, only on Sabian's laptop
 - [x] Two folders for the prompt loop, only on Sabian's laptop (25 Dec): the orchestrator (Claude Opus 5.6, high) pulls the results from GitHub and writes the prompt, the prompt maker (Claude Opus 5.6, medium) checks it against the methodology. Not tried yet
-- [x] Three folders for the AIs that do the steps: builder = Claude Opus 5.6 low, tester = Gemini Helium high (Gemini Neon high since step 1 try 5, Sabian, 26 Dec), checker = GPT Astra (decided by Sabian, 25 Dec). With one template per step and a scoreboard: 51 limits copied from the methodology, 4 gates, a score out of 100. The scoreboard is tested with made-up results, the loop isn't tried yet
+- [x] Three folders for the AIs that do the steps: builder = Claude Opus 5.6 low, tester = Gemini Helium high (Gemini Neon high from step 1 try 5 to step 2 try 3, then Helium again since step-02_v8, Sabian, 27 Dec), checker = GPT Astra (decided by Sabian, 25 Dec). With one template per step and a scoreboard: 51 limits copied from the methodology, 4 gates, a score out of 100. The scoreboard is tested with made-up results, the loop isn't tried yet
 - [x] Skills for all five roles, from one source: a protocol before and after every prompt, a task brief, and one each for building, testing, checking and finding the cause of a failure. The orchestrator names them in the prompt and the AIs start them, not Sabian (25 Dec)
 - [x] One command for every agent, `read-project3`. A script puts a prompt that passed its review into the agent's folder (25 Dec)
 - [x] Step 0: tools, layout.json, empty engine.ts, attempts for run_b1.sh. Checked by Claude in the planning chat (25 Dec)
 - [x] First run on the RTX 3050. `log` is slightly less exact than the standard asks, limit raised from 3 to 4 ULP by Sabian, before the lock (25 Dec)
 - [x] Step 1: the tests are written. Passed in try 5 (26 Dec)
-- [ ] Step 2: Astra compared the tests with the methodology and found 34 differences (26 Dec). Second check: 12 (27 Dec). The tester fixes the rest, then the third check, with the new rule for what may stay (section 10). After that Sabian locks them (step 3). Target 31 Dec
+- [ ] Step 2: Astra compared the tests with the methodology and found 34 differences (26 Dec). Second check: 12 (27 Dec). The tester fixed those. 8 Claude agents read all tests and found 27 more small gaps: 24 get fixed (27 Dec), then the third check, with the new rule for what may stay (section 10). After that Sabian locks them (step 3). Target 31 Dec
 - [x] `LOG.md` and `AI_MISTAKES.md` have one home, the repo. Agents write there, `publish.py` only copies them back and stops if the Windows copy has lines of its own (25 Dec)
 
 **5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)

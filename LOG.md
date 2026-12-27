@@ -2140,3 +2140,41 @@ No limit changed.
 - Time: 24 min · Usage: before used unknown (remaining unknown), after used 5% (remaining 95%), cost unknown
 - Next: Sabian pushes, then Orchestrator prepares the checker's third review before locking the tests.
 
+## 2026-12-27 23:38 · Step 2, before the third check · full read by 8 agents, and decisions by Sabian, written down by Claude in the planning chat
+
+**What was done:** six Claude agents each read one part of the tests (copy of commit 607fb0f, before step-02_v8), with one question: could a wrong engine, or a test that didn't measure anything, still end in PASS? Two more agents then tried to prove every point wrong. Nothing ran in Chrome or on the card.
+
+**Result:** 27 gaps, 21 confirmed, 6 partly. The agents found none that lets a wrong dose into B1. The reference gave exactly the same numbers as a second version that one agent wrote from sections 7.3 and 7.4 (9 cases). Claude in the planning chat didn't run their scripts again. All eight are the same kind of AI as the one that wrote the methodology, so this doesn't replace the third check by Astra.
+
+**Sabian: 24 get fixed in one round, then the third check.**
+
+| No. | Gap | Where the rule is now |
+|---|---|---|
+| 1, 2 | the check for unsourced numbers only reads four file names, and a row without a source counts as sourced | 9.1 |
+| 3 | not clear if `gap` comes from the rounded numbers | 7.1 |
+| 6 | `page` accepts an old `dose.json` and an old result of test 9 | 10 |
+| 7 | after a new `lock 1` without `lock 2`, the harness isn't locked and nobody says so | 10, step 5b |
+| 8 | `hidden` works out the noise check, but doesn't show it | 13 |
+| 9 | an answer from an old Chrome window counts as the new one | 9.1 |
+| 10 | a `run()` that throws away errors after a submit passes test 22 | 9.3, 9.4 |
+| 11, 12, 24 | the harness only knows one form of the bind group, one order of the steps and one name of the entry point, and the methodology didn't say which | 7.4, 7.5 |
+| 13 | for one planted mistake the harness writes the NaN itself | 9.1 |
+| 14, 21 | test 15 b) doesn't see a stopped photon that goes on, or a wrong length in `turn` | 9.3, 9.4 |
+| 15 | test 22 doesn't try every refusal of 7.5 | 9.3 |
+| 16, 17, 23 | three planted mistakes aren't quite what their name says | 9.4 |
+| 18, 19 | no wrong version fails only on the type in test 8, and only on the average x in 16 a) | 9.4 |
+| 20 | nobody checks the photon number in the record | 9.3 |
+| 22 | side profiles that lose their first or last bin pass 16 d) | 9.3 |
+| 25 | nobody calls `shaderText()` | 9.1 |
+| 27 | step 8 doesn't look at the page after an error | 10, step 8 |
+
+**These three stay, because nothing wrong gets through in the end:**
+- 4: `mu` without its row limits passes test 4. From 10 to 511 keV it gives exactly the same values. The checker compares `mu` with 7.3 in step 8.
+- 5: `floor(x + 15)` instead of the rule in 7.3 passes `quick`, but `big` almost surely stops it (chance to miss it: about 1 in 7,000, calculated). Step 8 also searches for it.
+- 26: a forgotten constant for the workgroup size passes one line of test 17, but `full` fails.
+
+**Also decided (27 Dec, 23:28, in the orchestrator chat):** the answer of the test program itself is missing the run number that was asked for, whether filler was found, or a readable record, and no rule of 9.2 is broken: the run is `NOT FINISHED`. Now in 11.1.
+
+**Changed in `METHODOLOGY.md`:** only the sections in the table, and 11.1. No limit is looser. New checks came in: more refusals, the edge bins, the photon number in the record, and in 15 b) the other counters and words 14 and 15.
+
+**The tester is Gemini Helium high again,** since step-02_v8 (Sabian, 27 Dec). Claude looked at that round from the saved files: 360 checks in `selftest` and 74 wrong versions in `stub`, all right, none of the older ones gone, no limit changed.
