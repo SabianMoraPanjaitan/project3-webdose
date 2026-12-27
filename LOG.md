@@ -2074,3 +2074,69 @@ Closes the open point of the entry before this one. The tester already built bot
 | One of the files in the list of 11.1 differs between the commit of a saved run and the tag | `b1` compares nothing, Sabian decides. For the hidden case the same, only for `engine/`. Now in section 11.1 |
 
 No limit changed.
+
+## 2026-12-27 23:11 · Step 2, try 4 · tester, Gemini Helium, high
+- Prompt: `step-02_v8`
+- Result: PASS
+- Numbers:
+
+| What | Measured | Limit | Result file |
+|---|---|---|---|
+| Wrong versions passing `selftest` (9.4 + added) | 0 / 360 checks | 0 | `results/tests/selftest_summary_20261227_231106.json` |
+| `b1_statistics.py` wrong answers (11.2) | 0 / 24 cases | 0 | `results/tests/selftest_summary_20261227_231106.json` |
+| Wrong versions passing `stub` on `nvidia` (`ampere`, driver `610.91`, Chrome `159.0.8154.113`) | 0 / 74 wrong versions (all 74 failed on intended condition) | 0 | `results/tests/stub_harness_mutants_20261227_225336.json`, `stub_t17_20261227_225336.json`, `stub_t22_20261227_225336.json`, `stub_t{2,3,6,7,10,11a}_mutants_20261227_225336.json` |
+| Test 3 worst right-GPU metric (`log_unit_ulp_out`) | `3.33` ULP (`log_energy_ulp=1.87`, `exp_ulp_ratio=0.609`, `log_unit_abs_mid=1.74e-07`) | `<= 4.0` ULP (all 8 metrics within limit) | `results/tests/stub_t3_20261227_225336.json` |
+| Test 1, 2, 4, 5, 6, 7, 10, 11a, 15a, 22 right (stub, NOT an engine pass) | All PASS (T7 `chi2=114.86<180.8`, T10 `chi2=58.52<111.1`, T11a `chi2=53.62<89.9`, T22 27/27 refused) | Section 9.3 limits | `results/tests/stub_t*_20261227_225336.json` |
+| Point 14 Test 8 20-seed check | 20/20 PASS (right PASS, 23/23 wrong failed, all `p18` failed on `place_ratio` only with `f32=PASS`) | 0 slipped | Table below (scratch script deleted) |
+| TypeScript compile (`tsc -p .`) | 0 errors | 0 errors | stdout/exit `0` |
+
+- Six parts fixed:
+
+| Part | Point | What changed (file and line) | Proof (result file or shortened output) |
+|---|---|---|---|
+| 1 | 14 | `tests/wrong_versions.py:1400-1461`: removed the `start` shift `else` fallback for `"uses 64-bit expectation not float32 record"`. Loops all 1,000 photons of beam 8 a), tests `np.float32` neighbors at both edges of the f32 place limit, verifies the mutated record fails against 64-bit **only** on `place_ratio` and passes against 32-bit expectations (`p18_dbg32`), and fails `selftest` loudly if none is found. Audited all other `else:` branches in `tests/wrong_versions.py` (only lines 376, 385, 481, 558 — none is a fallback mistake under the same name). | `results/tests/selftest_t8_20261227_231106.json` (`seed=2260284373`, `idx=1, cand=22.4693089, f32=PASS | ... | place_ratio=1.0002>1`, 24/24 ok) + 20-seed table below |
+| 2 | 16 | `tests/checks.py:2291-2339,2648-2745`: `STUB_HARNESS_MUTANT_SPECS` and `judge_stub_harness_mutant` now require `deviceLost` (bool) and `scopeErrors` (list of non-empty strings) on all 4 entries, strict prefix matching (`stub_bad_submit[validation]:` for case 1, `validation:` for cases 2 & 4), empty `shader_hashes` for case 1, and non-empty committed `shader_hashes` for cases 2–4. `STUB_T17_CASE_SPECS` and `judge_stub_t17_case` now require each recorder mutant's own `recorder_error:<exact message>`. `tests/harness.ts:1490-1635`: all 4 harness mutant entries send `deviceLost`, `scopeErrors`, and `shader_hashes`. `tests/run.py:1235-1255`: records `deviceLost`, `scopeErrors`, and shader count in `stub_harness_mutants`. `tests/wrong_versions.py:1199-1236`: added 13 new `selftest` checks (4 right harness + 7 refused harness + 1 right / 1 refused `clearBuffer` recorder). | `results/tests/selftest_tmeta_20261227_231106.json` (all 13 new Point 16 checks `ok=true`); `results/tests/stub_harness_mutants_20261227_225336.json` (4/4 `ok=true`, `judge_errors=[]`); `results/tests/stub_t17_20261227_225336.json` (16/16 `ok=true`, `judge_errors=[]`) |
+| 3 | 38 | `tests/harness.ts:1797-1823`: replaced hardcoded `fillerFound: false` in `runStubTest17Checks` with real `readBufferWithFiller` readback of both `result` and `record`, propagating `fillerFound`, `deviceLost`, and `scopeErrors` from both readbacks. Checked rest of `tests/harness.ts` for hardcoded status flags: only line 214 remains (the intentional `ignoreFiller` Test 22 mutant) and lines 1980–1982 (initial `payload` fields set to `null` before being populated). | `results/tests/stub_t17_20261227_225336.json` (16/16 cases executed real readback, 2 right PASS, 14 mutants FAIL on intended condition) |
+| 4 | 10 | `tests/harness.ts:412-414,475-485`: added exact uniform buffer usage check (`UNIFORM | COPY_DST` only) and wrapped `copyTextureToBuffer` to record `copyTextureToBuffer_into_uniform_buffer`. `tests/stub/engine.ts:29,274-280,365-368,386`: added a stub variant that writes 4 bytes to a texture and copies it into the settings buffer at byte 24 on the last job. `tests/harness.ts:1836` and `tests/checks.py:2330` register and require `recorder_error:copyTextureToBuffer_into_uniform_buffer`. | `results/tests/stub_t17_20261227_225336.json` (`"copyTextureToBuffer into uniform buffer"`: `status=FAIL`, `ok=true`, `meta_errors=["17_stub: recorder_error (copyTextureToBuffer_into_uniform_buffer)"]`) |
+| 5 | 13 | `tests/checks.py:356,381-385,421,459,487-490,547-550`: added `_TS_LINE_ENDS` (U+000A, U+000D, U+2028, U+2029), `_TS_STRING_LINE_ENDS` (U+000A, U+000D so U+2028/U+2029 remain valid inside `'`/`"` strings), `_WGSL_LINE_ENDS` (U+000A..U+000D, U+0085, U+2028, U+2029), and `for_await` handling in `_TS_CTRL_PAREN_KEYWORDS` so a regex after `for await (...)` is recognized. `tests/wrong_versions.py:780-810`: added 13 new `selftest` checks covering `for await` regex, TS/WGSL Unicode line terminators, CR/VT/FF, U+2028/U+2029 inside TS strings, and regex ending at U+2028. | `results/tests/selftest_tconstants_20261227_231106.json` (all 13 new Point 13 checks `ok=true`) |
+| 6 | leftovers | `tests/b1_statistics.py:15` (and 11 call sites): removed duplicate `_CANONICAL_UINT_RE` / `_parse_count_int` and unused `import re`, importing `parse_canonical_uint_str` from `tests/checks.py`. `tests/harness.ts:257,390-393`: removed unused `mappedAtCreation` field from `bufferMeta` (kept the `uniform_buffer_mappedAtCreation` check on `desc.mappedAtCreation`). | `grep` confirmed 0 `_parse_count_int`/`_CANONICAL_UINT_RE` left in `tests/*.py`; `selftest_summary_20261227_231106.json` (`b1_stats_wrong=0`); `stub_t17_20261227_225336.json` (`"mappedAtCreation uniform buffer"` `ok=true`) |
+
+- Point 14: 20 drawn Test 8 seeds (scratch script in `build/`, deleted after run):
+
+| # | Drawn seed | Right ref | Wrong versions failed | `uses 64-bit expectation not float32 record` (`p18`) |
+|---|---|---|---|---|
+| 1 | 758526573 | PASS | 23 / 23 | `idx=0, cand=4.57863903, f32=PASS, place_ratio=1.0002>1` |
+| 2 | 1516075551 | PASS | 23 / 23 | `idx=0, cand=6.15575409, f32=PASS, place_ratio=1.0002>1` |
+| 3 | 2426724537 | PASS | 23 / 23 | `idx=10, cand=6.09054899, f32=PASS, place_ratio=1.0001>1` |
+| 4 | 2798372686 | PASS | 23 / 23 | `idx=0, cand=6.67656326, f32=PASS, place_ratio=1.0002>1` |
+| 5 | 414905296 | PASS | 23 / 23 | `idx=5, cand=13.8039389, f32=PASS, place_ratio=1.0002>1` |
+| 6 | 1824586974 | PASS | 23 / 23 | `idx=4, cand=1.67618597, f32=PASS, place_ratio=1.0000>1` |
+| 7 | 2318441306 | PASS | 23 / 23 | `idx=0, cand=4.54035711, f32=PASS, place_ratio=1.0003>1` |
+| 8 | 1351850743 | PASS | 23 / 23 | `idx=0, cand=29.1829929, f32=PASS, place_ratio=1.0001>1` |
+| 9 | 2393995217 | PASS | 23 / 23 | `idx=1, cand=18.4631691, f32=PASS, place_ratio=1.0001>1` |
+| 10 | 2549011746 | PASS | 23 / 23 | `idx=6, cand=9.296772, f32=PASS, place_ratio=1.0002>1` |
+| 11 | 925101085 | PASS | 23 / 23 | `idx=5, cand=4.89326, f32=PASS, place_ratio=1.0002>1` |
+| 12 | 3453622674 | PASS | 23 / 23 | `idx=1, cand=15.3349133, f32=PASS, place_ratio=1.0000>1` |
+| 13 | 1077121019 | PASS | 23 / 23 | `idx=0, cand=14.4069767, f32=PASS, place_ratio=1.0001>1` |
+| 14 | 1222570847 | PASS | 23 / 23 | `idx=9, cand=3.39269376, f32=PASS, place_ratio=1.0002>1` |
+| 15 | 2770166295 | PASS | 23 / 23 | `idx=4, cand=36.3700142, f32=PASS, place_ratio=1.0003>1` |
+| 16 | 654581379 | PASS | 23 / 23 | `idx=0, cand=13.8333626, f32=PASS, place_ratio=1.0002>1` |
+| 17 | 3426804053 | PASS | 23 / 23 | `idx=0, cand=7.3014884, f32=PASS, place_ratio=1.0002>1` |
+| 18 | 3660150966 | PASS | 23 / 23 | `idx=2, cand=2.01753116, f32=PASS, place_ratio=1.0005>1` |
+| 19 | 2438328603 | PASS | 23 / 23 | `idx=6, cand=18.5196781, f32=PASS, place_ratio=1.0001>1` |
+| 20 | 1999542205 | PASS | 23 / 23 | `idx=0, cand=1.58310628, f32=PASS, place_ratio=1.0003>1` |
+
+- Files changed: `tests/b1_statistics.py`, `tests/checks.py`, `tests/harness.ts`, `tests/run.py`, `tests/stub/engine.ts`, `tests/wrong_versions.py` (committed `3bb6f79`), plus result files in `results/tests/` (`stub_*_20261227_225336.json`, `selftest_*_20261227_231106.json`), `LOG.md`, and `AI_MISTAKES.md`. (`tests/TESTS.csv` unchanged.)
+- Commands (from committed `3bb6f79`):
+  - `~/.local/bin/micromamba run -n webdose tsc -p .; echo $?` -> 0 errors, exit `0`.
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py stub; echo $?` -> 19 JSON files (`stub_*_20261227_225336.json`), `nvidia` `ampere`, driver `610.91`, Chrome `159.0.8154.113`, 74/74 wrong versions caught, exit `0`.
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py selftest; echo $?` -> 33 JSON files (`selftest_*_20261227_231106.json`), `selftest: 360 version checks, slipped=0, b1_stats_wrong=0 -> PASS`, exit `0`. (Pre-existing `reference.py:841` RuntimeWarning from deliberate test 18 mutant unchanged.)
+- Failed on the way:
+  1. One `edit_file` call on `tests/b1_statistics.py` had overlapping target strings and applied nothing; split cleanly into two edits.
+  2. Two inline `wsl -- bash -lc` invocations hit PowerShell quote stripping; moved commands into `build/` scripts (deleted afterwards).
+  3. No project test or compile command failed.
+- Not checked: No real engine (`engine/` is placeholder), no real B1/hidden runs or real `results/b1/` files touched, no `LOCK.csv` or git tags created (Sabian's step 3). Note: the exact `uniform_buffer_usage_invalid` check in `wrapDevice` was added and verified by code inspection/compile, without adding a separate `QUERY_RESOLVE` stub mutant beyond what the prompt asked.
+- Questions: none
+- Time: 24 min · Usage: before used unknown (remaining unknown), after used unknown (remaining unknown), cost unknown
+- Next: Sabian pushes, then Orchestrator prepares the checker's third review before locking the tests.
+
