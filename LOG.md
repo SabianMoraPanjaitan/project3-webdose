@@ -2063,3 +2063,14 @@ No limit changed, and no test or planted mistake is gone.
 **Plan:** still something that has to be fixed after a fourth check: stop, Sabian decides, and that part is written again in its simplest form. First lock planned for 31 Dec. That's a plan, never a reason to lock.
 
 **Still open, for Sabian:** the two rules of `b1` in step-02_v8 (a comparison that was started but never finished, and files that changed between a saved run and the tag).
+
+## 2026-12-27 08:26 · Step 2, before the third check · two more decisions by Sabian, written down by Claude in the planning chat
+
+Closes the open point of the entry before this one. The tester already built both rules (step-02_v6).
+
+| Question | Sabian's answer |
+|---|---|
+| `b1` finds "comparison started", but no finished comparison | `b1` refuses and compares nothing again. Sabian decides what counts. Now in section 11.4 |
+| One of the files in the list of 11.1 differs between the commit of a saved run and the tag | `b1` compares nothing, Sabian decides. For the hidden case the same, only for `engine/`. Now in section 11.1 |
+
+No limit changed.
