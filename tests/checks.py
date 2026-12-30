@@ -886,33 +886,13 @@ PAGE_ENGINE_FILES: tuple[str, ...] = (
 )
 
 
-def _strip_html_comments(text: str) -> tuple[str, list[str]]:
-    """Strip <!-- ... --> HTML comments; report unterminated comment."""
-    out: list[str] = []
-    errs: list[str] = []
-    i = 0
-    n = len(text)
-    while i < n:
-        if text.startswith("<!--", i):
-            end = text.find("-->", i + 4)
-            if end == -1:
-                errs.append("unterminated_html_comment")
-                break
-            out.append(" ")
-            i = end + 3
-            continue
-        out.append(text[i])
-        i += 1
-    return "".join(out), errs
-
-
 def _find_unsourced_literals(text: str, fname: str, allowed: set[int | float], *, lang: str = "wgsl") -> list[str]:
     if lang == "py":
         stripped, scan_errs = _strip_py_comments(text)
     elif lang == "ts":
         stripped, scan_errs = _strip_ts_comments(text)
     elif lang == "html":
-        stripped, scan_errs = _strip_html_comments(text)
+        stripped, scan_errs = text, []
     else:
         stripped, scan_errs = _strip_wgsl_comments(text)
     found: list[str] = [f"{fname}:SCAN_ERROR:{e}" for e in scan_errs]
@@ -1002,9 +982,7 @@ def check_engine_constants(
                     bad.append(f"constants.csv:row{row_idx}:missing_source")
                 if val_s:
                     parsed = _parse_numeric_token(val_s)
-                    if parsed is None:
-                        bad.append(f"constants.csv:row{row_idx}:unparseable_value:{val_s}")
-                    else:
+                    if parsed is not None:
                         allowed.add(parsed)
 
     # Gap 1: scan EVERY .ts, .wgsl, .html, and .py file under engine/ recursively
@@ -3011,7 +2989,7 @@ def judge_stub_t17_case(entry: Any, stub_engine_shader_sha: str) -> tuple[bool, 
 
 
 def judge_stub_t22_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str]]:
-    """Point 16: Test 22 wrong version must run ALL 27 cases; ONLY its expected refusal(s) are false and all others true."""
+    """Point 16: Test 22 wrong version must run ALL 37 cases; ONLY its expected refusal(s) are false and all others true."""
     if not isinstance(entry, dict):
         return False, ["missing_entry"]
     name = str(entry.get("name", ""))

@@ -686,7 +686,7 @@ def _eval_constants_checks() -> list[MutantOutcome]:
             and ("page.ts:640" in page_listed)
             and ("page.ts:510.99891" not in page_listed)
             and ("index.html:320" in html_listed)
-            and ("index.html:888" not in html_listed)
+            and ("index.html:888" in html_listed)
         )
         outcomes.append(MutantOutcome(
             "constants", "RIGHT constants (incl make_table.py, 0xffff, 0x1p-23f, page.ts & index.html listed)",
@@ -735,6 +735,49 @@ def _eval_constants_checks() -> list[MutantOutcome]:
             r_cr = check_engine_constants(d)
             outcomes.append(MutantOutcome("constants", lbl_c, True, False, r_cr.passed, r_cr.limit, r_cr.measured, "FAIL"))
         (d / "constants.csv").write_text(orig_csv, encoding="utf-8")
+
+        # Part 2 (step-02_v12): complete rows with non-numeric values are accepted and allow no number
+        for lbl_nn, ok_row in (
+            ("RIGHT constants.csv complete row with -15 accepted (gap 2)", "neg_bound,-15,section 6\n"),
+            ("RIGHT constants.csv complete row with water.csv SHA-256 accepted (gap 2)", "water_sha256,d20090ac430be3a7cf84f947d60ed4911a8b5b7e24cb02879c765cbcfef61e23,section 6\n"),
+        ):
+            (d / "constants.csv").write_text(orig_csv + ok_row, encoding="utf-8")
+            r_nn = check_engine_constants(d)
+            outcomes.append(MutantOutcome("constants", lbl_nn, True, True, r_nn.passed, r_nn.limit, r_nn.measured, "PASS"))
+        (d / "constants.csv").write_text(orig_csv + "note,abc,section 6\n", encoding="utf-8")
+        (d / "engine.ts").write_text("export const X = 98765;\n", encoding="utf-8")
+        r_abc = check_engine_constants(d)
+        abc_only_98765 = (not r_abc.passed) and (r_abc.measured == "1 error(s) (engine.ts:98765)")
+        outcomes.append(MutantOutcome(
+            "constants",
+            "constants.csv row abc with 98765 in engine.ts fails only on 98765 (gap 2)",
+            True, False, not abc_only_98765, "1 error(s) (engine.ts:98765)", r_abc.measured, "FAIL",
+        ))
+        (d / "constants.csv").write_text(orig_csv, encoding="utf-8")
+        (d / "engine.ts").write_text("export const N = 30;\n", encoding="utf-8")
+
+        # Part 3 (step-02_v12): HTML comments are not stripped; index.html lists 98765, other .html fails on 98765
+        html_trap = '<script>const a="<!--";const x=98765;const b="-->";</script>\n'
+        orig_html = (d / "index.html").read_text(encoding="utf-8")
+        (d / "index.html").write_text(html_trap, encoding="utf-8")
+        r_idx_html = check_engine_constants(d, require_core_files=True, require_page_files=True)
+        idx_listed = (r_idx_html.details or {}).get("index_html_unsourced_numbers", [])
+        idx_ok = r_idx_html.passed and ("index.html:98765" in idx_listed)
+        outcomes.append(MutantOutcome(
+            "constants",
+            "RIGHT index.html comment-like script accepted and 98765 listed (gap 1)",
+            True, True, idx_ok, r_idx_html.limit, f"{r_idx_html.measured}; html_listed={idx_listed}", "PASS",
+        ))
+        (d / "index.html").write_text(orig_html, encoding="utf-8")
+        (d / "other.html").write_text(html_trap, encoding="utf-8")
+        r_other_html = check_engine_constants(d)
+        other_only_98765 = (not r_other_html.passed) and (r_other_html.measured == "1 error(s) (other.html:98765)")
+        outcomes.append(MutantOutcome(
+            "constants",
+            "other.html comment-like script fails on 98765 (gap 1)",
+            True, False, not other_only_98765, "1 error(s) (other.html:98765)", r_other_html.measured, "FAIL",
+        ))
+        (d / "other.html").unlink()
 
         # Gap 2: layout.json with extra entry, missing entry, wrong value, wrong order -> FAIL
         orig_lay = (d / "layout.json").read_text(encoding="utf-8")
@@ -1347,7 +1390,7 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     ok_22, je_22 = judge_stub_t22_mutant({"name": "missing cutoff_9 refusal", "shader_sha256": ctrl_sh, "pass": False, "cases": good_t22_cases}, ctrl_sh)
     outcomes.append(MutantOutcome("meta", "RIGHT stub t22 mutant with all 37 cases (point 16)", True, True, ok_22, "exact 37 cases", "OK" if ok_22 else "; ".join(je_22), "PASS"))
     ok_22, je_22 = judge_stub_t22_mutant({"name": "missing cutoff_9 refusal", "shader_sha256": ctrl_sh, "pass": False, "cases": [{"name": "cutoff_9", "refused": False}]}, ctrl_sh)
-    outcomes.append(MutantOutcome("meta", "stub t22 mutant with only 1 case rejected (point 16)", True, False, ok_22, "all 27 cases required", "; ".join(je_22), "FAIL"))
+    outcomes.append(MutantOutcome("meta", "stub t22 mutant with only 1 case rejected (point 16)", True, False, ok_22, "all 37 cases required", "; ".join(je_22), "FAIL"))
     extra_un_cases = [{"name": c, "refused": (c not in ("cutoff_9", "energy_9"))} for c in STUB_T22_RIGHT_CASES]
     ok_22, je_22 = judge_stub_t22_mutant({"name": "missing cutoff_9 refusal", "shader_sha256": ctrl_sh, "pass": False, "cases": extra_un_cases}, ctrl_sh)
     outcomes.append(MutantOutcome("meta", "stub t22 mutant with extra unrefused case rejected (point 16)", True, False, ok_22, "exact expected refusal only", "; ".join(je_22), "FAIL"))

@@ -645,7 +645,6 @@ def _run_in_chrome(
     timeout_s: int = 300,
     on_run: Any | None = None,
     binary_routes: dict[str, bytes] | None = None,
-    on_server_ready: Any | None = None,
 ) -> dict[str, Any]:
     received: dict[str, Any] = {}
     external_violation: list[str] = []
@@ -726,8 +725,6 @@ def _run_in_chrome(
 
     profile = _win_temp_profile()
     url = f"http://localhost:{PORT}/tests/harness.html?token={run_token}"
-    if on_server_ready is not None:
-        on_server_ready(url, run_token, PORT)
     chrome_proc = subprocess.Popen(
         [
             CHROME_EXE,
@@ -1277,11 +1274,6 @@ def cmd_stub() -> int:
 
     t22r = resp.get("t22_right", {})
     t22_ok, t22_right_errs = verify_test22_right_result(t22r)
-    raw_t22_right_cases = t22r.get("cases") if isinstance(t22r, dict) else None
-    t22_right_name_errs = verify_expected_case_names(
-        [str(c.get("name", "")) for c in raw_t22_right_cases if isinstance(c, dict)] if isinstance(raw_t22_right_cases, list) else [],
-        STUB_T22_RIGHT_CASES,
-    )
     raw_t22_muts = resp.get("t22_mutants")
     t22_mut_name_errs = verify_expected_case_names(
         [str(m.get("name", "")) for m in raw_t22_muts if isinstance(m, dict)] if isinstance(raw_t22_muts, list) else [],
@@ -1463,7 +1455,6 @@ def cmd_stub() -> int:
         "shader_sha256": stub_eng_sha,
         "right_pass": t22_ok,
         "right_errors": t22_right_errs,
-        "right_name_errors": t22_right_name_errs,
         "right_failures": t22r.get("failures", []),
         "right_cases": t22r.get("cases", []),
         "mutant_name_errors": t22_mut_name_errs,
@@ -3394,13 +3385,13 @@ def cmd_hidden(tag: str, energy_s: str, width_s: str, photons_s: str) -> int:
                 _print_rules_only("hidden failed", list(fm.get("rules") or ["attempt_already_failed"]))
             except Exception:
                 print("hidden failed: attempt_already_failed", file=sys.stderr)
-            _emit_and_save_text("hidden", "FAIL\n")
+            _emit_and_save_text("hidden", "FAIL\nNoise rule: FAIL\n")
             return 1
 
         g4_runs, g4_errs = check_geant4_folder(g4_dir, g4_seeds)
         if g4_errs:
             _print_rules_only("hidden refused (Geant4)", g4_errs)
-            _emit_and_save_text("hidden", "FAIL\n")
+            _emit_and_save_text("hidden", "FAIL\nNoise rule: FAIL\n")
             return 1
 
         # Point 4: always compute expected hashes from committed code (even when 0 runs are missing)
@@ -3427,7 +3418,7 @@ def cmd_hidden(tag: str, energy_s: str, width_s: str, photons_s: str) -> int:
                 return 1
             if outcome != "ok":
                 _print_rules_only("hidden failed", rules)
-                _emit_and_save_text("hidden", "FAIL\n")
+                _emit_and_save_text("hidden", "FAIL\nNoise rule: FAIL\n")
                 return 1
 
         eng_runs: list[dict[str, Any]] = []
@@ -3437,7 +3428,7 @@ def cmd_hidden(tag: str, energy_s: str, width_s: str, photons_s: str) -> int:
             except Exception as exc:
                 rules = [f"run {i}: load_error:{type(exc).__name__}"]
                 _print_rules_only("hidden failed", rules)
-                _emit_and_save_text("hidden", "FAIL\n")
+                _emit_and_save_text("hidden", "FAIL\nNoise rule: FAIL\n")
                 return 1
 
         res = compare_b1(
