@@ -2342,3 +2342,12 @@ No limit changed.
 - Time: 27 min · Usage: before used unknown (remaining unknown), after used 22% (remaining 78%), cost unknown
 - Next: Sabian pushes, then Orchestrator prepares the checker's third review before locking the tests.
 
+## 2026-12-30 12:00 · Step 2, before the third check · three old texts, written down by Claude in the planning chat
+
+The prompt maker and the orchestrator found three places in `METHODOLOGY.md` that didn't say yet what Sabian decided on 27 Dec. Claude missed them then. No new rule, no limit changed.
+
+| Section | Now |
+|---|---|
+| 3 | `copy` also writes the time of the last commit that changes `engine/` into `commit.txt`, because `page` needs it in a clean copy |
+| 9.2, last row | "Two cases are different, see 11.1" instead of "One exception: a lost card" |
+| 11.1, second case | "a readable result or record" instead of "a readable record" |
