@@ -296,7 +296,7 @@ check(in_range(dot(t.xyz, t.xyz), 0.9999, 1.0001), W_ERRORS + 7u)
 check(false, W_ERRORS + 8u)
 ```
 
-- **Record** (photon below 1,000): start in line 2, path and place after line 8, slice and type in line 10 to 13, cosine and direction after line 15, only for step 1. Words 14 and 15 when the photon ends.
+- **Record** (photon below 1,000): start in line 2, path and place after line 8, slice and type in line 10 to 13, cosine and direction after line 15, only for step 1. Words 14 and 15 when the photon ends. Not after an error: then both stay 0 (Sabian, 30 Dec 2026).
 - After a scatter the energy is at least 9.6 keV, so 1 keV in line 14 is only there to catch broken numbers.
 - **Known and harmless:** a photon whose first path is almost 0 counts as inside on the side z = 0, but as outside on the other five, because of rounding and `<`. That's fewer than 10 in 14 million photons.
 - **Random words:** step 0 is only for the start. In step 1 and up, block 0 gives path (x), type (y) and turn angle (z). Blocks 1, 2, ... are the scatter tries. No word is ever used for two things. One bug like that passes B1 (section 8).

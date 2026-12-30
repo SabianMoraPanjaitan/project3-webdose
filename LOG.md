@@ -2351,3 +2351,9 @@ The prompt maker and the orchestrator found three places in `METHODOLOGY.md` tha
 | 3 | `copy` also writes the time of the last commit that changes `engine/` into `commit.txt`, because `page` needs it in a clean copy |
 | 9.2, last row | "Two cases are different, see 11.1" instead of "One exception: a lost card" |
 | 11.1, second case | "a readable result or record" instead of "a readable record" |
+
+## 2026-12-30 12:21 · Step 2, before the third check · decision by Sabian, written down by Claude in the planning chat
+
+**Question:** does the engine write words 14 and 15 of the record (number of hits, and where the photon ended) after an error?
+
+**Sabian: no, both stay 0.** Now in section 7.4. The reference already works like this, so no test changes. An engine that writes them fails test 15 b) (tried by the orchestrator: 823 of 1,000 photons differ, the limit is 20). It never changes the dose, because a run with an error gives no dose.
