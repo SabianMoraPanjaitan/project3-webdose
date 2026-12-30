@@ -2178,3 +2178,111 @@ No limit changed.
 **Changed in `METHODOLOGY.md`:** only the sections in the table, and 11.1. No limit is looser. New checks came in: more refusals, the edge bins, the photon number in the record, and in 15 b) the other counters and words 14 and 15.
 
 **The tester is Gemini Helium high again,** since step-02_v8 (Sabian, 27 Dec). Claude looked at that round from the saved files: 360 checks in `selftest` and 74 wrong versions in `stub`, all right, none of the older ones gone, no limit changed.
+
+## 2026-12-30 10:43 · Step 2, try 5 · tester, Gemini Helium, high
+- Prompt: `step-02_v11`
+- Result: PASS
+- Numbers:
+
+| What | Measured | Limit | Result file |
+|---|---|---|---|
+| Wrong versions passing `selftest` (9.4 + added) | 0 / 397 checks | 0 | `results/tests/selftest_summary_20261230_104324.json` |
+| `b1_statistics.py` wrong answers (11.2) | 0 / 24 cases | 0 | `results/tests/selftest_summary_20261230_104324.json` |
+| Wrong versions passing `stub` on `nvidia` (`ampere`, driver `610.91`, Chrome `159.0.8154.113`) | 0 / 85 wrong versions + 2 bad `shaderText()` cases (all caught on intended condition; all 3 NaN mutants produced genuine GPU `NaN` with zero harness injection) | 0 | `results/tests/stub_t22_20261230_101556.json`, `stub_shader_text_20261230_101556.json`, `stub_t{2,3,6,7,10,11a}_mutants_20261230_101556.json`, `stub_harness_mutants_20261230_101556.json`, `stub_t17_20261230_101556.json` |
+| Test 3 worst right-GPU metric (`log_unit_ulp_out`) | `3.33` ULP (`log_energy_ulp=1.87`, `exp_ulp_ratio=0.609`, `log_unit_abs_mid=1.74e-07`) | `<= 4.0` ULP (all 8 metrics within limit) | `results/tests/stub_t3_20261230_101556.json` |
+| Test 1, 2, 4, 5, 6, 7, 10, 11a, 15a, 22 right (stub, NOT an engine pass) | All PASS (T7 `chi2=114.86<180.8`, T10 `chi2=58.52<111.1`, T11a `chi2=53.62<89.9`, T22 37/37 refused) | Section 9.3 limits | `results/tests/stub_t*_20261230_101556.json` |
+| Gap 16/18/20 Test 8 20-seed check | 20/20 PASS (right PASS, 24/24 wrong failed on every seed) | 0 slipped | Table below |
+| Throwaway-copy matrix (Gaps 1 `page`, 6, 7, 8, 9) | 15/15 PASS | all expected | Table below |
+| TypeScript compile (`tsc -p .`) | 0 errors | 0 errors | stdout/exit `0` |
+
+- Note on existing Test 22 mutants whose expected unrefused sets grew (Gaps 10 & 15):
+  - `"missing NaN refusal"`: now misses `start_energy_nan`, `cutoff_nan`, `beam_size_nan`, `dir_nan` (4 cases; `cutoff_inf` remains refused).
+  - `"error scope ignored"`: now misses all 6 scope cases (`scope_{validation,oom,internal}_{setup,after_submit}`).
+  - `"missing out-of-memory scope"`: now misses `scope_oom_setup`, `scope_oom_after_submit`.
+  - `"missing internal scope"`: now misses `scope_internal_setup`, `scope_internal_after_submit`.
+  - `"run() resolves without buffers"`: now misses all 36 non-filler cases (37 minus `filler_deadbeef_detected`).
+
+- All 20 code gaps fixed (gaps 4, 5, 11, 12, 24, 26, 27 untouched as instructed):
+
+| Gap | What changed (file and line) | Proof (result file or shortened output) |
+|---|---|---|
+| 1 | `tests/checks.py:930-1045` (`check_engine_constants` recursively scans all `.ts`/`.wgsl`/`.html`/`.py` under `engine/`; strips HTML comments; lists `page.ts` & `index.html` without PASS/FAIL; requires 5 core files when `require_core_files=True`, plus `page.ts` & `index.html` when `require_page_files=True`). `tests/run.py:1853,2670` (`full` and `page` pass `require_page_files=True`). | `selftest_tconstants_20261230_104324.json` (`engine/limits.ts`, `engine/sub/helper.ts`, 5 missing core files, `page.ts`/`index.html` allowed for `quick` and failed for `page`/`full`, all `ok=true`); throwaway rows below (`page without page.ts` / `index.html`) |
+| 2 | `tests/checks.py:851-873,965-1009` (`EXPECTED_LAYOUT_76` exact name/int/order/no-dup check; `constants.csv` rejects any row missing `name`, `value`, or `source`, or with unparseable value). | `selftest_tconstants_20261230_104324.json` (3 bad `constants.csv` rows + 4 bad `layout.json` variants, all `ok=true`) |
+| 3 | `tests/reference.py:151-170` (`RunSettings.rounded_f32` computes `gap` from unrounded `self.face`/`self.direction`, then rounds `gap` to float32). `tests/wrong_versions.py:1329-1343` (selftest for `0.11547005` and refusal of `0.11547006`). | Spot check `gap=0.11547005`; `selftest_tmeta_20261230_104324.json` (3 gap-3 checks, all `ok=true`) |
+| 6 | `tests/run.py:521,1560-1615,2660-2790` (`cmd_copy` writes `commit_time:<epoch>` of last commit touching `engine/` into `commit.txt`; `cmd_page` checks `test9_counters` `shader_sha256` & `engine_js_sha256` match current, saves `dose_time`/`dose_mtime`/`dose_sha256`, refuses `dose.json` older than `engine/` commit in repo and clean copy, refuses `commit.txt` without `commit_time`). | Throwaway rows 1–8 below (all 8 PASS) |
+| 7 | `tests/run.py:504-550,1462-1475` (`_verify_lock_and_copy` stops if `harness-locked` exists and any lock-2 file is missing from `LOCK.csv`; `cmd_lock("1")` prints reminder to run `lock 2` next). | Throwaway rows 11–12 below (PASS) |
+| 8 | `tests/run.py:3455-3472` (`cmd_hidden` prints `Noise rule: PASS` or `Noise rule: FAIL` after the slice lines, and on `pre_errors`, not on `NOT FINISHED`, without numbers or changing exit code). | Throwaway rows 13–14 below (`lines=32, first=PASS, last=Noise rule: PASS/FAIL, has_digits=False, rc=0`) |
+| 9 | `tests/run.py:642-730` (`_run_in_chrome` generates fresh `run_token` per start, passes `?token=` to `harness.html`, requires matching `X-Webdose-Token` via `secrets.compare_digest` on `/save_run` and `/result`, returns 403 without disturbing ongoing run). `tests/harness.ts:11,2260,2342` (sends `X-Webdose-Token` on both POSTs). | Throwaway row 15 below (all 4 forged POSTs `403`, real window `200`, `saved=[{'real': 1}]`, `got={'ok': True, 'who': 'real_window'}`) |
+| 10 | `tests/harness.ts:231-275,550-600,1713-1760` (`wrapDevice` tracks `submitCount` and captures `callPhase` synchronously on `popErrorScope` call; exposes `injectedScopeError()`; `runTest22Suite` injects each scope kind once during setup and once after submit, failing if error never consumed). `tests/stub/engine.ts` (added variant discarding errors after submit and 3 individual after-submit skips). `tests/checks.py:2535-2628` (4 new T22 mutants + updated existing scope mutants). | `results/tests/stub_t22_20261230_101556.json` (all 6 scope cases right refused; 3 single after-submit mutants + combined `"ignores error scopes after submit"` + updated existing mutants all `ok=true`) |
+| 13 | `tests/harness.ts` (removed `forceNonFinite` and `forceNonFiniteReadback` from `wrapDevice`, `runTest2`, `runTest11a`, `runStubSmallMutants`, `runStubTest3Mutants`; `grep` confirmed zero NaN injection left). | `results/tests/stub_t2_mutants_20261230_101556.json` (`u(0)=NaN/Inf, u(max)=NaN/Inf`), `stub_t3_mutants_20261230_101556.json` (`log_unit_abs_mid=NaN/Inf, log_unit_ulp_out=NaN/Inf, log_energy_ulp=NaN/Inf`), `stub_t11a_mutants_20261230_101556.json` (`NaN/Inf`) — all genuine GPU NaNs, all `ok=true` |
+| 14 | `tests/checks.py:2019-2110` (`check_test15b_engine` checks all 8 other error words == 0 in all 3 runs, all 1,112 counters and words 2224..2259 == 0 in runs 1 & 2, and exact `slices + left == finished * counts(E)` in run 3 using Python ints). `tests/reference.py:635,1010` (`continue_after_w2266`). `tests/wrong_versions.py:1870-1915` (isolated wrong versions). | `results/tests/selftest_t15b_20261230_104324.json` (right `w2266=823, fin=177, life_diff=0`; not stopped `other_errs={2267: 823}`; other error words `2261`/`2262`, counters `1110`/`1111`, `compton=1`/`left=1`, `energy_diff=1`, all `ok=true`) |
+| 15 | `tests/harness.ts:1707-1725` (7 new Test 22 cases: `cutoff_nan`, `cutoff_inf`, `beam_size_nan`, `dir_nan`, `seed_1_5`, `photons_per_job_1000_5`, `face_15_0_40`, 37 total). `tests/stub/engine.ts` (7 individual skips). `tests/checks.py:2535-2646` (`STUB_T22_RIGHT_CASES`, `STUB_T22_MUTANT_SPECS`, `verify_test22_right_result`). `tests/run.py` (`stub`, `quick`, `full`, `again` all call `verify_test22_right_result`). `tests/TESTS.csv` updated. | `results/tests/stub_t22_20261230_101556.json` (37/37 right refused, 39/39 mutants `ok=true`); `selftest_tmeta_20261230_104324.json` (37-case helper accepts right, rejects 1 missing and 1 unrefused) |
+| 16 | `tests/reference.py:774,870-960` (`vacuum_as_water` starts first flight at `p - gap * d` with normal step-1 RNG, no extra draw; record start unchanged; non-lost step-1 vacuum hits skip `first_hits`/dose/`ok_idx` and continue; `vacuum_lost` loses them in step 9). | `results/tests/selftest_t8_20261230_104324.json` (`place_ratio` ~8900 on all 3 beams) + 20-seed table below; `selftest_t9_20261230_104324.json` (`PASS` caught) |
+| 17 | `tests/reference.py` (removed `px = -px` when `mirror_x`, leaving only `bx = 29 - bx`). `tests/wrong_versions.py:1962` (verifies `16a:F 16b:F 16c:F 16d:F`). | `results/tests/selftest_t16_20261230_104324.json` (`"x mirrored"`: `16a:F 16b:F 16c:F 16d:F`, `ok=true`) |
+| 18 | `tests/reference.py` (`record_flip_type` flips only type 2 -> 1). `tests/wrong_versions.py:1508-1529` (verifies every failing beam fails only on `type_bad`). | `results/tests/selftest_t8_20261230_104324.json` (`8b:FAIL(... | type_bad=401)`, `8a`/`8c` PASS) + 20-seed table below |
+| 19 | `tests/wrong_versions.py:1933-1936` (added `"x profile one bin off"` for 16 a) alone, asserting only `mean_x=` errors). | `results/tests/selftest_t16a_20261230_104324.json` (`z=5 mean_x=2.938; z=15 mean_x=2.686; z=25 mean_x=2.846`, `ok=true`) |
+| 20 | `tests/checks.py` (`check_test8_record` verifies `record[:, 0] == 0..999` exact). `tests/wrong_versions.py:253,1530` (new `"record without the photon number"`). `tests/TESTS.csv` updated. | `results/tests/selftest_t8_20261230_104324.json` (`word0_bad=999` on all 3 beams, `ok=true`) + 20-seed table below |
+| 21 | `tests/reference.py:387,430-440,634,1006` (`turn_vec` `use_length` mutant: `w = length`, `xyz = n / length`). `tests/checks.py:2019-2110` (`check_test15b_engine` takes `ref_d12` 64-bit reference and requires `life_diff <= 20`). `tests/run.py` (both call sites pass `ref_d12`). `tests/TESTS.csv` updated. | `results/tests/selftest_t15b_20261230_104324.json` (`"turn uses length instead of length^2"`: `w2266=782, fin=218, life_diff=41>20`, `ok=true`) |
+| 22 | `tests/checks.py:2236-2250` (`check_test16d_vs_f64` fails if any of 180 side-profile counters is 0 while Python's isn't). `tests/wrong_versions.py:255,1979-1985` (first/last bin lost mutants). `tests/TESTS.csv` updated. | `results/tests/selftest_t16d_20261230_104324.json` (first bin: `profiles=0.1911%, zero_prof_bad=6`; last bin: `profiles=0.2250%, zero_prof_bad=6`; both `slices=0, picture=0`, both `ok=true`) |
+| 23 | `tests/b1_statistics.py:941-973` (`underscore` and `unicode_digit` preserve the exact numeric value of `slice_counts[0]`; all 7 format tests assert `missing_or_invalid_slice_counts`). | `results/tests/selftest_summary_20261230_104324.json` (all 7 `slice_counts_*_rejected` cases `ok=true` with `missing_or_invalid_slice_counts`) |
+| 25 | `tests/harness.ts:1635-1652,2091-2093,2180` (`verifyShaderText` called before first run in `mode === "engine"`, aborting on mismatch/error; 3 cases run in `stub`). `tests/checks.py:2648-2668` (`judge_stub_shader_text_checks`). `tests/run.py` (saves `stub_shader_text`). | `results/tests/stub_shader_text_20261230_101556.json` (`errors=[]`, right `ok=true`, extra LF `ok=false` mismatch, throws `ok=false` threw, `status=PASS`) |
+
+- Gap 16/18/20: 20 drawn Test 8 seeds (scratch script in `build/`, deleted after run):
+
+| # | Drawn seed | Right ref | Wrong failed | `vacuum treated as water` | `record type flipped` | `record without the photon number` |
+|---|---|---|---|---|---|---|
+| 1 | 2247836852 | PASS | 24 / 24 | 8a:`place_ratio=9940.19; slice_bad=111; life=30`; 8b:`9982.02; 97; 96`; 8c:`9940.19; 82; 31` | 8b:`type_bad=455` | 8a/8b/8c:`word0_bad=999` |
+| 2 | 2541672940 | PASS | 24 / 24 | 8a:`8972.55; slice=91`; 8b:`9668.61; 109; 102`; 8c:`8972.55; 88; type=2; 29` | 8b:`type_bad=418` | 8a/8b/8c:`word0_bad=999` |
+| 3 | 1850405185 | PASS | 24 / 24 | 8a:`9142.81; 90; type=2; 21`; 8b:`9727.04; 107; 100`; 8c:`9142.81; 92; type=1; 24` | 8b:`type_bad=429` | 8a/8b/8c:`word0_bad=999` |
+| 4 | 3928673038 | PASS | 24 / 24 | 8a:`9654.79; 102; 25`; 8b:`9894.11; 122; 105`; 8c:`9654.79; 106; type=3; 31` | 8b:`type_bad=436` | 8a/8b/8c:`word0_bad=999` |
+| 5 | 4087904997 | PASS | 24 / 24 | 8a:`8976.55; 92`; 8b:`9670.00; 116; 89`; 8c:`8976.54; 72; 28` | 8b:`type_bad=430` | 8a/8b/8c:`word0_bad=999` |
+| 6 | 3905074799 | PASS | 24 / 24 | 8a:`7920.97; 93; type=1`; 8b:`9271.61; 123; 100`; 8c:`7920.97; 89; 34` | 8b:`type_bad=411` | 8a/8b/8c:`word0_bad=999` |
+| 7 | 1077883295 | PASS | 24 / 24 | 8a:`7594.48; 89`; 8b:`9134.04; 129; 136`; 8c:`7594.48; 109; type=4; 34` | 8b:`type_bad=428` | 8a/8b/8c:`word0_bad=999` |
+| 8 | 391308765 | PASS | 24 / 24 | 8a:`9968.19; 101; 24`; 8b:`9990.46; 109; 96`; 8c:`9968.19; 102; 39` | 8b:`type_bad=452` | 8a/8b/8c:`word0_bad=999` |
+| 9 | 1073945233 | PASS | 24 / 24 | 8a:`9978.30; 106; type=1`; 8b:`9993.49; 138; 108`; 8c:`9978.30; 104; type=1; 33` | 8b:`type_bad=442` | 8a/8b/8c:`word0_bad=999` |
+| 10 | 1526157793 | PASS | 24 / 24 | 8a:`8995.48; 108; type=1; 26`; 8b:`9676.57; 120; 108`; 8c:`8995.48; 107; type=1; 42` | 8b:`type_bad=427` | 8a/8b/8c:`word0_bad=999` |
+| 11 | 3877922644 | PASS | 24 / 24 | 8a:`9012.38; 111; type=1; 22`; 8b:`9682.41; 119; 94`; 8c:`9012.38; 102; 36` | 8b:`type_bad=415` | 8a/8b/8c:`word0_bad=999` |
+| 12 | 39554879 | PASS | 24 / 24 | 8a:`9892.78; 104; type=2`; 8b:`9967.66; 134; 109`; 8c:`9892.78; 102; type=1; 29` | 8b:`type_bad=423` | 8a/8b/8c:`word0_bad=999` |
+| 13 | 1597162860 | PASS | 24 / 24 | 8a:`8003.75; 98; 23`; 8b:`9305.33; 114; 106`; 8c:`8003.75; 96; type=3; 36` | 8b:`type_bad=423` | 8a/8b/8c:`word0_bad=999` |
+| 14 | 3876511716 | PASS | 24 / 24 | 8a:`9683.54; 90; 25`; 8b:`9903.13; 111; 99`; 8c:`9683.54; 104; 35` | 8b:`type_bad=432` | 8a/8b/8c:`word0_bad=999` |
+| 15 | 457342209 | PASS | 24 / 24 | 8a:`6529.73; 77`; 8b:`8627.59; 121; 95`; 8c:`6529.73; 74; type=1; 31` | 8a:`type_bad=1`; 8b:`type_bad=420`; 8c:`type_bad=1` | 8a/8b/8c:`word0_bad=999` |
+| 16 | 1254571361 | PASS | 24 / 24 | 8a:`7219.36; 94; type=1; 27`; 8b:`8966.32; 104; 110`; 8c:`7219.36; 84; 36` | 8b:`type_bad=440` | 8a/8b/8c:`word0_bad=999` |
+| 17 | 1913985530 | PASS | 24 / 24 | 8a:`9793.82; 103; 27`; 8b:`9937.38; 124; 107`; 8c:`9793.82; 91; type=1; 38` | 8b:`type_bad=441` | 8a/8b/8c:`word0_bad=999` |
+| 18 | 3685762286 | PASS | 24 / 24 | 8a:`9730.50; 103; 27`; 8b:`9917.78; 111; 89`; 8c:`9730.50; 107; type=2; 40` | 8b:`type_bad=447` | 8a/8b/8c:`word0_bad=999` |
+| 19 | 472858379 | PASS | 24 / 24 | 8a:`9477.24; 111; 27`; 8b:`9837.58; 116; 104`; 8c:`9477.24; 105; type=3; 35` | 8b:`type_bad=426` | 8a/8b/8c:`word0_bad=999` |
+| 20 | 2117428427 | PASS | 24 / 24 | 8a:`8621.94; 100; 27`; 8b:`9543.45; 105; 94`; 8c:`8621.94; 99; type=2; 39` | 8b:`type_bad=444` | 8a/8b/8c:`word0_bad=999` |
+
+- Throwaway-copy matrix (separate `git init` in `build/`, stand-in `engine/`, synthetic Geant4 files, nothing copied from real `results/`, deleted afterwards):
+
+| # | Gap | Case | Observed result (shortened) |
+|---|---|---|---|
+| 1 | 6 | `page` repo valid `dose.json` + current `t9` | PASS (`rc=0`, `dose_time=2026-12-30T09:35:32`, `sha=7e2648f94975...`) |
+| 2 | 6 | `page` clean copy valid `dose.json` + current `t9` | PASS (`rc=0`, `dose_time=2026-12-30T09:35:32`, `sha=7e2648f94975...`) |
+| 3 | 6 | `t9` wrong `shader_sha256` | PASS (`rc=1`, `latest test9_counters shader_sha256 missing or differs from current shader`) |
+| 4 | 6 | `t9` wrong `engine_js_sha256` | PASS (`rc=1`, `latest test9_counters engine_js_sha256 missing or differs from current engine.js`) |
+| 5 | 6 | `t9` missing hashes | PASS (`rc=1`, `latest test9_counters shader_sha256 missing or differs from current shader`) |
+| 6 | 6 | `dose.json` older than `engine/` commit (repo) | PASS (`rc=1`, `dose.json is older than the last commit that changed engine/`) |
+| 7 | 6 | `dose.json` older than `engine/` commit (clean copy) | PASS (`rc=1`, `dose.json is older than the last commit that changed engine/`) |
+| 8 | 6 | `commit.txt` without `commit_time` | PASS (`rc=1`, `commit.txt missing valid commit_time`) |
+| 9 | 1 | `page` without `page.ts` | PASS (`rc=1`, `constants check failed: 1 error(s) (missing_required:page.ts)`) |
+| 10 | 1 | `page` without `index.html` | PASS (`rc=1`, `constants check failed: 1 error(s) (missing_required:index.html)`) |
+| 11 | 7 | `harness-locked` exists, `lock 1` without `lock 2` stops `small` | PASS (`lock 1` printed `run lock 2 next`, `small` exited `1`) |
+| 12 | 7 | `lock 2` after `lock 1` passes lock check | PASS (`rc=0`, `LOCK_OK`) |
+| 13 | 8 | `hidden` noise fits (`noisy=False`) | PASS (`rc=0`, 32 lines, first=`PASS`, last=`Noise rule: PASS`, `has_digits=False`) |
+| 14 | 8 | `hidden` noise doesn't fit (`noisy=True`) | PASS (`rc=0`, 32 lines, first=`PASS`, last=`Noise rule: FAIL`, `has_digits=False`) |
+| 15 | 9 | Forged POSTs to `/save_run` and `/result` (no token & old token) while running | PASS (`save_no_tok=403`, `save_old_tok=403`, `res_no_tok=403`, `res_old_tok=403`, `save_right=200`, `res_right=200`, `saved=[{'real': 1}]`, `got={'ok': True, 'who': 'real_window'}`) |
+
+- Files changed: `tests/TESTS.csv`, `tests/b1_statistics.py`, `tests/checks.py`, `tests/harness.ts`, `tests/reference.py`, `tests/run.py`, `tests/stub/engine.ts`, `tests/wrong_versions.py` (commits `fde8dda`, `2c67585`), plus result files in `results/tests/` (`stub_*_20261230_094848.json`, `stub_*_20261230_101556.json`, `selftest_*_20261230_104324.json`), `LOG.md`, and `AI_MISTAKES.md`.
+- Commands (from committed `2c67585`):
+  - `~/.local/bin/micromamba run -n webdose tsc -p .; echo $?` -> 0 errors, exit `0`.
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py stub; echo $?` -> 20 JSON files (`stub_*_20261230_101556.json`), `nvidia` `ampere`, driver `610.91`, Chrome `159.0.8154.113`, 85/85 wrong versions + 2 bad `shaderText()` cases caught, exit `0`.
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py selftest; echo $?` -> 33 JSON files (`selftest_*_20261230_104324.json`), `selftest: 397 version checks, slipped=0, b1_stats_wrong=0 -> PASS`, exit `0`. (Pre-existing `reference.py:834` RuntimeWarning from deliberate test 18 mutant unchanged.)
+- Failed on the way:
+  1. First throwaway fixture runs missed `root.mkdir()`, `.gitignore`, synthetic `constants.csv` entries for `engine.wgsl`, Geant4 `check_runs.py` fields, `eng_obj` geometry fields, `_win_temp_profile` mock, and gave identical variance to `g4` and `eng` for the noisy case; fixed the fixture only and re-ran cleanly (15/15 PASS).
+  2. First `selftest` run on commit `fde8dda` crashed near the end at `tests/wrong_versions.py:1342` (`TypeError: object of type 'CheckResult' has no len()` on the new Gap 3 check), and `stub` output showed cosmetic wording `"all other 27 cases present and refused"` in `tests/run.py:1305`. Fixed both in commit `2c67585` (`e_g3_ok.passed` / `e_g3_bad.passed` and `all 37 cases present and all others refused`), dry-checked `constants` (60/60), `meta` (120/120), `b1_stats` (24/24), then re-ran `tsc`, `stub`, and `selftest` (all exit `0`).
+  3. Notice `stub_*_20261230_094848.json` (from `fde8dda`, also passed) are kept intact as well.
+- Not checked: No real engine (`engine/` is placeholder), no real B1/hidden runs or real `results/b1/` files touched, no `LOCK.csv` or git tags created (Sabian's step 3). Note: `verifyShaderText` in `mode === "engine"` was tested in `stub` via `stub_shader_text` and verified by code/compile; it will first run against the real `engine/engine.ts` in step 5.
+- Questions: none
+- Time: 79 min · Usage: before used unknown (remaining unknown), after used unknown (remaining unknown), cost unknown
+- Next: Sabian pushes, then Orchestrator prepares the checker's third review before locking the tests.
+
