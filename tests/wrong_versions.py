@@ -1339,8 +1339,8 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     actual_30_bad = {**actual_30_ok, "gap": gap_30_bad}
     e_g3_ok = check_settings_match_plan(actual_30_ok, rs_30_plan)
     e_g3_bad = check_settings_match_plan(actual_30_bad, rs_30_plan)
-    outcomes.append(MutantOutcome("meta", "RIGHT check_settings_match_plan accepts unrounded gap (gap 3)", True, True, len(e_g3_ok) == 0, "0 errors", "OK" if not e_g3_ok else "; ".join(e_g3_ok), "PASS"))
-    outcomes.append(MutantOutcome("meta", "check_settings_match_plan refuses rounded-input gap 0.11547006 (gap 3)", True, False, len(e_g3_bad) == 0, "gap mismatch", "; ".join(e_g3_bad), "FAIL"))
+    outcomes.append(MutantOutcome("meta", "RIGHT check_settings_match_plan accepts unrounded gap (gap 3)", True, True, e_g3_ok.passed, "0 errors", e_g3_ok.measured, "PASS"))
+    outcomes.append(MutantOutcome("meta", "check_settings_match_plan refuses rounded-input gap 0.11547006 (gap 3)", True, False, e_g3_bad.passed, "gap mismatch", e_g3_bad.measured, "FAIL"))
 
     # Point 16: Test 22 mutant must include ALL 37 cases with exact expected refusal(s) missing
     good_t22_cases = [{"name": c, "refused": (c != "cutoff_9")} for c in STUB_T22_RIGHT_CASES]

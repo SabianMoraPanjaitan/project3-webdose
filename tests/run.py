@@ -1302,7 +1302,7 @@ def cmd_stub() -> int:
                 "ok": ok_22,
                 "judge_errors": j_errs,
                 "measured": f"unrefused={unrefused}",
-                "limit": "exact intended refusal(s) missing; all other 27 cases present and refused",
+                "limit": f"exact intended refusal(s) missing; all {len(STUB_T22_RIGHT_CASES)} cases present and all others refused",
             })
 
     sm_mut = resp.get("small_mutants") or {}
