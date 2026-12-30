@@ -8,6 +8,7 @@ const FILLER = 0xdeadbeef;
 const RESULT_WORDS = 2272;
 const RECORD_WORDS = 16000;
 const ERROR_SCOPES: readonly GPUErrorFilter[] = ["validation", "out-of-memory", "internal"];
+const RUN_TOKEN = new URLSearchParams(window.location.search).get("token") ?? "";
 
 interface DispatchLog {
   x: number;
@@ -232,15 +233,15 @@ function wrapDevice(
   device: GPUDevice,
   opts: {
     shaderMutator?: (code: string) => string;
-    forceErrorScopeKind?: GPUErrorFilter | null;
+    forceErrorScope?: { kind: GPUErrorFilter; phase: "setup" | "after_submit" } | null;
     trackJobTiming?: boolean;
-    forceNonFiniteReadback?: boolean;
   } = {}
 ): {
   wrapped: GPUDevice;
   shaders: Array<{ sha256: string; code: string }>;
   jobs: JobLog[];
   observedScopeErrors: string[];
+  injectedScopeError: () => boolean;
   actualSettings: () => Record<string, unknown> | null;
   recorderError: () => string | null;
   jobDonePromise: () => Promise<number> | null;
@@ -261,10 +262,11 @@ function wrapDevice(
   let pendingWriteBuf: GPUBuffer | null = null;
   let pendingDispatches: DispatchLog[] = [];
   let firstSettings: RecordedSettings | null = null;
-  let forceErr = opts.forceErrorScopeKind ?? null;
+  let forceErr = opts.forceErrorScope ?? null;
+  let forceScopeInjected = false;
+  let submitCount = 0;
   let submitStartMs: number | null = null;
   let submitDonePromise: Promise<number> | null = null;
-  let nonFiniteInjected = false;
 
   const recordViolation = (msg: string) => {
     if (recorderErrors.length < 20) recorderErrors.push(msg);
@@ -350,6 +352,7 @@ function wrapDevice(
       }
       if (prop === "submit") {
         return (cmds: Iterable<GPUCommandBuffer>) => {
+          submitCount++;
           const isJob = pendingSettings !== null || pendingDispatches.length > 0;
           if (isJob) {
             const single = pendingDispatches.length === 1 ? pendingDispatches[0] : null;
@@ -415,22 +418,6 @@ function wrapDevice(
             buf.mapAsync = (mode: GPUMapModeFlags, offset?: number, size?: number) => {
               recordViolation("mapAsync_on_uniform_buffer");
               return origMap(mode, offset, size);
-            };
-          }
-          if (opts.forceNonFiniteReadback && (desc.usage & GPUBufferUsage.MAP_READ) !== 0) {
-            const origGetMappedRange = buf.getMappedRange.bind(buf);
-            buf.getMappedRange = (offset?: number, size?: number) => {
-              const range = origGetMappedRange(offset, size);
-              if (!nonFiniteInjected && range.byteLength >= 4) {
-                const copy = range.slice(0);
-                const f = new Float32Array(copy);
-                if (Number.isFinite(f[0])) {
-                  f[0] = Number.NaN;
-                }
-                nonFiniteInjected = true;
-                return copy;
-              }
-              return range;
             };
           }
           return buf;
@@ -560,18 +547,27 @@ function wrapDevice(
         };
       }
       if (prop === "popErrorScope") {
-        return async () => {
+        return () => {
+          // Gap 10: capture phase SYNCHRONOUSLY when popErrorScope is called, not when it resolves
+          const callPhase: "setup" | "after_submit" = submitCount > 0 ? "after_submit" : "setup";
           const poppedFilter = scopeStack.pop();
-          const realErr = await origPopScope();
-          if (realErr && observedScopeErrors.length < 20) {
-            observedScopeErrors.push(`${poppedFilter ?? "unknown"}: ${realErr.message}`);
+          const shouldInject = Boolean(
+            forceErr && !forceScopeInjected && poppedFilter === forceErr.kind && callPhase === forceErr.phase
+          );
+          if (shouldInject) {
+            forceScopeInjected = true;
           }
-          if (forceErr && poppedFilter === forceErr) {
-            const k = forceErr;
-            forceErr = null;
-            return { message: `Injected ${k} error for Test 22` } as GPUError;
-          }
-          return realErr;
+          const injectKind = forceErr?.kind ?? poppedFilter;
+          return (async () => {
+            const realErr = await origPopScope();
+            if (realErr && observedScopeErrors.length < 20) {
+              observedScopeErrors.push(`${poppedFilter ?? "unknown"}: ${realErr.message}`);
+            }
+            if (shouldInject) {
+              return { message: `Injected ${injectKind} (${callPhase}) error for Test 22` } as GPUError;
+            }
+            return realErr;
+          })();
         };
       }
       const val = Reflect.get(target, prop, target);
@@ -584,6 +580,7 @@ function wrapDevice(
     shaders,
     jobs,
     observedScopeErrors,
+    injectedScopeError: () => forceScopeInjected,
     actualSettings: () => firstSettings as unknown as Record<string, unknown> | null,
     recorderError: () => (recorderErrors.length > 0 ? recorderErrors.join("; ") : null),
     jobDonePromise: () => submitDonePromise,
@@ -602,6 +599,8 @@ function wrapDevice(
       pendingWriteBuf = null;
       pendingDispatches = [];
       firstSettings = null;
+      submitCount = 0;
+      forceScopeInjected = false;
       submitStartMs = null;
       submitDonePromise = null;
     },
@@ -641,8 +640,7 @@ async function fetchT11Inputs(plan: HarnessPlan): Promise<T11InputCache> {
 async function runTest2(
   device: GPUDevice,
   prefix: string,
-  shaderBody: string,
-  opts: { forceNonFinite?: boolean } = {}
+  shaderBody: string
 ): Promise<{ u0: number; umax: number; fillerFound: boolean; deviceLost: boolean; scopeErrors: string[]; shader_sha256: string }> {
   const { value, scopeErrors } = await withErrorScopes(device, "t2", async () => {
     const inU32 = new Uint32Array([0, 0xffffffff]);
@@ -668,9 +666,6 @@ async function runTest2(
     device.queue.submit([enc.finish()]);
     const { data, fillerFound, deviceLost, scopeErrors: rScopeErrs } = await readBufferWithFiller(device, bOut, 2);
     const f = new Float32Array(data.buffer);
-    if (opts.forceNonFinite && Number.isFinite(f[0]) && Number.isFinite(f[1])) {
-      f[0] = Number.NaN;
-    }
     bIn.destroy();
     bOut.destroy();
     return { u0: f[0], umax: f[1], fillerFound, deviceLost, rScopeErrs, shader_sha256: await sha256Hex(code) };
@@ -897,8 +892,7 @@ async function runTest11a(
   device: GPUDevice,
   prefix: string,
   shaderBody: string,
-  t11In: T11InputCache,
-  opts: { forceNonFinite?: boolean } = {}
+  t11In: T11InputCache
 ): Promise<{ worstDot: number; worstComp: number; worstChi2: number; deviceLost: boolean; scopeErrors: string[]; shader_sha256: string }> {
   const { value, scopeErrors } = await withErrorScopes(device, "t11a", async () => {
     const code = prefix + shaderBody;
@@ -907,7 +901,6 @@ async function runTest11a(
     let worstDot = 0;
     let worstComp = 0;
     let worstChi2 = 0;
-    let injectedNonFinite = false;
     let anyLost = false;
 
     const runTurnBatch = async (
@@ -954,14 +947,8 @@ async function runTest11a(
       for (let i = 0; i < n; i++) {
         const dx = inF[i * 8 + 0], dy = inF[i * 8 + 1], dz = inF[i * 8 + 2];
         const c = inF[i * 8 + 3], phi = inF[i * 8 + 4];
-        let gx = ov[i * 4 + 0];
+        const gx = ov[i * 4 + 0];
         const gy = ov[i * 4 + 1], gz = ov[i * 4 + 2];
-        if (opts.forceNonFinite && !injectedNonFinite && i === 0) {
-          if (Number.isFinite(gx) && Number.isFinite(gy) && Number.isFinite(gz)) {
-            gx = Number.NaN;
-          }
-          injectedNonFinite = true;
-        }
         if (!Number.isFinite(gx) || !Number.isFinite(gy) || !Number.isFinite(gz)) {
           worstDot = Infinity; worstComp = Infinity; continue;
         }
@@ -1355,7 +1342,7 @@ async function runStubSmallMutants(
     {
       name: "unit returns non-finite (NaN)",
       added: true,
-      result: await runTest2(device, lc + fnUnitNan, plan.shaders.t02_unit, { forceNonFinite: true }),
+      result: await runTest2(device, lc + fnUnitNan, plan.shaders.t02_unit),
     },
   ];
 
@@ -1432,14 +1419,14 @@ async function runStubSmallMutants(
     { name: "old dot new off 0.0008 (dot only)", added: true, result: await runTest11a(device, lc + fnDotOnly, plan.shaders.t11_turn, t11Cache) },
     { name: "phi shifted 0.01 rad (comp only)", added: true, result: await runTest11a(device, basePrefix, t11CompOnly, t11Cache) },
     { name: "phi + 0.0009*cos(18*phi)/s (chi2 only)", added: true, result: await runTest11a(device, basePrefix, t11Chi2Only, t11Cache) },
-    { name: "turn returns non-finite (NaN)", added: true, result: await runTest11a(device, lc + fnTurnNan, plan.shaders.t11_turn, t11Cache, { forceNonFinite: true }) },
+    { name: "turn returns non-finite (NaN)", added: true, result: await runTest11a(device, lc + fnTurnNan, plan.shaders.t11_turn, t11Cache) },
   ];
 
   return { t2, t6, t7, t10, t11a };
 }
 
 async function runStubTest3Mutants(device: GPUDevice): Promise<Array<Record<string, unknown>>> {
-  const muts: Array<{ name: string; added: boolean; mutate: (code: string) => string; forceNonFiniteReadback?: boolean }> = [
+  const muts: Array<{ name: string; added: boolean; mutate: (code: string) => string }> = [
     { name: "log relative error 0.00001", added: false, mutate: (c) => c.replace("log(inp[i])", "log(inp[i]) * 1.00001") },
     { name: "sine wrong by 0.001", added: false, mutate: (c) => c.replace("sin(x)", "sin(x) + 0.001") },
     { name: "log [0.5,2] abs error 0.00001", added: true, mutate: (c) => c.replace("log(inp[i])", "select(log(inp[i]), log(inp[i]) + 0.00001, inp[i] >= 0.5 && inp[i] <= 2.0)") },
@@ -1449,13 +1436,13 @@ async function runStubTest3Mutants(device: GPUDevice): Promise<Array<Record<stri
     { name: "cosine wrong by 0.001", added: true, mutate: (c) => c.replace("cos(x)", "cos(x) + 0.001") },
     { name: "division error", added: true, mutate: (c) => c.replace("num[i] / den[i]", "(num[i] / den[i]) * 1.0001") },
     { name: "inverseSqrt error", added: true, mutate: (c) => c.replace("inverseSqrt(inp[i])", "inverseSqrt(inp[i]) * 1.0001") },
-    { name: "log returns non-finite (NaN)", added: true, mutate: (c) => c.replace("log(inp[i])", "select(log(inp[i]), bitcast<f32>((i & 0u) | 0x7fc00000u), i == 0u)"), forceNonFiniteReadback: true },
+    { name: "log returns non-finite (NaN)", added: true, mutate: (c) => c.replace("log(inp[i])", "select(log(inp[i]), bitcast<f32>((i & 0u) | 0x7fc00000u), i == 0u)") },
     // Point 33: unit index 3,085,996 = 0.36787945f (0x3ebc5ab2), exact log = -0.999999975, 1 ULP = 2^-24 -> -(1 + 2^-22) is 4.417 ULP > 4
     { name: "log at unit 3085996 gives -(1 + 2^-22)", added: true, mutate: (c) => c.replace("log(inp[i])", "select(log(inp[i]), -(1.0 + 0x1p-22f), bitcast<u32>(inp[i]) == 0x3ebc5ab2u)") },
   ];
   const results: Array<Record<string, unknown>> = [];
   for (const m of muts) {
-    const w = wrapDevice(device, { shaderMutator: m.mutate, forceNonFiniteReadback: m.forceNonFiniteReadback });
+    const w = wrapDevice(device, { shaderMutator: m.mutate });
     const r = await runDeviceTest(w.wrapped);
     await w.flushShaders();
     const uniq: Array<{ sha256: string; code: string }> = [];
@@ -1645,6 +1632,25 @@ async function runStubHarnessScopeMutant(device: GPUDevice): Promise<Array<Recor
   return out;
 }
 
+async function verifyShaderText(
+  shaderTextFn: () => Promise<string>,
+  expectedShader: string
+): Promise<{ ok: boolean; error: string | null; sha256: string }> {
+  try {
+    const got = await shaderTextFn();
+    if (typeof got !== "string") {
+      return { ok: false, error: "shaderText() did not return a string", sha256: "" };
+    }
+    const sha = await sha256Hex(got);
+    if (got !== expectedShader) {
+      return { ok: false, error: "shaderText() does not match expected final shader", sha256: sha };
+    }
+    return { ok: true, error: null, sha256: sha };
+  } catch (err) {
+    return { ok: false, error: `shaderText() threw: ${err instanceof Error ? err.message : String(err)}`, sha256: "" };
+  }
+}
+
 async function runTest22Suite(
   device: GPUDevice,
   table: Float32Array,
@@ -1667,7 +1673,13 @@ async function runTest22Suite(
   const tbBytes = new Uint8Array(badTable.buffer);
   tbBytes[0] ^= 0xff;
 
-  const cases: Array<{ name: string; s: Settings; t?: Float32Array; destroy?: boolean; scope?: GPUErrorFilter }> = [
+  const cases: Array<{
+    name: string;
+    s: Settings;
+    t?: Float32Array;
+    destroy?: boolean;
+    scope?: { kind: GPUErrorFilter; phase: "setup" | "after_submit" };
+  }> = [
     { name: "energy_9", s: { ...base, startEnergy: 9 } },
     { name: "energy_513", s: { ...base, startEnergy: 513 } },
     { name: "cutoff_9", s: { ...base, cutoff: 9 } },
@@ -1691,10 +1703,22 @@ async function runTest22Suite(
     { name: "face_15_dir_001", s: { ...base, beamSize: 0, face: [15, 0, 0], direction: [0, 0, 1] } },
     { name: "start_energy_nan", s: { ...base, startEnergy: Number.NaN } },
     { name: "photons_1000_5", s: { ...base, photons: 1000.5 } },
+    // Gap 15: seven additional refusals from section 7.5 / 9.3
+    { name: "cutoff_nan", s: { ...base, cutoff: Number.NaN } },
+    { name: "cutoff_inf", s: { ...base, cutoff: Number.POSITIVE_INFINITY } },
+    { name: "beam_size_nan", s: { ...base, beamSize: Number.NaN } },
+    { name: "dir_nan", s: { ...base, direction: [Number.NaN, 0, 1] } },
+    { name: "seed_1_5", s: { ...base, seed: 1.5 } },
+    { name: "photons_per_job_1000_5", s: { ...base, photonsPerJob: 1000.5 } },
+    { name: "face_15_0_40", s: { ...base, beamSize: 0, face: [15, 0, 40], direction: [-1, 0, 0] } },
     { name: "device_destroyed", s: { ...base, photons: 1000 }, destroy: true },
-    { name: "scope_validation", s: { ...base, photons: 1000 }, scope: "validation" },
-    { name: "scope_oom", s: { ...base, photons: 1000 }, scope: "out-of-memory" },
-    { name: "scope_internal", s: { ...base, photons: 1000 }, scope: "internal" },
+    // Gap 10: each error scope kind injected once during setup and once at first popErrorScope called after a submit
+    { name: "scope_validation_setup", s: { ...base, photons: 1000 }, scope: { kind: "validation", phase: "setup" } },
+    { name: "scope_oom_setup", s: { ...base, photons: 1000 }, scope: { kind: "out-of-memory", phase: "setup" } },
+    { name: "scope_internal_setup", s: { ...base, photons: 1000 }, scope: { kind: "internal", phase: "setup" } },
+    { name: "scope_validation_after_submit", s: { ...base, photons: 1000 }, scope: { kind: "validation", phase: "after_submit" } },
+    { name: "scope_oom_after_submit", s: { ...base, photons: 1000 }, scope: { kind: "out-of-memory", phase: "after_submit" } },
+    { name: "scope_internal_after_submit", s: { ...base, photons: 1000 }, scope: { kind: "internal", phase: "after_submit" } },
   ];
 
   const list = cases;
@@ -1703,6 +1727,7 @@ async function runTest22Suite(
   const results: Array<{ name: string; refused: boolean }> = [];
   for (const c of list) {
     let dev = device;
+    let scopeWrap: ReturnType<typeof wrapDevice> | null = null;
     if (c.destroy) {
       const freshAdapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
       if (!freshAdapter) throw new Error("Failed to obtain fresh adapter for device_destroyed check");
@@ -1710,7 +1735,8 @@ async function runTest22Suite(
       dev.destroy();
       await dev.lost;
     } else if (c.scope) {
-      dev = wrapDevice(device, { forceErrorScopeKind: c.scope }).wrapped;
+      scopeWrap = wrapDevice(device, { forceErrorScope: c.scope });
+      dev = scopeWrap.wrapped;
     }
     // Point 7: fresh runNumber from crypto.getRandomValues for EVERY case
     const sWithRun: Settings = { ...c.s, runNumber: randomRunNumber() };
@@ -1725,6 +1751,10 @@ async function runTest22Suite(
     if (!refused) {
       try { res?.result?.destroy?.(); } catch { /* ignore cleanup error */ }
       try { res?.record?.destroy?.(); } catch { /* ignore cleanup error */ }
+    }
+    // Gap 10: if the injected scope error was never consumed, this case was NOT refused -> FAIL
+    if (scopeWrap && !scopeWrap.injectedScopeError()) {
+      refused = false;
     }
     results.push({ name: c.name, refused });
     if (!refused) failures.push(`${variantName}:${c.name}`);
@@ -2053,8 +2083,15 @@ async function main(): Promise<void> {
 
     if (plan.mode === "stub") {
       StubEngine.setStubTableSha256(plan.table_sha256);
-      const stubEngSha = await sha256Hex(await StubEngine.shaderText());
+      const stubEngText = await StubEngine.shaderText();
+      const stubEngSha = await sha256Hex(stubEngText);
       payload.stub_engine_shader_sha256 = stubEngSha;
+      setStatus("Checking shaderText() (gap 25)...");
+      payload.shader_text_checks = [
+        { name: "RIGHT shaderText", ...(await verifyShaderText(StubEngine.shaderText, stubEngText)) },
+        { name: "shaderText with extra LF", ...(await verifyShaderText(async () => stubEngText + "\n", stubEngText)) },
+        { name: "shaderText throws", ...(await verifyShaderText(async () => { throw new Error("stub shaderText failed"); }, stubEngText)) },
+      ];
       setStatus("Running Test 3 (right)...");
       const t3w = await runDeviceTestWithHashes(device);
       payload.t3_right = { ...t3w.result, deviceLost: t3w.deviceLost, scopeErrors: t3w.scopeErrors };
@@ -2097,10 +2134,21 @@ async function main(): Promise<void> {
         { v: "right", name: "missing face_15_dir_001 refusal", skip: "face_15_dir_001" },
         { v: "missing_nan_check", name: "missing NaN refusal" },
         { v: "right", name: "missing photons_1000_5 refusal", skip: "photons_1000_5" },
+        { v: "right", name: "missing cutoff_nan refusal", skip: "cutoff_nan" },
+        { v: "right", name: "missing cutoff_inf refusal", skip: "cutoff_inf" },
+        { v: "right", name: "missing beam_size_nan refusal", skip: "beam_size_nan" },
+        { v: "right", name: "missing dir_nan refusal", skip: "dir_nan" },
+        { v: "right", name: "missing seed_1_5 refusal", skip: "seed_1_5" },
+        { v: "right", name: "missing photons_per_job_1000_5 refusal", skip: "photons_per_job_1000_5" },
+        { v: "right", name: "missing face_15_0_40 refusal", skip: "face_15_0_40" },
         { v: "missing_lost_check", name: "missing device-lost check" },
         { v: "ignore_error_scope", name: "error scope ignored" },
         { v: "right", name: "missing out-of-memory scope", skip: "scope_oom" },
         { v: "right", name: "missing internal scope", skip: "scope_internal" },
+        { v: "right", name: "missing scope_validation_after_submit refusal", skip: "scope_validation_after_submit" },
+        { v: "right", name: "missing scope_oom_after_submit refusal", skip: "scope_oom_after_submit" },
+        { v: "right", name: "missing scope_internal_after_submit refusal", skip: "scope_internal_after_submit" },
+        { v: "ignore_scope_after_submit", name: "ignores error scopes after submit" },
         { v: "resolve_empty_object", name: "run() resolves without buffers" },
       ];
       for (const ms of mSpecs) {
@@ -2196,6 +2244,12 @@ async function main(): Promise<void> {
       };
       payload.ok = lost === null && !rRes.deviceLost && !rRec.deviceLost && allScopeErrs.length === 0 && Number.isFinite(elapsedS);
     } else if (plan.mode === "engine") {
+      // Gap 25 (section 9.1): verify shaderText() gives the exact final shader BEFORE the first run starts
+      const expFinalShader = layoutConsts(plan.layout) + plan.functions_wgsl + (plan.engine_wgsl ?? "");
+      const stChk = await verifyShaderText(RealEngine.shaderText, expFinalShader);
+      if (!stChk.ok) {
+        throw new Error(stChk.error ?? "shaderText() verification failed");
+      }
       const engOut: Record<string, unknown> = {};
       let stoppedByServer = false;
       for (const spec of plan.engine_runs ?? []) {
@@ -2243,7 +2297,7 @@ async function main(): Promise<void> {
           }
           const saveResp = await origFetch("/save_run", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "X-Webdose-Token": RUN_TOKEN },
             body: JSON.stringify({
               id: spec.id,
               run: runData,
@@ -2325,7 +2379,7 @@ async function main(): Promise<void> {
   setStatus(payload.ok ? "Done! Posting results..." : `FAILED: ${payload.error ?? payload.externalViolation ?? payload.deviceLost ?? "see server log"}`);
   await origFetch("/result", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-Webdose-Token": RUN_TOKEN },
     body: JSON.stringify(payload),
   });
 }

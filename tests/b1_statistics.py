@@ -938,29 +938,42 @@ def run_selftest() -> tuple[int, list[dict[str, Any]]]:
         f"pass={r_noise30['pass']} eng_warn={diag30.get('engine_noise_warnings_gt_0_12pct')} g4_warn={diag30.get('g4_noise_warnings_gt_0_12pct')}",
     )
 
-    # Point 36: canonical decimal integer strings only (reject leading zeros, plain ints, signs, spaces, underscores, Unicode digits)
+    # Point 36 / Gap 23: canonical decimal integer strings only (reject leading zeros, plain ints, signs, spaces, underscores, Unicode digits)
+    # Every test keeps the EXACT same numeric value so it fails specifically with missing_or_invalid_slice_counts.
+    s0 = eng_eq[0]["slice_counts"][0]
+    u_s0 = s0[:-1] + chr(0x0660 + int(s0[-1]))
+    us_s0 = s0[:1] + "_" + s0[1:] if len(s0) >= 2 else "0_0"
+
     eng_lz = copy.deepcopy(eng_eq)
     eng_lz[1]["slice_counts"] = ["0" + s for s in eng_lz[0]["slice_counts"]]
     eng_lz[1]["slice_keV"] = list(eng_lz[0]["slice_keV"])
     r_lz = compare_b1(eng_lz, g4)
-    record("slice_counts_leading_zero_rejected", False, bool(r_lz["pass"]), str(r_lz.get("pre_errors", [])))
+    lz_errs = r_lz.get("pre_errors", [])
+    record("slice_counts_leading_zero_rejected", True, (not bool(r_lz["pass"])) and any("missing_or_invalid_slice_counts" in str(e) for e in lz_errs), str(lz_errs))
 
     eng_int_sc = copy.deepcopy(eng_eq)
     eng_int_sc[2]["slice_counts"][0] = int(eng_int_sc[2]["slice_counts"][0])
     r_int_sc = compare_b1(eng_int_sc, g4)
-    record("slice_counts_plain_int_rejected", False, bool(r_int_sc["pass"]), str(r_int_sc.get("pre_errors", [])))
+    int_errs = r_int_sc.get("pre_errors", [])
+    record("slice_counts_plain_int_rejected", True, (not bool(r_int_sc["pass"])) and any("missing_or_invalid_slice_counts" in str(e) for e in int_errs), str(int_errs))
 
     for bad_lbl, bad_txt in (
-        ("plus_sign", "+" + eng_eq[0]["slice_counts"][0]),
-        ("space_padded", " " + eng_eq[0]["slice_counts"][0]),
-        ("underscore", "1_000"),
-        ("unicode_digit", "\u0665"),
-        ("trailing_newline", eng_eq[0]["slice_counts"][0] + "\n"),
+        ("plus_sign", "+" + s0),
+        ("space_padded", " " + s0),
+        ("underscore", us_s0),
+        ("unicode_digit", u_s0),
+        ("trailing_newline", s0 + "\n"),
     ):
         eng_bad_fmt = copy.deepcopy(eng_eq)
         eng_bad_fmt[3]["slice_counts"][0] = bad_txt
         r_bf = compare_b1(eng_bad_fmt, g4)
-        record(f"slice_counts_{bad_lbl}_rejected", False, bool(r_bf["pass"]), str(r_bf.get("pre_errors", [])))
+        bf_errs = r_bf.get("pre_errors", [])
+        record(
+            f"slice_counts_{bad_lbl}_rejected",
+            True,
+            (not bool(r_bf["pass"])) and any("missing_or_invalid_slice_counts" in str(e) for e in bf_errs),
+            str(bf_errs),
+        )
 
     # Zero itself ("0") is canonical; "00" is not
     record("canonical_zero_ok_double_zero_bad", True, (parse_canonical_uint_str("0") == 0) and (parse_canonical_uint_str("00") is None), "0 ok, 00 rejected")

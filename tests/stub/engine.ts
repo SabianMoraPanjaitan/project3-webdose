@@ -37,6 +37,7 @@ export type StubVariant =
   | "square_only_plus"
   | "missing_lost_check"
   | "ignore_error_scope"
+  | "ignore_scope_after_submit"
   | "resolve_empty_object";
 
 let expectedTableSha256 = "";
@@ -107,24 +108,39 @@ export async function runWithVariant(
   }
 
   // Whole-number and finite checks
-  const nums = [
-    s.seed, s.runNumber, s.photons, s.photonsPerJob,
-    s.startEnergy, s.cutoff, s.beamSize,
-    ...s.face, ...s.direction,
+  const nums: Array<{ name: string; v: number }> = [
+    { name: "seed", v: s.seed },
+    { name: "runNumber", v: s.runNumber },
+    { name: "photons", v: s.photons },
+    { name: "photonsPerJob", v: s.photonsPerJob },
+    { name: "startEnergy", v: s.startEnergy },
+    { name: "cutoff", v: s.cutoff },
+    { name: "beamSize", v: s.beamSize },
+    { name: "face0", v: s.face[0] },
+    { name: "face1", v: s.face[1] },
+    { name: "face2", v: s.face[2] },
+    { name: "dir0", v: s.direction[0] },
+    { name: "dir1", v: s.direction[1] },
+    { name: "dir2", v: s.direction[2] },
   ];
-  if (variant !== "missing_nan_check" && skipRefusal !== "start_energy_nan") {
-    for (const v of nums) {
-      if (!isFiniteNum(v)) throw new Error(`Setting is NaN or infinite: ${v}`);
-    }
-  } else {
-    for (const v of nums) {
-      if (v === Infinity || v === -Infinity) throw new Error(`Setting is infinite: ${v}`);
-    }
+  for (const item of nums) {
+    const v = item.v;
+    if (variant === "missing_nan_check" && Number.isNaN(v)) continue;
+    if (skipRefusal === "start_energy_nan" && item.name === "startEnergy" && Number.isNaN(v)) continue;
+    if (skipRefusal === "cutoff_nan" && item.name === "cutoff" && Number.isNaN(v)) continue;
+    if (skipRefusal === "cutoff_inf" && item.name === "cutoff" && !Number.isFinite(v) && !Number.isNaN(v)) continue;
+    if (skipRefusal === "beam_size_nan" && item.name === "beamSize" && Number.isNaN(v)) continue;
+    if (skipRefusal === "dir_nan" && item.name === "dir0" && Number.isNaN(v)) continue;
+    if (!isFiniteNum(v)) throw new Error(`Setting ${item.name} is NaN or infinite: ${v}`);
   }
-  if (skipRefusal !== "photons_1000_5") {
-    if (!Number.isInteger(s.photons) || !Number.isInteger(s.seed) || !Number.isInteger(s.photonsPerJob)) {
-      throw new Error("photons, seed, and photonsPerJob must be whole numbers");
-    }
+  if (skipRefusal !== "photons_1000_5" && !Number.isInteger(s.photons)) {
+    throw new Error("photons must be a whole number");
+  }
+  if (skipRefusal !== "seed_1_5" && !Number.isInteger(s.seed)) {
+    throw new Error("seed must be a whole number");
+  }
+  if (skipRefusal !== "photons_per_job_1000_5" && !Number.isInteger(s.photonsPerJob)) {
+    throw new Error("photonsPerJob must be a whole number");
   }
   if (!Number.isInteger(s.runNumber) || s.seed < 0 || s.runNumber < 0) {
     throw new Error("seed and runNumber must be non-negative integers");
@@ -173,8 +189,11 @@ export async function runWithVariant(
     const [fx, fy, fz] = s.face;
     const isInsideBox = fx > -15 && fx < 15 && fy > -15 && fy < 15 && fz > 0 && fz < 30;
     const isEdge15_0_0 = fx === 15 && fy === 0 && fz === 0;
+    const isFace15_0_40 = fx === 15 && fy === 0 && fz === 40;
     if ((skipRefusal === "face_inside_box" && isInsideBox) || (skipRefusal === "face_15_dir_001" && isEdge15_0_0)) {
       entry = { axis: 2, sign: 1 };
+    } else if (skipRefusal === "face_15_0_40" && isFace15_0_40) {
+      entry = { axis: 0, sign: -1 };
     } else {
       throw new Error(`face ${s.face.join(",")} is not on exactly one side of the box`);
     }
@@ -249,8 +268,17 @@ export async function runWithVariant(
   };
   const popScopes = async (label: string) => {
     for (let i = scopes.length - 1; i >= 0; i--) {
+      const kind = scopes[i];
       const e = await device.popErrorScope();
-      if (e) throw new Error(`GPU error in ${label}: ${e.message}`);
+      if (e) {
+        if (label === "submit") {
+          if (variant === "ignore_scope_after_submit") continue;
+          if (skipRefusal === "scope_validation_after_submit" && kind === "validation") continue;
+          if (skipRefusal === "scope_oom_after_submit" && kind === "out-of-memory") continue;
+          if (skipRefusal === "scope_internal_after_submit" && kind === "internal") continue;
+        }
+        throw new Error(`GPU error in ${label}: ${e.message}`);
+      }
     }
   };
 
@@ -312,7 +340,8 @@ export async function runWithVariant(
     || variant === "missing_nan_check"
     || variant === "square_only_x"
     || variant === "square_only_plus"
-    || variant === "ignore_error_scope";
+    || variant === "ignore_error_scope"
+    || variant === "ignore_scope_after_submit";
   const safePhotons = isStubSkipLoop ? 1 : Math.max(1, Math.floor(s.photons));
   const safeJobSize = isStubSkipLoop ? 1 : Math.max(1, variant === "ignore_photons_per_job" ? safePhotons : s.photonsPerJob);
   const jobs: Array<{ first: number; count: number }> = [];

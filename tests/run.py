@@ -104,6 +104,7 @@ from checks import (
     extract_device_test_shader_hashes,
     judge_job_time_result,
     judge_stub_harness_mutant,
+    judge_stub_shader_text_checks,
     judge_stub_t2_mutant,
     judge_stub_t3_mutant,
     judge_stub_t6_mutant,
@@ -121,6 +122,7 @@ from checks import (
     validate_seed_allowed,
     verify_engine_run_meta,
     verify_expected_case_names,
+    verify_test22_right_result,
 )
 from reference import (
     BINS,
@@ -519,7 +521,7 @@ def _verify_lock_and_copy() -> None:
             raise RuntimeError("Clean copy is missing commit.txt")
         lines = COMMIT_TXT.read_text(encoding="utf-8").splitlines()
         for line in lines[1:]:
-            if not line.strip():
+            if not line.strip() or line.startswith("commit_time:"):
                 continue
             exp_sha, rel = line.split("  ", 1)
             p = REPO_ROOT / rel
@@ -536,6 +538,18 @@ def _verify_lock_and_copy() -> None:
         raise RuntimeError(f"Failed to read LOCK.csv from tag {newest_tag}")
     if r.stdout != LOCK_CSV.read_text(encoding="utf-8"):
         raise RuntimeError(f"tests/LOCK.csv differs from newest lock tag {newest_tag}")
+    # Gap 7 (section 10, step 5b): if harness-locked exists, every second-lock file MUST be in LOCK.csv
+    if _has_harness_locked_tag():
+        lock2_files, lock2_missing_disk = _collect_lock2_extra_files()
+        if lock2_missing_disk:
+            raise RuntimeError("harness-locked exists, missing lock 2 file(s) on disk: " + ", ".join(lock2_missing_disk))
+        missing_l2_csv = [
+            p.relative_to(REPO_ROOT).as_posix()
+            for p in lock2_files
+            if p.relative_to(REPO_ROOT).as_posix() not in locked
+        ]
+        if missing_l2_csv:
+            raise RuntimeError("harness-locked exists, LOCK.csv missing lock 2 file(s) (run lock 2 next): " + ", ".join(missing_l2_csv))
 
 
 def _ensure_clean_for_chrome() -> None:
@@ -631,11 +645,14 @@ def _run_in_chrome(
     timeout_s: int = 300,
     on_run: Any | None = None,
     binary_routes: dict[str, bytes] | None = None,
+    on_server_ready: Any | None = None,
 ) -> dict[str, Any]:
     received: dict[str, Any] = {}
     external_violation: list[str] = []
     done = threading.Event()
     bin_map = binary_routes or {}
+    # Gap 9 (section 9.1): every Chrome start gets its own random token; reject any POST without it
+    run_token = secrets.token_hex(16)
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -650,15 +667,16 @@ def _run_in_chrome(
                 external_violation.append(self.path)
                 self.send_error(403, "external blocked")
                 return
-            if self.path in bin_map:
-                body = bin_map[self.path]
+            path_only = self.path.split("?", 1)[0]
+            if path_only in bin_map:
+                body = bin_map[path_only]
                 self.send_response(200)
                 self.send_header("Content-Type", "application/octet-stream")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
                 return
-            if self.path == "/plan.json":
+            if path_only == "/plan.json":
                 body = json.dumps(plan).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -669,7 +687,12 @@ def _run_in_chrome(
             super().do_GET()
 
         def do_POST(self) -> None:
-            if self.path == "/save_run":
+            path_only = self.path.split("?", 1)[0]
+            got_token = self.headers.get("X-Webdose-Token", "")
+            if not got_token or not secrets.compare_digest(got_token, run_token):
+                self.send_error(403, "invalid or missing run token")
+                return
+            if path_only == "/save_run":
                 if on_run is None:
                     self.send_error(404)
                     return
@@ -684,7 +707,7 @@ def _run_in_chrome(
                 self.end_headers()
                 self.wfile.write(body)
                 return
-            if self.path != "/result":
+            if path_only != "/result":
                 self.send_error(404)
                 return
             length = int(self.headers.get("Content-Length", "0"))
@@ -702,7 +725,9 @@ def _run_in_chrome(
     srv_thread.start()
 
     profile = _win_temp_profile()
-    url = f"http://localhost:{PORT}/tests/harness.html"
+    url = f"http://localhost:{PORT}/tests/harness.html?token={run_token}"
+    if on_server_ready is not None:
+        on_server_ready(url, run_token, PORT)
     chrome_proc = subprocess.Popen(
         [
             CHROME_EXE,
@@ -1251,21 +1276,18 @@ def cmd_stub() -> int:
             })
 
     t22r = resp.get("t22_right", {})
+    t22_ok, t22_right_errs = verify_test22_right_result(t22r)
     raw_t22_right_cases = t22r.get("cases") if isinstance(t22r, dict) else None
     t22_right_name_errs = verify_expected_case_names(
         [str(c.get("name", "")) for c in raw_t22_right_cases if isinstance(c, dict)] if isinstance(raw_t22_right_cases, list) else [],
         STUB_T22_RIGHT_CASES,
     )
-    t22_right_all_refused = (
-        isinstance(raw_t22_right_cases, list)
-        and all(isinstance(c, dict) and c.get("refused") is True for c in raw_t22_right_cases)
-    )
-    t22_ok = bool(t22r.get("pass")) and not t22_right_name_errs and t22_right_all_refused
     raw_t22_muts = resp.get("t22_mutants")
     t22_mut_name_errs = verify_expected_case_names(
         [str(m.get("name", "")) for m in raw_t22_muts if isinstance(m, dict)] if isinstance(raw_t22_muts, list) else [],
         tuple(STUB_T22_MUTANT_SPECS.keys()),
     )
+    st_ok, st_errs = judge_stub_shader_text_checks(resp.get("shader_text_checks"), stub_eng_sha)
     t22_mut_checks = []
     if isinstance(raw_t22_muts, list):
         for m in raw_t22_muts:
@@ -1331,6 +1353,7 @@ def cmd_stub() -> int:
         and t3_muts_ok
         and small_muts_ok
         and harness_muts_ok
+        and st_ok
         and t17_all_ok
         and t22_all_ok
     )
@@ -1420,6 +1443,17 @@ def cmd_stub() -> int:
         "status": "PASS" if t17_all_ok else "FAIL",
         "expected": "right PASS, mutants FAIL",
     })
+    _emit_and_save("stub_shader_text", {
+        **meta,
+        "test": "shader_text",
+        "name": "shaderText() exact match and failure checks (gap 25)",
+        "seed": 0,
+        "control_shader_sha256": stub_eng_sha,
+        "errors": st_errs,
+        "results": resp.get("shader_text_checks"),
+        "status": "PASS" if st_ok else "FAIL",
+        "expected": "right PASS, extra LF FAIL, throws FAIL",
+    })
     _emit_and_save("stub_t22", {
         **meta,
         "test": "22",
@@ -1428,6 +1462,7 @@ def cmd_stub() -> int:
         "control_shader_sha256": stub_eng_sha,
         "shader_sha256": stub_eng_sha,
         "right_pass": t22_ok,
+        "right_errors": t22_right_errs,
         "right_name_errors": t22_right_name_errs,
         "right_failures": t22r.get("failures", []),
         "right_cases": t22r.get("cases", []),
@@ -1466,7 +1501,10 @@ def cmd_lock(level: str) -> int:
             return 1
         rows = [(p.relative_to(REPO_ROOT).as_posix(), sha256_file(p)) for p in files]
         _write_lock_csv_atomic(rows)
-        print(f"lock 1 wrote {len(rows)} entries to {LOCK_CSV.relative_to(REPO_ROOT)}")
+        if (REPO_ROOT / ".git").exists() and _has_harness_locked_tag():
+            print(f"lock 1 wrote {len(rows)} entries to {LOCK_CSV.relative_to(REPO_ROOT)} — harness-locked exists: run lock 2 next before running any locked command")
+        else:
+            print(f"lock 1 wrote {len(rows)} entries to {LOCK_CSV.relative_to(REPO_ROOT)}")
         return 0
     if level == "2":
         if not LOCK_CSV.exists():
@@ -1557,7 +1595,14 @@ def cmd_copy(dest_str: str) -> int:
         else:
             shutil.copy2(src, dst)
             copied_files.append(dst)
-    lines = [f"commit:{commit}"]
+    # Gap 6: record last commit time that touched engine/ so `page` can check dose.json freshness without .git
+    r_eng_ct = _git("log", "-1", "--format=%ct", "--", "engine")
+    if r_eng_ct.returncode != 0 or not r_eng_ct.stdout.strip().isdigit():
+        shutil.rmtree(dest, ignore_errors=True)
+        print("copy refused: could not read last commit timestamp for engine/", file=sys.stderr)
+        return 1
+    eng_ct = r_eng_ct.stdout.strip()
+    lines = [f"commit:{commit}", f"commit_time:{eng_ct}"]
     for p in sorted(copied_files):
         rel = p.relative_to(dest).as_posix()
         lines.append(f"{sha256_file(p)}  {rel}")
@@ -1847,9 +1892,9 @@ def _run_engine_suite(tests_to_run: str) -> int:
     j_size = _read_photons_per_job()
 
     results: list[tuple[CheckResult, int, dict[str, Any]]] = []  # (CheckResult, seed, inputs)
-    # Static checks
+    # Static checks (Gap 1: full also requires page.ts and index.html)
     results.append((check_engine_wgsl_checks(eng_wgsl), 0, {}))
-    results.append((check_engine_constants(REPO_ROOT / "engine"), 0, {}))
+    results.append((check_engine_constants(REPO_ROOT / "engine", require_core_files=True, require_page_files=(tests_to_run == "full")), 0, {}))
 
     if tests_to_run in ("quick", "full"):
         rc_small, t3_passed = _run_small_suite(prefix="small")
@@ -1983,7 +2028,9 @@ def _run_engine_suite(tests_to_run: str) -> int:
         if not all(k in decoded for k in ("15b_e5", "15b_t5", "15b_d12")):
             results.append((CheckResult("15b", "Error counters (engine)", False, "all 3 runs", "missing or invalid run", "PASS"), planned_seed(15), {}))
         else:
-            results.append((check_test15b_engine(decoded["15b_e5"], decoded["15b_t5"], decoded["15b_d12"]), planned_seed(15), {}))
+            rs15b_d12 = spec_to_run_settings(spec_map["15b_d12"])
+            ref15b_d12 = simulate(rs15b_d12, exp_table, mode="f64")
+            results.append((check_test15b_engine(decoded["15b_e5"], decoded["15b_t5"], decoded["15b_d12"], ref15b_d12, start_energy_d12=rs15b_d12.start_energy), planned_seed(15), {}))
 
         if "15c" not in decoded:
             results.append((CheckResult("15c", "High photon numbers", False, "valid run", "missing or invalid run", "PASS"), planned_seed(15), {"firstPhoton": 399_980_000}))
@@ -2100,11 +2147,12 @@ def _run_engine_suite(tests_to_run: str) -> int:
         }
         t22_resp = _run_in_chrome(t22_plan, timeout_s=300)
         t22r = t22_resp.get("t22_right", {})
-        t22_ok = bool(t22_resp.get("ok")) and bool(t22r.get("pass")) and validate_chrome_version(t22_resp.get("chrome"))
+        t22_r_ok, t22_r_errs = verify_test22_right_result(t22r)
+        t22_ok = bool(t22_resp.get("ok")) and t22_r_ok and validate_chrome_version(t22_resp.get("chrome"))
         results.append((CheckResult(
             "22", "Refusals", t22_ok,
-            "all refusals and 3 error scopes enforced",
-            "OK" if t22_ok else str(t22r.get("failures") or t22_resp.get("error") or t22_resp.get("scopeError") or "invalid Chrome version"),
+            "all 37 refusals and 6 error scopes enforced",
+            "OK" if t22_ok else str(t22_r_errs or t22r.get("failures") or t22_resp.get("error") or t22_resp.get("scopeError") or "invalid Chrome version"),
             "0 failures",
         ), planned_seed(22), {}))
 
@@ -2112,6 +2160,7 @@ def _run_engine_suite(tests_to_run: str) -> int:
         extra_fields: dict[str, Any] = {}
         if r.test == "constants" and isinstance(r.details, dict):
             extra_fields["page_ts_unsourced_numbers"] = r.details.get("page_ts_unsourced_numbers", [])
+            extra_fields["index_html_unsourced_numbers"] = r.details.get("index_html_unsourced_numbers", [])
         _emit_and_save(f"{tests_to_run}_t{r.test}", {
             "command": tests_to_run,
             "test": r.test,
@@ -2259,13 +2308,14 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
             "layout": layout, "functions_wgsl": fn_wgsl, "shaders": {},
         }, timeout_s=300)
         t22r = t22_resp.get("t22_right", {})
-        ok = bool(t22_resp.get("ok")) and bool(t22r.get("pass")) and validate_chrome_version(t22_resp.get("chrome"))
+        t22_r_ok, t22_r_errs = verify_test22_right_result(t22r)
+        ok = bool(t22_resp.get("ok")) and t22_r_ok and validate_chrome_version(t22_resp.get("chrome"))
         _emit_and_save(f"{prefix}_t22", {
             "command": prefix, "test": "22", "name": "Refusals", "seed": seed,
             "shader_sha256": exp_shader_sha, "commit": commit, "engine_js_sha256": eng_js_sha,
             "gpu": t22_resp.get("gpu"), "driver": driver, "chrome": t22_resp.get("chrome"),
-            "limit": "all refusals and 3 error scopes enforced",
-            "measured": "OK" if ok else str(t22r.get("failures") or t22_resp.get("error") or t22_resp.get("scopeError") or t22_resp.get("externalViolation") or "invalid Chrome version"),
+            "limit": "all 37 refusals and 6 error scopes enforced",
+            "measured": "OK" if ok else str(t22_r_errs or t22r.get("failures") or t22_resp.get("error") or t22_resp.get("scopeError") or t22_resp.get("externalViolation") or "invalid Chrome version"),
             "status": "PASS" if ok else "FAIL",
         })
         return 0 if ok else 1
@@ -2469,7 +2519,10 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
         elif test_id == "13":
             checks.append(check_test13_cutoff(decoded["13"]))
         elif test_id == "15b":
-            checks.append(check_test15b_engine(decoded["15b_e5"], decoded["15b_t5"], decoded["15b_d12"]))
+            sp_d12 = next(sp for sp in specs if sp["id"] == "15b_d12")
+            rs15b_d12 = spec_to_run_settings(sp_d12)
+            ref15b_d12 = simulate(rs15b_d12, exp_table, mode="f64")
+            checks.append(check_test15b_engine(decoded["15b_e5"], decoded["15b_t5"], decoded["15b_d12"], ref15b_d12, start_energy_d12=rs15b_d12.start_energy))
         elif test_id == "15c":
             rs15c = spec_to_run_settings(specs[0])
             checks.append(check_test15c_high_photon(decoded["15c"], simulate(rs15c, exp_table, mode="f64")))
@@ -2609,6 +2662,59 @@ def cmd_page(file_str: str) -> int:
     dose_path = Path(file_str)
     d = load_json_strict(dose_path)
     errs: list[str] = []
+    dose_mtime = dose_path.stat().st_mtime
+    dose_time_iso = datetime.fromtimestamp(dose_mtime).isoformat(timespec="seconds")
+    dose_sha256 = sha256_file(dose_path)
+
+    # Gap 1: page runs engine constants check requiring both core and page files (page.ts, index.html)
+    const_res = check_engine_constants(REPO_ROOT / "engine", require_core_files=True, require_page_files=True)
+    if not const_res.passed:
+        errs.append(f"constants check failed: {const_res.measured}")
+
+    # Gap 6: verify dose.json is NOT older than the last commit that changed engine/
+    engine_commit_time: int | None = None
+    if (REPO_ROOT / ".git").exists():
+        r_ct = _git("log", "-1", "--format=%ct", "--", "engine")
+        if r_ct.returncode != 0 or not r_ct.stdout.strip().isdigit():
+            errs.append("could not determine last commit timestamp for engine/")
+        else:
+            engine_commit_time = int(r_ct.stdout.strip())
+    else:
+        if not COMMIT_TXT.exists():
+            errs.append("missing commit.txt in clean copy")
+        else:
+            for line in COMMIT_TXT.read_text(encoding="utf-8").splitlines():
+                if line.startswith("commit_time:"):
+                    val_t = line.split(":", 1)[1].strip()
+                    if val_t.isdigit():
+                        engine_commit_time = int(val_t)
+                    break
+            if engine_commit_time is None:
+                errs.append("commit.txt missing valid commit_time")
+    if engine_commit_time is not None and dose_mtime < float(engine_commit_time):
+        errs.append("dose.json is older than the last commit that changed engine/")
+
+    # Gap 6: compute current shader_sha256 and engine_js_sha256 to match test9_counters
+    exp_shader_sha = ""
+    eng_js_sha = ""
+    try:
+        layout_p = REPO_ROOT / "engine" / "layout.json"
+        fn_p = REPO_ROOT / "engine" / "functions.wgsl"
+        eng_p = REPO_ROOT / "engine" / "engine.wgsl"
+        if layout_p.is_file() and fn_p.is_file() and eng_p.is_file():
+            exp_shader_sha = _expected_final_shader_sha256(
+                json.loads(layout_p.read_text(encoding="utf-8")),
+                fn_p.read_text(encoding="utf-8"),
+                eng_p.read_text(encoding="utf-8"),
+            )
+        else:
+            errs.append("missing engine shader/layout files for hash check")
+        eng_js_sha = _rebuild_ts()
+        if not eng_js_sha or eng_js_sha == "missing":
+            errs.append("missing build/engine/engine.js for hash check")
+    except Exception as exc:
+        errs.append(f"failed to compute current engine hashes: {exc}")
+
     raw_seed = d.get("seed")
     raw_photons = d.get("photons")
     seed_ok = isinstance(raw_seed, int) and not isinstance(raw_seed, bool)
@@ -2665,18 +2771,37 @@ def cmd_page(file_str: str) -> int:
         t9 = load_json_strict(t9_files[-1])
         t9_counters = t9.get("counters")
         t9_parsed = [parse_canonical_uint_str(x) for x in t9_counters] if isinstance(t9_counters, list) and len(t9_counters) == 1112 else None
+        t9_shader = t9.get("shader_sha256")
+        t9_js = t9.get("engine_js_sha256")
         if t9.get("status") != "PASS":
             errs.append("latest test9_counters file did not PASS")
         elif t9.get("seed") != planned_seed(9) or t9.get("photons") != 14_000_000:
             errs.append("latest test9_counters file has wrong seed or photons")
+        elif not isinstance(t9_shader, str) or not t9_shader or t9_shader != exp_shader_sha:
+            errs.append("latest test9_counters shader_sha256 missing or differs from current shader")
+        elif not isinstance(t9_js, str) or not t9_js or t9_js != eng_js_sha:
+            errs.append("latest test9_counters engine_js_sha256 missing or differs from current engine.js")
         elif t9_parsed is None or any(x is None for x in t9_parsed):
             errs.append("latest test9_counters file has invalid counters")
         elif len(c_int) == 1112 and (t9_parsed != c_int or t9_counters != counters):
             errs.append("counters differ from test 9")
     ok = len(errs) == 0
+    page_details = const_res.details if isinstance(const_res.details, dict) else {}
     _emit_and_save("page", {
-        "command": "page", "file": str(dose_path), "seed": raw_seed,
-        "photons": raw_photons, "status": "PASS" if ok else "FAIL", "errors": errs,
+        "command": "page",
+        "file": str(dose_path),
+        "dose_time": dose_time_iso,
+        "dose_mtime": dose_mtime,
+        "dose_sha256": dose_sha256,
+        "engine_commit_time": engine_commit_time,
+        "shader_sha256": exp_shader_sha,
+        "engine_js_sha256": eng_js_sha,
+        "seed": raw_seed,
+        "photons": raw_photons,
+        "page_ts_unsourced_numbers": page_details.get("page_ts_unsourced_numbers", []),
+        "index_html_unsourced_numbers": page_details.get("index_html_unsourced_numbers", []),
+        "status": "PASS" if ok else "FAIL",
+        "errors": errs,
     })
     return 0 if ok else 1
 
@@ -3334,13 +3459,14 @@ def cmd_hidden(tag: str, energy_s: str, width_s: str, photons_s: str) -> int:
             if any("rule_92:" in r for r in rules):
                 _write_attempt_failed(eng_dir, None, rules[:10])
             _print_rules_only("hidden pre-comparison failed", rules)
-            _emit_and_save_text("hidden", "FAIL\n")
+            _emit_and_save_text("hidden", "FAIL\nNoise rule: FAIL\n")
             return 1
 
-        # Section 10 & 13: ONLY PASS or FAIL for each slice (no doses or differences!)
+        # Section 10 & 13 (Gap 8): ONLY PASS or FAIL for each slice + Noise rule line (no numbers!)
         lines = ["PASS" if res["pass"] else "FAIL"]
         for s in res.get("slices", []):
             lines.append("PASS" if s["pass"] else "FAIL")
+        lines.append("Noise rule: " + ("PASS" if res["noise_ok"] else "FAIL"))
         _emit_and_save_text("hidden", "\n".join(lines) + "\n")
         return 0 if res["pass"] else 1
     except Exception as exc:

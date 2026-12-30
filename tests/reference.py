@@ -149,11 +149,12 @@ class RunSettings:
     gap: float | None = None
 
     def rounded_f32(self) -> "RunSettings":
-        """Round every float setting to IEEE-754 float32 (section 9.4)."""
+        """Round every float setting to IEEE-754 float32 (section 9.4).
+        Gap 3 (section 7.1): compute gap from Settings before rounding, then round gap itself."""
         f32 = np.float32
         face32 = (float(f32(self.face[0])), float(f32(self.face[1])), float(f32(self.face[2])))
         dir32 = (float(f32(self.direction[0])), float(f32(self.direction[1])), float(f32(self.direction[2])))
-        gap_val = self.gap if self.gap is not None else compute_gap(face32, dir32)
+        gap_val = self.gap if self.gap is not None else compute_gap(self.face, self.direction)
         return RunSettings(
             seed=int(np.uint32(self.seed)),
             photons=int(self.photons),
@@ -383,6 +384,7 @@ def turn_vec(
     *,
     always_z: bool = False,
     g_always_one: bool = False,
+    use_length: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Duff et al. 2017 orthonormal basis turn (section 7.3).
 
@@ -424,9 +426,16 @@ def turn_vec(
         ny = c * y + s * (cp * t1y + sp * t2y)
         nz = c * z + s * (cp * t1z + sp * t2z)
 
-        w = (nx * nx + ny * ny + nz * nz).astype(t)
-        ok = (w >= t(0.99)) & (w <= t(1.01))
-        inv = np.where(ok, t(1.0) / np.sqrt(np.where(ok, w, t(1.0))), t(0.0)).astype(t)
+        w2 = (nx * nx + ny * ny + nz * nz).astype(t)
+        if use_length:
+            # Gap 21 mutant: w = length of n instead of length^2, xyz = n / length
+            w = np.sqrt(w2).astype(t)
+            ok = (w >= t(0.99)) & (w <= t(1.01))
+            inv = np.where(ok, t(1.0) / np.where(ok, w, t(1.0)), t(0.0)).astype(t)
+        else:
+            w = w2
+            ok = (w >= t(0.99)) & (w <= t(1.01))
+            inv = np.where(ok, t(1.0) / np.sqrt(np.where(ok, w, t(1.0))), t(0.0)).astype(t)
         return (nx * inv).astype(t), (ny * inv).astype(t), (nz * inv).astype(t), w
 
 
@@ -622,6 +631,8 @@ def simulate(
     phi_half = bool(mut.get("phi_half", False))
     turn_always_z = bool(mut.get("turn_always_z", False))
     turn_g_one = bool(mut.get("turn_g_one", False))
+    turn_use_length = bool(mut.get("turn_use_length", False))
+    continue_after_w2266 = bool(mut.get("continue_after_w2266", False))
     klein_nishina_sigma = bool(mut.get("klein_nishina_sigma", False))
     gap_val = t(s.gap if s.gap is not None else compute_gap(s.face, s.direction))
 
@@ -735,8 +746,6 @@ def simulate(
                 same_xy_word=bool(mut.get("same_xy_word", False)),
                 tilted_straight_start=bool(mut.get("tilted_straight_start", False)),
             )
-            if mirror_x:
-                px = (-px).astype(t)
 
             dx = np.full(cnt, t(s.direction[0]), dtype=t)
             dy = np.full(cnt, t(s.direction[1]), dtype=t)
@@ -760,28 +769,12 @@ def simulate(
                     dbg_start[ri, 1] = py[rec_m].astype(np.float64)
                     dbg_start[ri, 2] = pz[rec_m].astype(np.float64)
 
-            # Vacuum-as-water mutation (step 0 flight through gap before face)
+            # Gap 16: vacuum treated as water starts the first flight at p - gap * d with the normal step-1 word (no extra RNG)
+            # Start stored in the record above stays at the entry face p.
             if vacuum_as_water:
-                wx0, _, _, _ = draws_vec(ph, 0, 1, s.seed)
-                u_vac = unit_vec(wx0, t)
-                mc0, mp0 = mu_vec(e, table, mode, pe_scale=pe_scale, klein_nishina_sigma=klein_nishina_sigma)
-                mt0 = (mc0 + mp0).astype(t)
-                vac_path = (np.maximum(-np.log(u_vac), t(0.0)) / mt0).astype(t)
-                hit_vac = vac_path < gap_val
-                if vacuum_lost:
-                    if np.any(hit_vac):
-                        no_hit += int(np.sum(hit_vac))
-                        left_cnt += int(np.sum(hit_vac))
-                        counters[C_LEFT] += np.uint64(np.sum(counts_vec(e[hit_vac], t).astype(np.uint64)))
-                        _finish_batch(ph[hit_vac], np.zeros(int(np.sum(hit_vac)), np.uint32), np.full(int(np.sum(hit_vac)), 30, np.uint32))
-                        keep = ~hit_vac
-                        ph, px, py, pz, dx, dy, dz, e = ph[keep], px[keep], py[keep], pz[keep], dx[keep], dy[keep], dz[keep], e[keep]
-                        n_hits, first_k, first_bx, first_by = n_hits[keep], first_k[keep], first_bx[keep], first_by[keep]
-                else:
-                    # Interact at entry face if vacuum interaction happens
-                    px = np.where(hit_vac, (px - (gap_val - vac_path) * dx).astype(t), px)
-                    py = np.where(hit_vac, (py - (gap_val - vac_path) * dy).astype(t), py)
-                    pz = np.where(hit_vac, (pz - (gap_val - vac_path) * dz).astype(t), pz)
+                px = (px - gap_val * dx).astype(t)
+                py = (py - gap_val * dy).astype(t)
+                pz = (pz - gap_val * dz).astype(t)
 
             for step in range(1, MAX_HITS + 1):
                 if ph.size == 0:
@@ -874,7 +867,11 @@ def simulate(
                     & (px > box_x_min) & (px < box_x_max)
                     & (py > box_y_min) & (py < box_y_max)
                 )
-                out_m = ~inside
+                if step == 1 and vacuum_as_water and (not vacuum_lost):
+                    in_vac = (~inside) & (path < gap_val)
+                else:
+                    in_vac = np.zeros(ph.size, dtype=bool)
+                out_m = (~inside) & (~in_vac)
                 if np.any(out_m):
                     if step == 1:
                         no_hit += int(np.sum(out_m))
@@ -887,29 +884,35 @@ def simulate(
                     counters[C_LEFT] += np.uint64(np.sum(counts_vec(e[out_m], t).astype(np.uint64)))
                     _finish_batch(ph[out_m], n_hits[out_m], np.full(int(np.sum(out_m)), 30, np.uint32))
 
-                    ph, px, py, pz, dx, dy, dz, e = ph[inside], px[inside], py[inside], pz[inside], dx[inside], dy[inside], dz[inside], e[inside]
-                    n_hits, first_k, first_bx, first_by = n_hits[inside], first_k[inside], first_bx[inside], first_by[inside]
-                    u_type, u_phi, mt, mp = u_type[inside], u_phi[inside], mt[inside], mp[inside]
+                keep_in = ~out_m
+                if not np.all(keep_in):
+                    ph, px, py, pz, dx, dy, dz, e = ph[keep_in], px[keep_in], py[keep_in], pz[keep_in], dx[keep_in], dy[keep_in], dz[keep_in], e[keep_in]
+                    n_hits, first_k, first_bx, first_by = n_hits[keep_in], first_k[keep_in], first_bx[keep_in], first_by[keep_in]
+                    u_type, u_phi, mt, mp = u_type[keep_in], u_phi[keep_in], mt[keep_in], mp[keep_in]
+                    in_vac = in_vac[keep_in]
                     if ph.size == 0:
                         break
 
-                # Step 11: slice and bin
+                # Step 11: slice and bin (for vacuum-as-water step-1 hits in vacuum, no dose/first_hit/idx error)
                 k = slice_of_vec(pz)
                 bx = bin_of_vec(px)
                 by = bin_of_vec(py)
                 if mirror_x:
                     bx = (29 - bx).astype(np.int32)
-                ok_idx = (k >= 0) & (k <= 29) & (bx >= 0) & (bx <= 29) & (by >= 0) & (by <= 29)
+                ok_idx = in_vac | ((k >= 0) & (k <= 29) & (bx >= 0) & (bx <= 29) & (by >= 0) & (by <= 29))
                 if not np.all(ok_idx):
                     errors[3] += np.uint32(np.sum(~ok_idx))
                     ph, px, py, pz, dx, dy, dz, e = ph[ok_idx], px[ok_idx], py[ok_idx], pz[ok_idx], dx[ok_idx], dy[ok_idx], dz[ok_idx], e[ok_idx]
                     n_hits, first_k, first_bx, first_by = n_hits[ok_idx], first_k[ok_idx], first_bx[ok_idx], first_by[ok_idx]
                     u_type, u_phi, mt, mp, k, bx, by = u_type[ok_idx], u_phi[ok_idx], mt[ok_idx], mp[ok_idx], k[ok_idx], bx[ok_idx], by[ok_idx]
+                    in_vac = in_vac[ok_idx]
                     if ph.size == 0:
                         break
 
                 if step == 1:
-                    np.add.at(first_hits, k, 1)
+                    not_vac = ~in_vac
+                    if np.any(not_vac):
+                        np.add.at(first_hits, k[not_vac], 1)
                     first_k = k.copy()
                     first_bx = bx.copy()
                     first_by = by.copy()
@@ -929,16 +932,18 @@ def simulate(
                     n_pe = int(np.sum(is_pe))
                     photoelectric += n_pe
                     dep_pe = counts_vec(e[is_pe], t)
-                    _deposit_batch(
-                        k_use[is_pe],
-                        bx_use[is_pe],
-                        by_use[is_pe],
-                        px[is_pe],
-                        py[is_pe],
-                        dep_pe,
-                        np.ones(n_pe, dtype=bool),
-                        np.zeros(n_pe, dtype=bool),
-                    )
+                    dep_pe_m = ~in_vac[is_pe]
+                    if np.any(dep_pe_m):
+                        _deposit_batch(
+                            k_use[is_pe][dep_pe_m],
+                            bx_use[is_pe][dep_pe_m],
+                            by_use[is_pe][dep_pe_m],
+                            px[is_pe][dep_pe_m],
+                            py[is_pe][dep_pe_m],
+                            dep_pe[dep_pe_m],
+                            np.ones(int(np.sum(dep_pe_m)), dtype=bool),
+                            np.zeros(int(np.sum(dep_pe_m)), dtype=bool),
+                        )
                     if step == 1:
                         rec_pe = is_pe & (ph < RECORD_PHOTONS)
                         if np.any(rec_pe):
@@ -953,12 +958,14 @@ def simulate(
                 ph, px, py, pz, dx, dy, dz, e = ph[is_c], px[is_c], py[is_c], pz[is_c], dx[is_c], dy[is_c], dz[is_c], e[is_c]
                 n_hits, first_k, first_bx, first_by = n_hits[is_c], first_k[is_c], first_bx[is_c], first_by[is_c]
                 u_phi, k, bx, by, k_use, bx_use, by_use = u_phi[is_c], k[is_c], bx[is_c], by[is_c], k_use[is_c], bx_use[is_c], by_use[is_c]
+                in_vac = in_vac[is_c]
 
                 if step == 1:
                     rec_c = ph < RECORD_PHOTONS
                     if np.any(rec_c):
                         ri = ph[rec_c]
-                        record[ri, 9] = np.uint32(2 if mut.get("record_flip_type") else 1)
+                        # Gap 18: record_flip_type flips ONLY type 2 -> 1 (leave type 1 as 1)
+                        record[ri, 9] = np.uint32(1)
 
                 # Step 13: Compton scatter (section 7.4 line 13: count Compton before scatter and checks)
                 compton += int(ph.size)
@@ -975,6 +982,7 @@ def simulate(
                     n_hits, first_k, first_bx, first_by = n_hits[sc_ok], first_k[sc_ok], first_bx[sc_ok], first_by[sc_ok]
                     u_phi, k, bx, by, k_use, bx_use, by_use = u_phi[sc_ok], k[sc_ok], bx[sc_ok], by[sc_ok], k_use[sc_ok], bx_use[sc_ok], by_use[sc_ok]
                     sc_cos, sc_e = sc_cos[sc_ok], sc_e[sc_ok]
+                    in_vac = in_vac[sc_ok]
                     if ph.size == 0:
                         break
 
@@ -986,6 +994,7 @@ def simulate(
                     n_hits, first_k, first_bx, first_by = n_hits[ok_se], first_k[ok_se], first_bx[ok_se], first_by[ok_se]
                     u_phi, k, bx, by, k_use, bx_use, by_use = u_phi[ok_se], k[ok_se], bx[ok_se], by[ok_se], k_use[ok_se], bx_use[ok_se], by_use[ok_se]
                     sc_cos, sc_e = sc_cos[ok_se], sc_e[ok_se]
+                    in_vac = in_vac[ok_se]
                     if ph.size == 0:
                         break
 
@@ -994,16 +1003,18 @@ def simulate(
                     phi = (t(PI) * u_phi).astype(t)
                 else:
                     phi = (t(PI) * (t(2.0) * u_phi - t(1.0))).astype(t)
-                tx, ty, tz, tw = turn_vec(dx, dy, dz, sc_cos, phi, mode, always_z=turn_always_z, g_always_one=turn_g_one)
+                tx, ty, tz, tw = turn_vec(dx, dy, dz, sc_cos, phi, mode, always_z=turn_always_z, g_always_one=turn_g_one, use_length=turn_use_length)
                 ok_tw = in_range_vec(tw, t(0.99), t(1.01))
                 if not np.all(ok_tw):
                     errors[6] += np.uint32(np.sum(~ok_tw))
-                    ph, px, py, pz, dx, dy, dz, e = ph[ok_tw], px[ok_tw], py[ok_tw], pz[ok_tw], dx[ok_tw], dy[ok_tw], dz[ok_tw], e[ok_tw]
-                    n_hits, first_k, first_bx, first_by = n_hits[ok_tw], first_k[ok_tw], first_bx[ok_tw], first_by[ok_tw]
-                    k, bx, by, k_use, bx_use, by_use = k[ok_tw], bx[ok_tw], by[ok_tw], k_use[ok_tw], bx_use[ok_tw], by_use[ok_tw]
-                    sc_cos, sc_e, tx, ty, tz = sc_cos[ok_tw], sc_e[ok_tw], tx[ok_tw], ty[ok_tw], tz[ok_tw]
-                    if ph.size == 0:
-                        break
+                    if not continue_after_w2266:
+                        ph, px, py, pz, dx, dy, dz, e = ph[ok_tw], px[ok_tw], py[ok_tw], pz[ok_tw], dx[ok_tw], dy[ok_tw], dz[ok_tw], e[ok_tw]
+                        n_hits, first_k, first_bx, first_by = n_hits[ok_tw], first_k[ok_tw], first_bx[ok_tw], first_by[ok_tw]
+                        k, bx, by, k_use, bx_use, by_use = k[ok_tw], bx[ok_tw], by[ok_tw], k_use[ok_tw], bx_use[ok_tw], by_use[ok_tw]
+                        sc_cos, sc_e, tx, ty, tz = sc_cos[ok_tw], sc_e[ok_tw], tx[ok_tw], ty[ok_tw], tz[ok_tw]
+                        in_vac = in_vac[ok_tw]
+                        if ph.size == 0:
+                            break
 
                 tlen2 = (tx * tx + ty * ty + tz * tz).astype(t)
                 ok_tl = in_range_vec(tlen2, t(0.9999), t(1.0001))
@@ -1013,6 +1024,7 @@ def simulate(
                     n_hits, first_k, first_bx, first_by = n_hits[ok_tl], first_k[ok_tl], first_bx[ok_tl], first_by[ok_tl]
                     k, bx, by, k_use, bx_use, by_use = k[ok_tl], bx[ok_tl], by[ok_tl], k_use[ok_tl], bx_use[ok_tl], by_use[ok_tl]
                     sc_cos, sc_e, tx, ty, tz = sc_cos[ok_tl], sc_e[ok_tl], tx[ok_tl], ty[ok_tl], tz[ok_tl]
+                    in_vac = in_vac[ok_tl]
                     if ph.size == 0:
                         break
 
@@ -1043,16 +1055,18 @@ def simulate(
 
                 e_new = np.where(ends, t(0.0), sc_e).astype(t)
                 dep_c = (counts_vec(e, t) - counts_vec(e_new, t)).astype(np.uint32)
-                _deposit_batch(
-                    k_use,
-                    bx_use,
-                    by_use,
-                    px,
-                    py,
-                    dep_c,
-                    np.zeros(ph.size, dtype=bool),
-                    ends,
-                )
+                dep_c_m = ~in_vac
+                if np.any(dep_c_m):
+                    _deposit_batch(
+                        k_use[dep_c_m],
+                        bx_use[dep_c_m],
+                        by_use[dep_c_m],
+                        px[dep_c_m],
+                        py[dep_c_m],
+                        dep_c[dep_c_m],
+                        np.zeros(int(np.sum(dep_c_m)), dtype=bool),
+                        ends[dep_c_m],
+                    )
 
                 if np.any(ends):
                     cutoff_cnt += int(np.sum(ends))

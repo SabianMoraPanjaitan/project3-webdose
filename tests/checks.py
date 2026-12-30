@@ -24,6 +24,7 @@ from reference import (
     C_PROFILE,
     C_SLICE,
     COUNTS_PER_KEV,
+    ELECTRON_MASS_KEV,
     OFFICIAL_PHILOX_VECTORS,
     RECORD_PHOTONS,
     RECORD_WORDS,
@@ -33,6 +34,7 @@ from reference import (
     W_CUTOFF,
     W_ERRORS,
     W_FINISHED,
+    counts_vec,
     W_FIRST_HITS,
     W_LEFT,
     W_NO_HIT,
@@ -846,11 +848,71 @@ def check_engine_wgsl_checks(wgsl_text: str) -> CheckResult:
     )
 
 
+EXPECTED_LAYOUT_76: list[tuple[str, int]] = [
+    ("SLICES", 30),
+    ("BINS", 30),
+    ("C_SLICE", 0),
+    ("C_PROFILE", 30),
+    ("C_PICTURE", 210),
+    ("C_LEFT", 1110),
+    ("C_PHOTON_SUM", 1111),
+    ("W_FIRST_HITS", 2224),
+    ("W_NO_HIT", 2254),
+    ("W_FINISHED", 2255),
+    ("W_COMPTON", 2256),
+    ("W_PHOTOELECTRIC", 2257),
+    ("W_CUTOFF", 2258),
+    ("W_LEFT", 2259),
+    ("W_ERRORS", 2260),
+    ("W_SEED", 2269),
+    ("W_RUN_NUMBER", 2270),
+    ("W_PHOTONS", 2271),
+    ("RESULT_WORDS", 2272),
+    ("RECORD_PHOTONS", 1000),
+    ("RECORD_WORDS", 16),
+]
+
+CORE_ENGINE_FILES: tuple[str, ...] = (
+    "engine.ts",
+    "engine.wgsl",
+    "functions.wgsl",
+    "constants.csv",
+    "make_table.py",
+)
+
+PAGE_ENGINE_FILES: tuple[str, ...] = (
+    "page.ts",
+    "index.html",
+)
+
+
+def _strip_html_comments(text: str) -> tuple[str, list[str]]:
+    """Strip <!-- ... --> HTML comments; report unterminated comment."""
+    out: list[str] = []
+    errs: list[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        if text.startswith("<!--", i):
+            end = text.find("-->", i + 4)
+            if end == -1:
+                errs.append("unterminated_html_comment")
+                break
+            out.append(" ")
+            i = end + 3
+            continue
+        out.append(text[i])
+        i += 1
+    return "".join(out), errs
+
+
 def _find_unsourced_literals(text: str, fname: str, allowed: set[int | float], *, lang: str = "wgsl") -> list[str]:
     if lang == "py":
         stripped, scan_errs = _strip_py_comments(text)
     elif lang == "ts":
         stripped, scan_errs = _strip_ts_comments(text)
+    elif lang == "html":
+        stripped, scan_errs = _strip_html_comments(text)
     else:
         stripped, scan_errs = _strip_wgsl_comments(text)
     found: list[str] = [f"{fname}:SCAN_ERROR:{e}" for e in scan_errs]
@@ -865,60 +927,117 @@ def _find_unsourced_literals(text: str, fname: str, allowed: set[int | float], *
     return found
 
 
-def check_engine_constants(engine_dir: Path) -> CheckResult:
-    """Section 9.1: every numeric literal in engine/ (except 0,1,2 and page.ts UI) must match constants.csv or layout.json exactly."""
+def check_engine_constants(
+    engine_dir: Path,
+    *,
+    require_core_files: bool = True,
+    require_page_files: bool = False,
+) -> CheckResult:
+    """Section 9.1 (Gaps 1 & 2): every numeric literal in all .ts/.wgsl/.html/.py files under engine/
+    (except 0, 1, 2 and listed page.ts/index.html) must match constants.csv or layout.json exactly.
+    Every constants.csv row requires non-empty name, value, and source; layout.json must equal §7.6 exactly."""
+    import json
+
     constants_csv = engine_dir / "constants.csv"
     layout_json = engine_dir / "layout.json"
-    if not constants_csv.exists() or not layout_json.exists():
+    bad: list[str] = []
+
+    if require_core_files:
+        for req in CORE_ENGINE_FILES:
+            if not (engine_dir / req).is_file():
+                bad.append(f"missing_required:{req}")
+    if require_page_files:
+        for req in PAGE_ENGINE_FILES:
+            if not (engine_dir / req).is_file():
+                bad.append(f"missing_required:{req}")
+
+    if not constants_csv.is_file() or not layout_json.is_file():
+        if not layout_json.is_file():
+            bad.append("missing_required:layout.json")
         return CheckResult(
             test="constants",
             name="engine constants check",
             passed=False,
-            limit="all literals sourced",
-            measured="missing constants.csv or layout.json",
+            limit="all literals sourced; required files present; layout==§7.6",
+            measured="; ".join(bad) if bad else "missing constants.csv or layout.json",
             expected="present and complete",
         )
-    import json
 
     allowed: set[int | float] = {0, 1, 2}
-    layout = json.loads(layout_json.read_text(encoding="utf-8"))
-    for v in layout.values():
-        allowed.add(v if isinstance(v, int) and not isinstance(v, bool) else float(v))
-    with open(constants_csv, newline="", encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            val_s = (row.get("value") or "").strip()
-            if not val_s:
-                continue
-            parsed = _parse_numeric_token(val_s)
-            if parsed is not None:
-                allowed.add(parsed)
-    bad: list[str] = []
-    for fname, lang in (
-        ("functions.wgsl", "wgsl"),
-        ("engine.wgsl", "wgsl"),
-        ("engine.ts", "ts"),
-        ("make_table.py", "py"),
-    ):
-        p = engine_dir / fname
-        if not p.exists():
-            continue
-        text = p.read_text(encoding="utf-8")
-        bad.extend(_find_unsourced_literals(text, fname, allowed, lang=lang))
+    # Gap 2: layout.json must match section 7.6 EXACTLY (same names, same int values, same order, no duplicates)
+    try:
+        raw_pairs = json.loads(layout_json.read_text(encoding="utf-8"), object_pairs_hook=list)
+    except Exception as exc:
+        bad.append(f"layout.json:parse_error:{type(exc).__name__}")
+        raw_pairs = None
+    if isinstance(raw_pairs, list):
+        layout_keys = [k for k, _ in raw_pairs]
+        if len(layout_keys) != len(set(layout_keys)):
+            bad.append("layout.json:duplicate_keys")
+        ok_types = all(isinstance(k, str) and isinstance(v, int) and not isinstance(v, bool) for k, v in raw_pairs)
+        if not ok_types or raw_pairs != EXPECTED_LAYOUT_76:
+            bad.append("layout.json:mismatch_section_7_6")
+        for _, v in raw_pairs:
+            if isinstance(v, int) and not isinstance(v, bool):
+                allowed.add(v)
+    elif raw_pairs is not None:
+        bad.append("layout.json:not_object")
 
-    # [Sabian] page.ts: list unsourced numbers in result file WITHOUT PASS or FAIL (checker judges in step 8)
+    # Gap 2: every row in constants.csv must have non-empty name, value, and source
+    with open(constants_csv, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        hdr = set(reader.fieldnames or [])
+        if not {"name", "value", "source"}.issubset(hdr):
+            bad.append("constants.csv:missing_required_columns")
+        else:
+            for row_idx, row in enumerate(reader, start=2):
+                nm = (row.get("name") or "").strip()
+                val_s = (row.get("value") or "").strip()
+                src_s = (row.get("source") or "").strip()
+                if not nm:
+                    bad.append(f"constants.csv:row{row_idx}:missing_name")
+                if not val_s:
+                    bad.append(f"constants.csv:row{row_idx}:missing_value")
+                if not src_s:
+                    bad.append(f"constants.csv:row{row_idx}:missing_source")
+                if val_s:
+                    parsed = _parse_numeric_token(val_s)
+                    if parsed is None:
+                        bad.append(f"constants.csv:row{row_idx}:unparseable_value:{val_s}")
+                    else:
+                        allowed.add(parsed)
+
+    # Gap 1: scan EVERY .ts, .wgsl, .html, and .py file under engine/ recursively
+    ext_to_lang = {".ts": "ts", ".wgsl": "wgsl", ".html": "html", ".py": "py"}
     page_unsourced: list[str] = []
-    page_ts = engine_dir / "page.ts"
-    if page_ts.exists():
-        page_unsourced = _find_unsourced_literals(page_ts.read_text(encoding="utf-8"), "page.ts", allowed, lang="ts")
+    index_unsourced: list[str] = []
+    for p in sorted(engine_dir.rglob("*")):
+        if not p.is_file() or "__pycache__" in p.parts:
+            continue
+        lang = ext_to_lang.get(p.suffix.lower())
+        if lang is None:
+            continue
+        rel = p.relative_to(engine_dir).as_posix()
+        text = p.read_text(encoding="utf-8")
+        hits = _find_unsourced_literals(text, rel, allowed, lang=lang)
+        if rel == "page.ts":
+            page_unsourced.extend(hits)
+        elif rel == "index.html":
+            index_unsourced.extend(hits)
+        else:
+            bad.extend(hits)
 
     return CheckResult(
         test="constants",
         name="engine constants check",
         passed=len(bad) == 0,
-        limit="only 0, 1, 2, layout.json, constants.csv (exact match)",
-        measured=f"{len(bad)} unsourced" + (f" ({', '.join(bad[:10])})" if bad else ""),
-        expected="0 unsourced",
-        details={"page_ts_unsourced_numbers": page_unsourced},
+        limit="only 0, 1, 2, layout.json(§7.6), constants.csv (exact match, all rows sourced)",
+        measured=f"{len(bad)} error(s)" + (f" ({', '.join(bad[:10])})" if bad else ""),
+        expected="0 errors",
+        details={
+            "page_ts_unsourced_numbers": page_unsourced,
+            "index_html_unsourced_numbers": index_unsourced,
+        },
     )
 
 
@@ -1522,6 +1641,12 @@ def check_test8_record(
     if gr.shape != (RECORD_PHOTONS, RECORD_WORDS):
         return CheckResult(label, "Photon by photon", False, "shape (1000,16)", f"shape={gr.shape}", "(1000, 16)")
 
+    # Gap 20 (section 9.3 Test 8): word 0 of the record is the photon number 0..999, exact
+    exp_w0 = np.arange(RECORD_PHOTONS, dtype=np.uint32)
+    w0_bad = int(np.sum(gr[:, 0] != exp_w0))
+    if w0_bad > 0:
+        errs.append(f"word0_bad={w0_bad}")
+
     # Point 17: BEFORE any photon is left out, check ALL float fields finite and words 10..13 == 0 when word 9 != 1
     float_cols = (1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13)
     all_floats = gr[:, float_cols].view(np.float32)
@@ -1891,23 +2016,92 @@ def check_test15a_errors(got_counts: np.ndarray, exp_counts: np.ndarray) -> Chec
     )
 
 
-def check_test15b_engine(out_e5: RunOutput, out_t5: RunOutput, out_d12: RunOutput) -> CheckResult:
+def check_test15b_engine(
+    out_e5: RunOutput,
+    out_t5: RunOutput,
+    out_d12: RunOutput,
+    ref_d12: RunOutput,
+    *,
+    start_energy_d12: float = ELECTRON_MASS_KEV,
+) -> CheckResult:
+    """Section 9.3 Test 15 b) (Gaps 14 & 21): full exact checks using Python integers and 64-bit reference for run 3."""
     errs = []
-    dose_e5 = sum(int(x) for x in out_e5.counters[C_SLICE : C_LEFT])
-    if int(out_e5.errors[0]) != 1000 or out_e5.finished != 0 or dose_e5 != 0:
-        errs.append(f"E=5: w2260={out_e5.errors[0]} fin={out_e5.finished} dose={dose_e5}")
-    dose_t5 = sum(int(x) for x in out_t5.counters[C_SLICE : C_LEFT])
-    if int(out_t5.errors[1]) != 1000 or out_t5.finished != 0 or dose_t5 != 0:
-        errs.append(f"T=5: w2261={out_t5.errors[1]} fin={out_t5.finished} dose={dose_t5}")
+
+    def _nonzero_words_2224_2259(o: RunOutput) -> list[str]:
+        bad: list[str] = []
+        fh_sum = sum(int(x) for x in o.first_hits)
+        if fh_sum != 0:
+            bad.append(f"first_hits_sum={fh_sum}")
+        for nm, val in (
+            ("no_hit", o.no_hit),
+            ("finished", o.finished),
+            ("compton", o.compton),
+            ("photoelectric", o.photoelectric),
+            ("cutoff", o.cutoff),
+            ("left", o.left),
+        ):
+            if int(val) != 0:
+                bad.append(f"{nm}={val}")
+        return bad
+
+    def _other_errors_nonzero(o: RunOutput, allowed_idx: int) -> dict[int, int]:
+        return {2260 + w: int(o.errors[w]) for w in range(9) if w != allowed_idx and int(o.errors[w]) != 0}
+
+    # Run 1: E = 5 keV -> word 2260 = 1000, other 8 error words = 0, all 1112 counters = 0, words 2224..2259 = 0
+    c_e5_nz = sum(1 for x in out_e5.counters if int(x) != 0)
+    oe_e5 = _other_errors_nonzero(out_e5, 0)
+    w_e5 = _nonzero_words_2224_2259(out_e5)
+    if int(out_e5.errors[0]) != 1000 or oe_e5 or c_e5_nz != 0 or w_e5:
+        parts = [f"w2260={int(out_e5.errors[0])}"]
+        if oe_e5:
+            parts.append(f"other_errs={oe_e5}")
+        if c_e5_nz:
+            parts.append(f"nonzero_counters={c_e5_nz}")
+        parts.extend(w_e5)
+        errs.append("E=5: " + ", ".join(parts))
+
+    # Run 2: table = 5 -> word 2261 = 1000, other 8 error words = 0, all 1112 counters = 0, words 2224..2259 = 0
+    c_t5_nz = sum(1 for x in out_t5.counters if int(x) != 0)
+    oe_t5 = _other_errors_nonzero(out_t5, 1)
+    w_t5 = _nonzero_words_2224_2259(out_t5)
+    if int(out_t5.errors[1]) != 1000 or oe_t5 or c_t5_nz != 0 or w_t5:
+        parts = [f"w2261={int(out_t5.errors[1])}"]
+        if oe_t5:
+            parts.append(f"other_errs={oe_t5}")
+        if c_t5_nz:
+            parts.append(f"nonzero_counters={c_t5_nz}")
+        parts.extend(w_t5)
+        errs.append("T=5: " + ", ".join(parts))
+
+    # Run 3: direction (0, 0, 1.2) -> word 2266 in [700, 950], other 8 error words = 0,
+    # finished + word 2266 = 1000, slices + left = finished * counts(start_energy),
+    # record words 14/15 differ from 64-bit Python for at most 20 of 1,000 photons.
     w2266 = int(out_d12.errors[6])
-    if not (700 <= w2266 <= 950) or (out_d12.finished + w2266 != 1000):
-        errs.append(f"dir=1.2: w2266={w2266} fin={out_d12.finished}")
+    oe_d12 = _other_errors_nonzero(out_d12, 6)
+    e_counts = int(counts_vec(np.array([np.float32(start_energy_d12)], dtype=np.float32), np.float32)[0])
+    tot_energy = sum(int(x) for x in out_d12.counters[C_SLICE : C_SLICE + SLICES]) + int(out_d12.counters[C_LEFT])
+    exp_energy = int(out_d12.finished) * e_counts
+    life_diff = int(np.sum((out_d12.record[:, 14] != ref_d12.record[:, 14]) | (out_d12.record[:, 15] != ref_d12.record[:, 15])))
+    d12_parts: list[str] = []
+    if not (700 <= w2266 <= 950):
+        d12_parts.append(f"w2266={w2266}")
+    if out_d12.finished + w2266 != 1000:
+        d12_parts.append(f"fin+w2266={out_d12.finished + w2266}")
+    if oe_d12:
+        d12_parts.append(f"other_errs={oe_d12}")
+    if tot_energy != exp_energy:
+        d12_parts.append(f"energy_diff={tot_energy - exp_energy}")
+    if life_diff > 20:
+        d12_parts.append(f"life_diff={life_diff}>20")
+    if d12_parts:
+        errs.append("dir=1.2: " + ", ".join(d12_parts))
+
     return CheckResult(
         test="15b",
         name="Error counters (engine)",
         passed=len(errs) == 0,
-        limit="E=5->1000; T=5->1000; dir=1.2->700..950 & fin+w=1000",
-        measured="OK" if not errs else "; ".join(errs),
+        limit="E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+        measured=f"w2266={w2266}, fin={out_d12.finished}, life_diff={life_diff}" if not errs else "; ".join(errs),
         expected="all 3 pass",
     )
 
@@ -2036,18 +2230,23 @@ def check_test16d_vs_f64(out: RunOutput, ref64: RunOutput) -> CheckResult:
     sl = l1_rel(out.counters[C_SLICE : C_SLICE + SLICES], ref64.counters[C_SLICE : C_SLICE + SLICES])
     pr = l1_rel(out.counters[C_PROFILE : C_PICTURE], ref64.counters[C_PROFILE : C_PICTURE])
     pi = l1_rel(out.counters[C_PICTURE : C_LEFT], ref64.counters[C_PICTURE : C_LEFT])
+    # Gap 22 (section 9.3 Test 16 d): any side-profile counter that is 0 while Python's isn't is a FAIL
+    prof_g = out.counters[C_PROFILE : C_PICTURE]
+    prof_r = ref64.counters[C_PROFILE : C_PICTURE]
+    zero_prof_bad = int(np.sum((prof_g == 0) & (prof_r != 0)))
     ok = (
         math.isfinite(sl) and sl <= TEST16D_SLICE_L1_LIMIT
         and math.isfinite(pr) and pr <= TEST16D_PROFILE_L1_LIMIT
         and math.isfinite(pi) and pi <= TEST16D_PICTURE_L1_LIMIT
+        and zero_prof_bad == 0
     )
     return CheckResult(
         test="16d",
         name="Axes (vs 64-bit Python)",
         passed=ok,
-        limit="slices<=0.1%; profiles<=0.5%; picture<=0.5%",
-        measured=f"slices={sl*100:.4f}%, profiles={pr*100:.4f}%, picture={pi*100:.4f}%",
-        expected="<=0.1%, <=0.5%, <=0.5%",
+        limit="slices<=0.1%; profiles<=0.5%; picture<=0.5%; zero_prof_bad==0",
+        measured=f"slices={sl*100:.4f}%, profiles={pr*100:.4f}%, picture={pi*100:.4f}%, zero_prof_bad={zero_prof_bad}",
+        expected="<=0.1%, <=0.5%, <=0.5%, zero_prof_bad=0",
     )
 
 
@@ -2356,10 +2555,20 @@ STUB_T22_RIGHT_CASES: tuple[str, ...] = (
     "face_15_dir_001",
     "start_energy_nan",
     "photons_1000_5",
+    "cutoff_nan",
+    "cutoff_inf",
+    "beam_size_nan",
+    "dir_nan",
+    "seed_1_5",
+    "photons_per_job_1000_5",
+    "face_15_0_40",
     "device_destroyed",
-    "scope_validation",
-    "scope_oom",
-    "scope_internal",
+    "scope_validation_setup",
+    "scope_oom_setup",
+    "scope_internal_setup",
+    "scope_validation_after_submit",
+    "scope_oom_after_submit",
+    "scope_internal_after_submit",
     "filler_deadbeef_detected",
 )
 
@@ -2384,15 +2593,78 @@ STUB_T22_MUTANT_SPECS: dict[str, tuple[str, ...]] = {
     "missing dir_len_100005 refusal": ("dir_len_100005",),
     "missing workgroups_65536 refusal": ("workgroups_65536",),
     "missing face_15_dir_001 refusal": ("face_15_dir_001",),
-    "missing NaN refusal": ("start_energy_nan",),
+    "missing NaN refusal": ("start_energy_nan", "cutoff_nan", "beam_size_nan", "dir_nan"),
     "missing photons_1000_5 refusal": ("photons_1000_5",),
+    "missing cutoff_nan refusal": ("cutoff_nan",),
+    "missing cutoff_inf refusal": ("cutoff_inf",),
+    "missing beam_size_nan refusal": ("beam_size_nan",),
+    "missing dir_nan refusal": ("dir_nan",),
+    "missing seed_1_5 refusal": ("seed_1_5",),
+    "missing photons_per_job_1000_5 refusal": ("photons_per_job_1000_5",),
+    "missing face_15_0_40 refusal": ("face_15_0_40",),
     "missing device-lost check": ("device_destroyed",),
-    "error scope ignored": ("scope_validation", "scope_oom", "scope_internal"),
-    "missing out-of-memory scope": ("scope_oom",),
-    "missing internal scope": ("scope_internal",),
+    "error scope ignored": (
+        "scope_validation_setup",
+        "scope_oom_setup",
+        "scope_internal_setup",
+        "scope_validation_after_submit",
+        "scope_oom_after_submit",
+        "scope_internal_after_submit",
+    ),
+    "missing out-of-memory scope": ("scope_oom_setup", "scope_oom_after_submit"),
+    "missing internal scope": ("scope_internal_setup", "scope_internal_after_submit"),
+    "missing scope_validation_after_submit refusal": ("scope_validation_after_submit",),
+    "missing scope_oom_after_submit refusal": ("scope_oom_after_submit",),
+    "missing scope_internal_after_submit refusal": ("scope_internal_after_submit",),
+    "ignores error scopes after submit": (
+        "scope_validation_after_submit",
+        "scope_oom_after_submit",
+        "scope_internal_after_submit",
+    ),
     "run() resolves without buffers": tuple(c for c in STUB_T22_RIGHT_CASES if c != "filler_deadbeef_detected"),
     "readBufferWithFiller ignores 0xDEADBEEF": ("filler_deadbeef_detected",),
 }
+
+
+def verify_test22_right_result(t22r: Any) -> tuple[bool, list[str]]:
+    """Gap 15 (section 9.1 / 9.3 Test 22): require pass=True and exact 37 named cases, each refused=True."""
+    if not isinstance(t22r, dict):
+        return False, ["missing_t22_right"]
+    errs: list[str] = []
+    if not isinstance(t22r.get("pass"), bool) or t22r["pass"] is not True:
+        errs.append("t22_pass_not_true")
+    cases = t22r.get("cases")
+    if not isinstance(cases, list):
+        errs.append("missing_cases_list")
+        return False, errs
+    got_names = [str(c.get("name", "")) for c in cases if isinstance(c, dict)]
+    errs.extend(verify_expected_case_names(got_names, STUB_T22_RIGHT_CASES))
+    unrefused = [str(c.get("name", "")) for c in cases if isinstance(c, dict) and c.get("refused") is not True]
+    if unrefused:
+        errs.append(f"unrefused_cases:{unrefused}")
+    return len(errs) == 0, errs
+
+
+def judge_stub_shader_text_checks(entries: Any, expected_stub_sha: str) -> tuple[bool, list[str]]:
+    """Gap 25: validate right shaderText(), extra-LF shaderText(), and throwing shaderText()."""
+    if not isinstance(entries, list):
+        return False, ["missing_shader_text_checks"]
+    exp_names = ("RIGHT shaderText", "shaderText with extra LF", "shaderText throws")
+    got_names = [str(e.get("name", "")) for e in entries if isinstance(e, dict)]
+    errs = verify_expected_case_names(got_names, exp_names)
+    if errs:
+        return False, errs
+    by_name = {str(e["name"]): e for e in entries}
+    r_ok = by_name["RIGHT shaderText"]
+    if r_ok.get("ok") is not True or r_ok.get("sha256") != expected_stub_sha:
+        errs.append("right_shader_text_failed_or_hash_mismatch")
+    r_lf = by_name["shaderText with extra LF"]
+    if r_lf.get("ok") is not False or "match" not in str(r_lf.get("error") or "").lower():
+        errs.append("extra_lf_shader_text_not_refused_properly")
+    r_th = by_name["shaderText throws"]
+    if r_th.get("ok") is not False or "threw" not in str(r_th.get("error") or "").lower():
+        errs.append("throwing_shader_text_not_refused_properly")
+    return len(errs) == 0, errs
 
 
 def _check_mutant_shader_hash(got_sha: Any, control_sha: str, must_differ: bool) -> list[str]:

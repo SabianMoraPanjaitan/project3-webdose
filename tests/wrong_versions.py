@@ -19,6 +19,7 @@ from scipy import integrate
 
 from checks import (
     EXPECTED_ENGINE_CHECKS,
+    EXPECTED_LAYOUT_76,
     STUB_T22_RIGHT_CASES,
     T15A_BITS,
     TEST10_REQUIRED_ENERGIES,
@@ -27,6 +28,7 @@ from checks import (
     check_engine_constants,
     check_engine_wgsl_checks,
     check_run_invariants,
+    check_settings_match_plan,
     check_small_status_fields,
     check_test1_philox,
     check_test2_unit,
@@ -73,6 +75,7 @@ from checks import (
     validate_driver_version,
     verify_engine_run_meta,
     verify_expected_case_names,
+    verify_test22_right_result,
 )
 from reference import (
     C_LEFT,
@@ -247,6 +250,21 @@ def _clone_mut(out: RunOutput, mut: dict) -> RunOutput:
     if mut.get("first_hits_move_0_to_1"):
         first_hits[0] = np.uint32(int(first_hits[0]) - 1)
         first_hits[1] = np.uint32(int(first_hits[1]) + 1)
+    if mut.get("record_zero_word0"):
+        record[:, 0] = np.uint32(0)
+    if mut.get("drop_prof_first_bin"):
+        for p_idx in range(6):
+            counters[C_PROFILE + 30 * p_idx] = np.uint64(0)
+    if mut.get("drop_prof_last_bin"):
+        for p_idx in range(6):
+            counters[C_PROFILE + 30 * p_idx + 29] = np.uint64(0)
+    if mut.get("counter_set") is not None:
+        c_idx, c_val = mut["counter_set"]
+        counters[int(c_idx)] = np.uint64(int(c_val))
+    if mut.get("compton_set") is not None:
+        compton = int(mut["compton_set"])
+    if mut.get("left_set") is not None:
+        left_cnt = int(mut["left_set"])
 
     return RunOutput(
         counters=counters,
@@ -630,9 +648,10 @@ def _eval_constants_checks() -> list[MutantOutcome]:
     from pathlib import Path
 
     outcomes: list[MutantOutcome] = []
+    full_layout_dict = dict(EXPECTED_LAYOUT_76)
     with tempfile.TemporaryDirectory() as td:
         d = Path(td)
-        (d / "layout.json").write_text(json.dumps({"SLICES": 30, "W_ERRORS": 2260}), encoding="utf-8")
+        (d / "layout.json").write_text(json.dumps(full_layout_dict), encoding="utf-8")
         (d / "constants.csv").write_text(
             "name,value,source\n"
             "electron_mass,510.99891,B1_TEST.md\n"
@@ -648,6 +667,7 @@ def _eval_constants_checks() -> list[MutantOutcome]:
         (d / "engine.ts").write_text("export const N = 30;\n", encoding="utf-8")
         (d / "make_table.py").write_text("# comment with 999\nMASS = 510.99891\n", encoding="utf-8")
         (d / "page.ts").write_text("const WIDTH = 640;\nconst E = 510.99891;\n", encoding="utf-8")
+        (d / "index.html").write_text("<html><!-- 888 --><body><div width='320'></div></body></html>\n", encoding="utf-8")
 
         # Put 0.5 in constants.csv for the right case
         (d / "constants.csv").write_text(
@@ -658,13 +678,80 @@ def _eval_constants_checks() -> list[MutantOutcome]:
             "mask16,0xffff,section 7.3\n",
             encoding="utf-8",
         )
-        r_ok = check_engine_constants(d)
+        r_ok = check_engine_constants(d, require_core_files=True, require_page_files=True)
         page_listed = (r_ok.details or {}).get("page_ts_unsourced_numbers", [])
-        ok_all = r_ok.passed and ("page.ts:640" in page_listed) and ("page.ts:510.99891" not in page_listed)
+        html_listed = (r_ok.details or {}).get("index_html_unsourced_numbers", [])
+        ok_all = (
+            r_ok.passed
+            and ("page.ts:640" in page_listed)
+            and ("page.ts:510.99891" not in page_listed)
+            and ("index.html:320" in html_listed)
+            and ("index.html:888" not in html_listed)
+        )
         outcomes.append(MutantOutcome(
-            "constants", "RIGHT constants (incl make_table.py, 0xffff, 0x1p-23f, page.ts listed)",
-            True, True, ok_all, r_ok.limit, f"{r_ok.measured}; page_listed={page_listed}", "PASS",
+            "constants", "RIGHT constants (incl make_table.py, 0xffff, 0x1p-23f, page.ts & index.html listed)",
+            True, True, ok_all, r_ok.limit, f"{r_ok.measured}; page_listed={page_listed}; html_listed={html_listed}", "PASS",
         ))
+
+        # Gap 1: unsourced numbers in engine/limits.ts and in a subfolder engine/sub/helper.ts
+        (d / "limits.ts").write_text("export const LIM = 7777;\n", encoding="utf-8")
+        r_lim = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "engine/limits.ts unsourced 7777 (gap 1)", True, False, r_lim.passed, r_lim.limit, r_lim.measured, "FAIL"))
+        (d / "limits.ts").unlink()
+
+        (d / "sub").mkdir()
+        (d / "sub" / "helper.ts").write_text("export const H = 8888;\n", encoding="utf-8")
+        r_sub = check_engine_constants(d)
+        outcomes.append(MutantOutcome("constants", "engine/sub/helper.ts unsourced 8888 (gap 1)", True, False, r_sub.passed, r_sub.limit, r_sub.measured, "FAIL"))
+        (d / "sub" / "helper.ts").unlink()
+        (d / "sub").rmdir()
+
+        # Gap 1: each of the 5 core files missing -> FAIL
+        for core_fn in ("engine.ts", "engine.wgsl", "functions.wgsl", "constants.csv", "make_table.py"):
+            orig_txt = (d / core_fn).read_text(encoding="utf-8")
+            (d / core_fn).unlink()
+            r_mc = check_engine_constants(d)
+            outcomes.append(MutantOutcome("constants", f"missing {core_fn} fails (gap 1)", True, False, r_mc.passed, r_mc.limit, r_mc.measured, "FAIL"))
+            (d / core_fn).write_text(orig_txt, encoding="utf-8")
+
+        # Gap 1: page.ts and index.html missing -> OK for quick, FAIL for page/full
+        for pg_fn in ("page.ts", "index.html"):
+            orig_txt = (d / pg_fn).read_text(encoding="utf-8")
+            (d / pg_fn).unlink()
+            r_q = check_engine_constants(d, require_core_files=True, require_page_files=False)
+            r_p = check_engine_constants(d, require_core_files=True, require_page_files=True)
+            outcomes.append(MutantOutcome("constants", f"missing {pg_fn} allowed for quick (gap 1)", True, True, r_q.passed, r_q.limit, r_q.measured, "PASS"))
+            outcomes.append(MutantOutcome("constants", f"missing {pg_fn} fails for page/full (gap 1)", True, False, r_p.passed, r_p.limit, r_p.measured, "FAIL"))
+            (d / pg_fn).write_text(orig_txt, encoding="utf-8")
+
+        # Gap 2: constants.csv rows missing name, value, or source -> FAIL
+        orig_csv = (d / "constants.csv").read_text(encoding="utf-8")
+        for lbl_c, bad_row in (
+            ("constants.csv row missing name (gap 2)", ",123,section 7.3\n"),
+            ("constants.csv row missing value (gap 2)", "foo,,section 7.3\n"),
+            ("constants.csv row missing source (gap 2)", "foo,123,\n"),
+        ):
+            (d / "constants.csv").write_text(orig_csv + bad_row, encoding="utf-8")
+            r_cr = check_engine_constants(d)
+            outcomes.append(MutantOutcome("constants", lbl_c, True, False, r_cr.passed, r_cr.limit, r_cr.measured, "FAIL"))
+        (d / "constants.csv").write_text(orig_csv, encoding="utf-8")
+
+        # Gap 2: layout.json with extra entry, missing entry, wrong value, wrong order -> FAIL
+        orig_lay = (d / "layout.json").read_text(encoding="utf-8")
+        lay_extra = dict(EXPECTED_LAYOUT_76); lay_extra["EXTRA"] = 99
+        lay_less = dict(EXPECTED_LAYOUT_76[:-1])
+        lay_val = dict(EXPECTED_LAYOUT_76); lay_val["SLICES"] = 31
+        lay_ord = dict([EXPECTED_LAYOUT_76[1], EXPECTED_LAYOUT_76[0], *EXPECTED_LAYOUT_76[2:]])
+        for lbl_l, bad_obj in (
+            ("layout.json extra entry fails (gap 2)", lay_extra),
+            ("layout.json missing entry fails (gap 2)", lay_less),
+            ("layout.json wrong value fails (gap 2)", lay_val),
+            ("layout.json wrong order fails (gap 2)", lay_ord),
+        ):
+            (d / "layout.json").write_text(json.dumps(bad_obj), encoding="utf-8")
+            r_ly = check_engine_constants(d)
+            outcomes.append(MutantOutcome("constants", lbl_l, True, False, r_ly.passed, r_ly.limit, r_ly.measured, "FAIL"))
+        (d / "layout.json").write_text(orig_lay, encoding="utf-8")
 
         # Mutant 1: unsourced number in make_table.py
         (d / "make_table.py").write_text("MASS = 510.99891\nMAGIC = 12345\n", encoding="utf-8")
@@ -1227,10 +1314,38 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
         ok_e, je_e, _ = jfn({"name": mname, "result": {}}, ctrl_sh)
         outcomes.append(MutantOutcome("meta", lbl_empty, True, False, ok_e, "complete result", "; ".join(je_e), "FAIL"))
 
-    # Point 16: Test 22 mutant must include ALL 27 cases with exact expected refusal(s) missing
+    # Gap 15: verify_test22_right_result requires exact 37 named cases, all refused=True
+    good_t22_all = {"pass": True, "cases": [{"name": c, "refused": True} for c in STUB_T22_RIGHT_CASES]}
+    ok_22r, je_22r = verify_test22_right_result(good_t22_all)
+    outcomes.append(MutantOutcome("meta", "RIGHT test 22 exact 37 cases (gap 15)", True, True, ok_22r and len(STUB_T22_RIGHT_CASES) == 37, "exact 37 refused", "OK" if ok_22r else "; ".join(je_22r), "PASS"))
+    miss_t22_all = {"pass": True, "cases": [{"name": c, "refused": True} for c in STUB_T22_RIGHT_CASES[:-1]]}
+    ok_22m, je_22m = verify_test22_right_result(miss_t22_all)
+    outcomes.append(MutantOutcome("meta", "test 22 missing 1 of 37 cases rejected (gap 15)", True, False, ok_22m, "exact 37 refused", "; ".join(je_22m), "FAIL"))
+    unref_t22_all = {"pass": True, "cases": [{"name": c, "refused": (i != 5)} for i, c in enumerate(STUB_T22_RIGHT_CASES)]}
+    ok_22u, je_22u = verify_test22_right_result(unref_t22_all)
+    outcomes.append(MutantOutcome("meta", "test 22 1 unrefused case rejected (gap 15)", True, False, ok_22u, "exact 37 refused", "; ".join(je_22u), "FAIL"))
+
+    # Gap 3: gap computed from unrounded Settings (0.11547005 for 30 deg), rounded-input gap (0.11547006) refused
+    rs_30 = RunSettings(seed=planned_seed(11), photons=1000, direction=(0.5, 0.0, math.sqrt(3.0) / 2.0)).rounded_f32()
+    gap_30_ok = abs(rs_30.gap - float(np.float32(0.11547005))) == 0.0
+    outcomes.append(MutantOutcome("meta", "RIGHT gap from unrounded Settings (0.11547005, gap 3)", True, True, gap_30_ok, "0.11547005", f"{rs_30.gap:.8f}", "PASS"))
+    gap_30_bad = float(np.float32(0.1 / float(np.float32(math.sqrt(3.0) / 2.0))))
+    rs_30_plan = RunSettings(seed=planned_seed(11), photons=1000, direction=(0.5, 0.0, math.sqrt(3.0) / 2.0))
+    actual_30_ok = {
+        "seed": planned_seed(11), "runNumber": 1, "startEnergy": rs_30.start_energy, "cutoff": rs_30.cutoff,
+        "beamSize": rs_30.beam_size, "gap": rs_30.gap, "face": list(rs_30.face), "photons": 1000,
+        "direction": list(rs_30.direction), "unused": 0,
+    }
+    actual_30_bad = {**actual_30_ok, "gap": gap_30_bad}
+    e_g3_ok = check_settings_match_plan(actual_30_ok, rs_30_plan)
+    e_g3_bad = check_settings_match_plan(actual_30_bad, rs_30_plan)
+    outcomes.append(MutantOutcome("meta", "RIGHT check_settings_match_plan accepts unrounded gap (gap 3)", True, True, len(e_g3_ok) == 0, "0 errors", "OK" if not e_g3_ok else "; ".join(e_g3_ok), "PASS"))
+    outcomes.append(MutantOutcome("meta", "check_settings_match_plan refuses rounded-input gap 0.11547006 (gap 3)", True, False, len(e_g3_bad) == 0, "gap mismatch", "; ".join(e_g3_bad), "FAIL"))
+
+    # Point 16: Test 22 mutant must include ALL 37 cases with exact expected refusal(s) missing
     good_t22_cases = [{"name": c, "refused": (c != "cutoff_9")} for c in STUB_T22_RIGHT_CASES]
     ok_22, je_22 = judge_stub_t22_mutant({"name": "missing cutoff_9 refusal", "shader_sha256": ctrl_sh, "pass": False, "cases": good_t22_cases}, ctrl_sh)
-    outcomes.append(MutantOutcome("meta", "RIGHT stub t22 mutant with all 27 cases (point 16)", True, True, ok_22, "exact 27 cases", "OK" if ok_22 else "; ".join(je_22), "PASS"))
+    outcomes.append(MutantOutcome("meta", "RIGHT stub t22 mutant with all 37 cases (point 16)", True, True, ok_22, "exact 37 cases", "OK" if ok_22 else "; ".join(je_22), "PASS"))
     ok_22, je_22 = judge_stub_t22_mutant({"name": "missing cutoff_9 refusal", "shader_sha256": ctrl_sh, "pass": False, "cases": [{"name": "cutoff_9", "refused": False}]}, ctrl_sh)
     outcomes.append(MutantOutcome("meta", "stub t22 mutant with only 1 case rejected (point 16)", True, False, ok_22, "all 27 cases required", "; ".join(je_22), "FAIL"))
     extra_un_cases = [{"name": c, "refused": (c not in ("cutoff_9", "energy_9"))} for c in STUB_T22_RIGHT_CASES]
@@ -1390,7 +1505,29 @@ def run_t8_selftests(
     add8("record place shifted 0.01 cm", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_place_shift": 0.01}))
     add8("record path shifted 0.01 cm", True, False, _check_t8_clone({"record_path_shift": 0.01}))
     add8("record slice off by 1", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_slice_offset": 1}))
-    add8("record type flipped", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_flip_type": True}))
+    # Gap 18: record_flip_type flips ONLY type 2 -> 1, so every failing beam MUST fail ONLY on type_bad=...
+    flip_summaries: list[str] = []
+    flip_failed_beams = 0
+    flip_only_type = True
+    for (lbl_f, cfg_f), (ref_out_f, ref_dbg_f) in zip(
+        (("8a", t8_configs[0]), ("8b", t8_configs[1]), ("8c", t8_configs[2])),
+        t8_refs,
+    ):
+        r_f = check_test8_record(simulate(cfg_f, table, mode="f32", mut={"record_flip_type": True}), ref_out_f, ref_dbg_f, label=lbl_f)
+        flip_summaries.append(f"{lbl_f}:{'PASS' if r_f.passed else 'FAIL'}({r_f.measured})")
+        if not r_f.passed:
+            flip_failed_beams += 1
+            e_only = r_f.measured.split(" | ", 1)[1] if " | " in r_f.measured else ""
+            if (not e_only.startswith("type_bad=")) or ("; " in e_only):
+                flip_only_type = False
+    flip_ok_fail = (flip_failed_beams >= 1) and flip_only_type
+    add8(
+        "record type flipped",
+        True,
+        False,
+        CheckResult("8", "Photon by photon (3 beams)", not flip_ok_fail, "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters", " | ".join(flip_summaries), "FAIL on type_bad only"),
+    )
+    add8("record without the photon number", True, False, _check_t8_clone({"record_zero_word0": True}))
     add8("record cosine biased 0.001", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_cos_bias": 0.001}))
     add8("record dir biased 0.01", True, False, _check_t8_triple(table, secret8, t8_refs, {"record_dir_bias": 0.01}))
     add8("left counter off by 1", True, False, _check_t8_triple(table, secret8, t8_refs, {"left_counter_bias": 1}))
@@ -1718,7 +1855,7 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     group_meta["3"] = {"seed": planned_seed(3), "inputs": {"metrics": 8}}
     outcomes.extend(_eval_meta_checks(table))
 
-    # --- Test 15b: Error counters engine (3 runs from §9.3) ---
+    # --- Test 15b: Error counters engine (3 runs from §9.3, Gaps 14 & 21) ---
     group_meta["15b"] = {"seed": planned_seed(15), "inputs": {"cases": ["E=5", "T=5", "dir=(0,0,1.2)"]}}
     s15b_e5 = RunSettings(seed=planned_seed(15), photons=1000, start_energy=5.0)
     s15b_t5 = RunSettings(seed=planned_seed(15), photons=1000)
@@ -1726,20 +1863,33 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     out15b_e5 = simulate(s15b_e5, table, "f32")
     out15b_t5 = simulate(s15b_t5, np.full(512, 5.0, dtype=np.float32), "f32")
     out15b_d12 = simulate(s15b_d12, table, "f32")
-    add("15b", "RIGHT reference", False, True, check_test15b_engine(out15b_e5, out15b_t5, out15b_d12))
+    ref15b_d12 = simulate(s15b_d12, table, "f64")
+    add("15b", "RIGHT reference", False, True, check_test15b_engine(out15b_e5, out15b_t5, out15b_d12, ref15b_d12))
     # Point 6: Compton counted BEFORE scatter/checks -> dir=(0,0,1.2) photons stopping at w2266 still incremented compton!
     p6_ok = out15b_d12.compton >= int(out15b_d12.errors[6]) and int(out15b_d12.errors[6]) >= 700
     add("15b", "Compton counted before scatter/turn checks (point 6)", True, True, CheckResult("15b", "Compton count order", p6_ok, "compton >= w2266", f"compton={out15b_d12.compton}, w2266={int(out15b_d12.errors[6])}", "compton>=w2266"))
-    add("15b", "E=5: w2260=999", True, False, check_test15b_engine(_clone_mut(out15b_e5, {"error_word_set": (0, 999)}), out15b_t5, out15b_d12))
-    add("15b", "E=5: finished=1", True, False, check_test15b_engine(_clone_mut(out15b_e5, {"finished_set": 1}), out15b_t5, out15b_d12))
-    add("15b", "E=5: dose nonzero", True, False, check_test15b_engine(_clone_mut(out15b_e5, {"slice0_set": 1}), out15b_t5, out15b_d12))
-    add("15b", "E=5: dose +2^64 wrap caught", True, False, check_test15b_engine(_clone_mut(out15b_e5, {"u64_wrap_slices": True}), out15b_t5, out15b_d12))
-    add("15b", "T=5: w2261=999", True, False, check_test15b_engine(out15b_e5, _clone_mut(out15b_t5, {"error_word_set": (1, 999)}), out15b_d12))
-    add("15b", "T=5: finished=1", True, False, check_test15b_engine(out15b_e5, _clone_mut(out15b_t5, {"finished_set": 1}), out15b_d12))
-    add("15b", "T=5: dose nonzero", True, False, check_test15b_engine(out15b_e5, _clone_mut(out15b_t5, {"slice0_set": 1}), out15b_d12))
-    add("15b", "dir=1.2: w2266=699 (fin=301)", True, False, check_test15b_engine(out15b_e5, out15b_t5, _clone_mut(out15b_d12, {"error_word_set": (6, 699), "finished_set": 301})))
-    add("15b", "dir=1.2: w2266=951 (fin=49)", True, False, check_test15b_engine(out15b_e5, out15b_t5, _clone_mut(out15b_d12, {"error_word_set": (6, 951), "finished_set": 49})))
-    add("15b", "dir=1.2: finished+w2266=999", True, False, check_test15b_engine(out15b_e5, out15b_t5, _clone_mut(out15b_d12, {"error_word_set": (6, 800), "finished_set": 199})))
+    add("15b", "E=5: w2260=999", True, False, check_test15b_engine(_clone_mut(out15b_e5, {"error_word_set": (0, 999)}), out15b_t5, out15b_d12, ref15b_d12))
+    add("15b", "E=5: finished=1", True, False, check_test15b_engine(_clone_mut(out15b_e5, {"finished_set": 1}), out15b_t5, out15b_d12, ref15b_d12))
+    add("15b", "E=5: dose nonzero", True, False, check_test15b_engine(_clone_mut(out15b_e5, {"slice0_set": 1}), out15b_t5, out15b_d12, ref15b_d12))
+    add("15b", "E=5: dose +2^64 wrap caught", True, False, check_test15b_engine(_clone_mut(out15b_e5, {"u64_wrap_slices": True}), out15b_t5, out15b_d12, ref15b_d12))
+    add("15b", "T=5: w2261=999", True, False, check_test15b_engine(out15b_e5, _clone_mut(out15b_t5, {"error_word_set": (1, 999)}), out15b_d12, ref15b_d12))
+    add("15b", "T=5: finished=1", True, False, check_test15b_engine(out15b_e5, _clone_mut(out15b_t5, {"finished_set": 1}), out15b_d12, ref15b_d12))
+    add("15b", "T=5: dose nonzero", True, False, check_test15b_engine(out15b_e5, _clone_mut(out15b_t5, {"slice0_set": 1}), out15b_d12, ref15b_d12))
+    add("15b", "dir=1.2: w2266=699 (fin=301)", True, False, check_test15b_engine(out15b_e5, out15b_t5, _clone_mut(out15b_d12, {"error_word_set": (6, 699), "finished_set": 301}), ref15b_d12))
+    add("15b", "dir=1.2: w2266=951 (fin=49)", True, False, check_test15b_engine(out15b_e5, out15b_t5, _clone_mut(out15b_d12, {"error_word_set": (6, 951), "finished_set": 49}), ref15b_d12))
+    add("15b", "dir=1.2: finished+w2266=999", True, False, check_test15b_engine(out15b_e5, out15b_t5, _clone_mut(out15b_d12, {"error_word_set": (6, 800), "finished_set": 199}), ref15b_d12))
+    # Gaps 14 & 21: isolated wrong versions for the new 15 b) rules
+    out15b_nostop = simulate(s15b_d12, table, "f32", mut={"continue_after_w2266": True})
+    add("15b", "w2266 counts but photon not stopped", False, False, check_test15b_engine(out15b_e5, out15b_t5, out15b_nostop, ref15b_d12))
+    add("15b", "E=5: other error word 2261=1", True, False, check_test15b_engine(_clone_mut(out15b_e5, {"error_word_set": (1, 1)}), out15b_t5, out15b_d12, ref15b_d12))
+    add("15b", "T=5: other error word 2262=1", True, False, check_test15b_engine(out15b_e5, _clone_mut(out15b_t5, {"error_word_set": (2, 1)}), out15b_d12, ref15b_d12))
+    add("15b", "E=5: counter 1110=1", True, False, check_test15b_engine(_clone_mut(out15b_e5, {"counter_set": (1110, 1)}), out15b_t5, out15b_d12, ref15b_d12))
+    add("15b", "T=5: counter 1111=1", True, False, check_test15b_engine(out15b_e5, _clone_mut(out15b_t5, {"counter_set": (1111, 1)}), out15b_d12, ref15b_d12))
+    add("15b", "E=5: compton=1 (finished=0)", True, False, check_test15b_engine(_clone_mut(out15b_e5, {"compton_set": 1}), out15b_t5, out15b_d12, ref15b_d12))
+    add("15b", "T=5: left=1 (finished=0)", True, False, check_test15b_engine(out15b_e5, _clone_mut(out15b_t5, {"left_set": 1}), out15b_d12, ref15b_d12))
+    add("15b", "dir=1.2: slice 0 has +1 count", True, False, check_test15b_engine(out15b_e5, out15b_t5, _clone_mut(out15b_d12, {"counter_set": (0, int(out15b_d12.counters[0]) + 1)}), ref15b_d12))
+    out15b_len = simulate(s15b_d12, table, "f32", mut={"turn_use_length": True})
+    add("15b", "turn uses length instead of length^2", False, False, check_test15b_engine(out15b_e5, out15b_t5, out15b_len, ref15b_d12))
 
     # --- Test 15c: High photon numbers ---
     group_meta["15c"] = {"seed": planned_seed(15), "inputs": {"first_photon": 399_980_000, "photons": 20_000, "startEnergy": 511.0}}
@@ -1779,6 +1929,11 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     add("16a", "first hit x out of range", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_hit_x_shift": 5.0})))
     add("16a", "first hit y out of range", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_hit_y_shift": 5.0})))
     add("16a", "y profile one bin off", True, False, check_test16a_axes(simulate(s16a, table, "f32", mut={"profile_y_offset": 1})))
+    # Gap 19: x profile one bin off for 16 a) alone, failing ONLY on mean_x
+    r_16a_px = check_test16a_axes(simulate(s16a, table, "f32", mut={"profile_x_offset": 1}))
+    px_errs = [e.strip() for e in r_16a_px.measured.split("; ") if e.strip()]
+    px_only_mx = (not r_16a_px.passed) and len(px_errs) > 0 and all("mean_x=" in e for e in px_errs)
+    add("16a", "x profile one bin off", True, False, CheckResult("16a", r_16a_px.name, not px_only_mx, r_16a_px.limit, r_16a_px.measured, "FAIL on mean_x only"))
 
     s16c = RunSettings(seed=planned_seed(16, 2), photons=1_000_000, start_energy=30.0, cutoff=100.0, beam_size=0.0, face=(2.1, -2.1, 0.0))
     out16c_ok = simulate(s16c, table, "f32")
@@ -1804,7 +1959,10 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
         return CheckResult("16", "Axes", all_ok, first_fail.limit, " ".join(parts) + f" | {first_fail.measured}", "all pass")
 
     add("16", "x and y swapped in profiles", False, False, _t16_any_pass({"swap_profile_xy": True}))
-    add("16", "x mirrored", False, False, _t16_any_pass({"mirror_x": True}))
+    # Gap 17: verify x mirrored fails ALL FOUR of 16a, 16b, 16c, 16d individually
+    r_mir = _t16_any_pass({"mirror_x": True})
+    mir_all_f = all(tok in r_mir.measured for tok in ("16a:F", "16b:F", "16c:F", "16d:F"))
+    add("16", "x mirrored", False, False, CheckResult("16", r_mir.name, not mir_all_f, r_mir.limit, r_mir.measured, "16a:F 16b:F 16c:F 16d:F"))
     add("16", "dose one slice too deep", False, False, _t16_any_pass({"dose_slice_offset": 1}))
     add("16", "x profile one bin off", False, False, _t16_any_pass({"profile_x_offset": 1}))
     add("16", "side profiles from next slice", False, False, _t16_any_pass({"profile_slice_offset": 1}))
@@ -1817,6 +1975,11 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     add("16d", "slice energy scaled 0.2%", True, False, check_test16d_vs_f64(_clone_mut(out16a_ok, {"slice_energy_scale": 1.002}), ref16a))
     add("16d", "profile energy scaled 0.6%", True, False, check_test16d_vs_f64(_clone_mut(out16a_ok, {"profile_energy_scale": 1.006}), ref16a))
     add("16d", "picture energy scaled 0.6%", True, False, check_test16d_vs_f64(_clone_mut(out16a_ok, {"picture_energy_scale": 1.006}), ref16a))
+    # Gap 22: first/last bin of side profiles lost (must fail ONLY on zero_prof_bad, L1 sums stay within limits)
+    r_16d_fb = check_test16d_vs_f64(_clone_mut(out16a_ok, {"drop_prof_first_bin": True}), ref16a)
+    r_16d_lb = check_test16d_vs_f64(_clone_mut(out16a_ok, {"drop_prof_last_bin": True}), ref16a)
+    add("16d", "first bin of side profiles lost", False, False, r_16d_fb)
+    add("16d", "last bin of side profiles lost", False, False, r_16d_lb)
 
     # --- Test 17: Same bits (short: 1M) ---
     group_meta["17s"] = {"seed": planned_seed(17), "inputs": {"photons": 1_000_000, "job_sizes": [200_000, 100_000, 65_536]}}
