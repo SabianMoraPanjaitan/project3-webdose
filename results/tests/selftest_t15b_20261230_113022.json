@@ -1,0 +1,227 @@
+{
+  "command": "selftest",
+  "test": "15b",
+  "seed": 2001500,
+  "inputs": {
+    "cases": [
+      "E=5",
+      "T=5",
+      "dir=(0,0,1.2)"
+    ]
+  },
+  "commit": "be40f60",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "15b",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "w2266=823, fin=177, life_diff=0",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "Compton counted before scatter/turn checks (point 6)",
+      "added": true,
+      "limit": "compton >= w2266",
+      "measured": "compton=1229, w2266=823",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "E=5: w2260=999",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "E=5: w2260=999",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "E=5: finished=1",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "E=5: w2260=1000, finished=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "E=5: dose nonzero",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "E=5: w2260=1000, nonzero_counters=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "E=5: dose +2^64 wrap caught",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "E=5: w2260=1000, nonzero_counters=2",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "T=5: w2261=999",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "T=5: w2261=999",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "T=5: finished=1",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "T=5: w2261=1000, finished=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "T=5: dose nonzero",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "T=5: w2261=1000, nonzero_counters=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "dir=1.2: w2266=699 (fin=301)",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "dir=1.2: w2266=699, energy_diff=-265767307264",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "dir=1.2: w2266=951 (fin=49)",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "dir=1.2: w2266=951, energy_diff=274340446208",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "dir=1.2: finished+w2266=999",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "dir=1.2: fin+w2266=999, energy_diff=-47152264192",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "w2266 counts but photon not stopped",
+      "added": false,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "dir=1.2: other_errs={2267: 823}",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "E=5: other error word 2261=1",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "E=5: w2260=1000, other_errs={2261: 1}",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "T=5: other error word 2262=1",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "T=5: w2261=1000, other_errs={2262: 1}",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "E=5: counter 1110=1",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "E=5: w2260=1000, nonzero_counters=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "T=5: counter 1111=1",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "T=5: w2261=1000, nonzero_counters=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "E=5: compton=1 (finished=0)",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "E=5: w2260=1000, compton=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "T=5: left=1 (finished=0)",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "T=5: w2261=1000, left=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "dir=1.2: slice 0 has +1 count",
+      "added": true,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "dir=1.2: energy_diff=1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "15b",
+      "name": "turn uses length instead of length^2",
+      "added": false,
+      "limit": "E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20",
+      "measured": "dir=1.2: life_diff=41>20",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

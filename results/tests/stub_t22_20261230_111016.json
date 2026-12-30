@@ -1,0 +1,603 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "be40f60",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "22",
+  "name": "Refusals, error scopes, and 0xDEADBEEF filler",
+  "seed": 2002200,
+  "control_shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+  "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+  "right_pass": true,
+  "right_errors": [],
+  "right_failures": [],
+  "right_cases": [
+    {
+      "name": "energy_9",
+      "refused": true
+    },
+    {
+      "name": "energy_513",
+      "refused": true
+    },
+    {
+      "name": "cutoff_9",
+      "refused": true
+    },
+    {
+      "name": "photons_999",
+      "refused": true
+    },
+    {
+      "name": "photons_400000001",
+      "refused": true
+    },
+    {
+      "name": "photonsPerJob_0",
+      "refused": true
+    },
+    {
+      "name": "bad_table_byte",
+      "refused": true
+    },
+    {
+      "name": "face_inside_box",
+      "refused": true
+    },
+    {
+      "name": "dir_out_of_box",
+      "refused": true
+    },
+    {
+      "name": "beam1_on_side_face",
+      "refused": true
+    },
+    {
+      "name": "beam_neg1",
+      "refused": true
+    },
+    {
+      "name": "beam10_face_14_0_0",
+      "refused": true
+    },
+    {
+      "name": "beam10_face_n14_0_0",
+      "refused": true
+    },
+    {
+      "name": "beam10_face_0_14_0",
+      "refused": true
+    },
+    {
+      "name": "beam10_face_0_n14_0",
+      "refused": true
+    },
+    {
+      "name": "grazing_dir",
+      "refused": true
+    },
+    {
+      "name": "dir_len_1001",
+      "refused": true
+    },
+    {
+      "name": "dir_len_100005",
+      "refused": true
+    },
+    {
+      "name": "workgroups_65536",
+      "refused": true
+    },
+    {
+      "name": "face_15_dir_001",
+      "refused": true
+    },
+    {
+      "name": "start_energy_nan",
+      "refused": true
+    },
+    {
+      "name": "photons_1000_5",
+      "refused": true
+    },
+    {
+      "name": "cutoff_nan",
+      "refused": true
+    },
+    {
+      "name": "cutoff_inf",
+      "refused": true
+    },
+    {
+      "name": "beam_size_nan",
+      "refused": true
+    },
+    {
+      "name": "dir_nan",
+      "refused": true
+    },
+    {
+      "name": "seed_1_5",
+      "refused": true
+    },
+    {
+      "name": "photons_per_job_1000_5",
+      "refused": true
+    },
+    {
+      "name": "face_15_0_40",
+      "refused": true
+    },
+    {
+      "name": "device_destroyed",
+      "refused": true
+    },
+    {
+      "name": "scope_validation_setup",
+      "refused": true
+    },
+    {
+      "name": "scope_oom_setup",
+      "refused": true
+    },
+    {
+      "name": "scope_internal_setup",
+      "refused": true
+    },
+    {
+      "name": "scope_validation_after_submit",
+      "refused": true
+    },
+    {
+      "name": "scope_oom_after_submit",
+      "refused": true
+    },
+    {
+      "name": "scope_internal_after_submit",
+      "refused": true
+    },
+    {
+      "name": "filler_deadbeef_detected",
+      "refused": true
+    }
+  ],
+  "mutant_name_errors": [],
+  "mutants": [
+    {
+      "test": "22",
+      "name": "missing energy refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['energy_9', 'energy_513']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing energy_513 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['energy_513']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing cutoff_9 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['cutoff_9']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing photons_999 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['photons_999']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing photons_400000001 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['photons_400000001']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing photonsPerJob_0 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['photonsPerJob_0']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing bad_table_byte refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['bad_table_byte']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing face_inside_box refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['face_inside_box']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing dir_out_of_box refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['dir_out_of_box']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing beam1_on_side_face refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['beam1_on_side_face']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing beam_neg1 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['beam_neg1']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing beam10_face_14_0_0 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['beam10_face_14_0_0']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "square checked only on + side",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['beam10_face_n14_0_0', 'beam10_face_0_n14_0']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "square checked only along x",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['beam10_face_0_14_0', 'beam10_face_0_n14_0']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing beam10_face_0_n14_0 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['beam10_face_0_n14_0']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing grazing_dir refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['grazing_dir']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing dir_len_1001 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['dir_len_1001']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing dir_len_100005 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['dir_len_100005']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing workgroups_65536 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['workgroups_65536']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing face_15_dir_001 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['face_15_dir_001']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing NaN refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['start_energy_nan', 'cutoff_nan', 'beam_size_nan', 'dir_nan']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing photons_1000_5 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['photons_1000_5']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing cutoff_nan refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['cutoff_nan']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing cutoff_inf refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['cutoff_inf']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing beam_size_nan refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['beam_size_nan']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing dir_nan refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['dir_nan']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing seed_1_5 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['seed_1_5']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing photons_per_job_1000_5 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['photons_per_job_1000_5']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing face_15_0_40 refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['face_15_0_40']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing device-lost check",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['device_destroyed']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "error scope ignored",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['scope_validation_setup', 'scope_oom_setup', 'scope_internal_setup', 'scope_validation_after_submit', 'scope_oom_after_submit', 'scope_internal_after_submit']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing out-of-memory scope",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['scope_oom_setup', 'scope_oom_after_submit']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing internal scope",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['scope_internal_setup', 'scope_internal_after_submit']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing scope_validation_after_submit refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['scope_validation_after_submit']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing scope_oom_after_submit refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['scope_oom_after_submit']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "missing scope_internal_after_submit refusal",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['scope_internal_after_submit']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "ignores error scopes after submit",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['scope_validation_after_submit', 'scope_oom_after_submit', 'scope_internal_after_submit']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "run() resolves without buffers",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['energy_9', 'energy_513', 'cutoff_9', 'photons_999', 'photons_400000001', 'photonsPerJob_0', 'bad_table_byte', 'face_inside_box', 'dir_out_of_box', 'beam1_on_side_face', 'beam_neg1', 'beam10_face_14_0_0', 'beam10_face_n14_0_0', 'beam10_face_0_14_0', 'beam10_face_0_n14_0', 'grazing_dir', 'dir_len_1001', 'dir_len_100005', 'workgroups_65536', 'face_15_dir_001', 'start_energy_nan', 'photons_1000_5', 'cutoff_nan', 'cutoff_inf', 'beam_size_nan', 'dir_nan', 'seed_1_5', 'photons_per_job_1000_5', 'face_15_0_40', 'device_destroyed', 'scope_validation_setup', 'scope_oom_setup', 'scope_internal_setup', 'scope_validation_after_submit', 'scope_oom_after_submit', 'scope_internal_after_submit']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    },
+    {
+      "test": "22",
+      "name": "readBufferWithFiller ignores 0xDEADBEEF",
+      "shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true,
+      "judge_errors": [],
+      "measured": "unrefused=['filler_deadbeef_detected']",
+      "limit": "exact intended refusal(s) missing; all 37 cases present and all others refused"
+    }
+  ],
+  "status": "PASS",
+  "expected": "right PASS, mutants FAIL"
+}

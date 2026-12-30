@@ -2286,3 +2286,59 @@ No limit changed.
 - Time: 79 min · Usage: before used unknown (remaining unknown), after used 16% (remaining 84%), cost unknown
 - Next: Sabian pushes, then Orchestrator prepares the checker's third review before locking the tests.
 
+## 2026-12-30 11:30 · Step 2, try 6 · tester, Gemini Helium, high
+- Prompt: `step-02_v12`
+- Result: PASS
+- Numbers:
+
+| What | Measured | Limit | Result file |
+|---|---|---|---|
+| Wrong versions passing `selftest` (9.4 + added) | 0 / 402 checks | 0 | `results/tests/selftest_summary_20261230_113022.json` |
+| `b1_statistics.py` wrong answers (11.2) | 0 / 24 cases | 0 | `results/tests/selftest_summary_20261230_113022.json` |
+| Wrong versions passing `stub` on `nvidia` (`ampere`, driver `610.91`, Chrome `159.0.8154.113`) | 0 / 85 wrong versions + 3/3 `shaderText()` checks PASS | 0 | `results/tests/stub_*_20261230_111016.json` |
+| Test 3 worst right-GPU metric (`log_unit_ulp_out`) | `3.33` ULP (`log_energy_ulp=1.87`, `exp_ulp_ratio=0.609`, `log_unit_abs_mid=1.74e-07`) | `<= 4.0` ULP | `results/tests/stub_t3_20261230_111016.json` |
+| Test 1, 2, 4, 5, 6, 7, 10, 11a, 15a, 22 right (stub, NOT an engine pass) | All PASS (T7 `chi2=114.86`, T10 `chi2=58.52`, T11a `chi2=53.62`, T22 37/37 refused, `right_errors=[]`) | Section 9.3 limits | `results/tests/stub_t*_20261230_111016.json` |
+| Throwaway `hidden` output matrix (Part 1) | 6 / 6 PASS, no dose/diff/energy/width numbers | All 6 expected | Table below (deleted afterwards) |
+| TypeScript compile (`tsc -p .`) | 0 errors | 0 errors | exit `0` |
+
+- Four parts fixed:
+
+| Part | What changed (file and line, commit `be40f60`) | Proof (result file or shortened output) |
+|---|---|---|
+| 1 (Gap 8) | `tests/run.py:3388,3394,3421,3431` (`cmd_hidden`): added `Noise rule: FAIL\n` after `FAIL\n` in all 4 remaining FAIL paths (`failed.json`, bad Geant4, rule 9.2 broken, unreadable saved run). `NOT FINISHED` and exit codes unchanged. | Throwaway matrix below (6/6 PASS; all 4 FAIL cases emit `['FAIL', 'Noise rule: FAIL']`, `rc=1`, zero digits) |
+| 2 (Gap 2) | `tests/checks.py:983-986` (`check_engine_constants`): removed `unparseable_value` FAIL; non-numeric values in complete `constants.csv` rows simply allow no number. `tests/wrong_versions.py:739-757`: added 3 selftest checks. | `results/tests/selftest_tconstants_20261230_113022.json` (`-15` PASS `0 error(s)`, `water.csv` SHA-256 PASS `0 error(s)`, `abc` + `98765` in `engine.ts` FAIL `1 error(s) (engine.ts:98765)`) |
+| 3 (Gap 1) | `tests/checks.py:889-896`: removed `_strip_html_comments` (originally `889-907`); HTML files now keep raw text (`stripped, scan_errs = text, []`). `tests/wrong_versions.py:689`: `"RIGHT constants"` now requires `index.html:888` listed. `tests/wrong_versions.py:759-780`: added 2 selftest checks. | `results/tests/selftest_tconstants_20261230_113022.json` (`RIGHT constants` `html_listed=['index.html:888', 'index.html:320']`, `index.html` script trap PASS `html_listed=['index.html:98765']`, `other.html` script trap FAIL `1 error(s) (other.html:98765)`) |
+| 4 (Leftovers) | `tests/run.py`: removed `on_server_ready` (from `2c67585` lines `648,729-730`) and duplicate `t22_right_name_errs` (from `2c67585` lines `1281-1284,1466`). `tests/checks.py:2992` and `tests/wrong_versions.py:1393`: changed `27 cases` to `37 cases`. | `results/tests/stub_t22_20261230_111016.json` (`right_name_errors` absent, `right_pass=True`, `right_errors=[]`, `n_right=37`, `n_mut=39`); `results/tests/selftest_tmeta_20261230_113022.json` (`limit=all 37 cases required`, `ok=True`) |
+
+- Throwaway copy matrix for Part 1 (separate `git init` in `build/`, tag `engine-v0.1-a0`, synthetic `engine/` and synthetic Geant4 files, nothing copied from real `results/`, temp dirs deleted afterwards with `leftover temp dirs: []`):
+
+| # | Case | Observed output |
+|---|---|---|
+| 1 | `failed.json` exists already | PASS (`rc=1`, `lines=['FAIL', 'Noise rule: FAIL']`, zero digits in stdout, no digits in stderr) |
+| 2 | Geant4 file fails `check_runs.py` | PASS (`rc=1`, `lines=['FAIL', 'Noise rule: FAIL']`, zero digits in stdout) |
+| 3 | run breaks a rule of 9.2 | PASS (`rc=1`, `lines=['FAIL', 'Noise rule: FAIL']`, zero digits in stdout) |
+| 4 | saved run unreadable (`{not json`) | PASS (`rc=1`, `lines=['FAIL', 'Noise rule: FAIL']`, zero digits in stdout) |
+| 5 | card lost (`NOT FINISHED`) | PASS (`rc=1`, `lines=['NOT FINISHED', 'Error: device_lost', 'Missing runs: 8, 9']`, no `Noise rule` line, no energy/width/photons values) |
+| 6 | ten good runs whose noise fits | PASS (`rc=0`, `32` lines, first=`PASS`, last=`Noise rule: PASS`, zero digits in stdout) |
+
+- Part 4 search across all of `tests/` (`.py`, `.ts`, `.wgsl`, `.html`, `.csv`, excluding `__pycache__`):
+  - Searched for: `on_server_ready`, `t22_right_name_errs`, `_strip_html_comments`, `verify_expected_case_names`, `EXPECTED_LAYOUT_76`, `STUB_T22_RIGHT_CASES`, `verify_test22_right_result`, `judge_stub_shader_text_checks`; unused imports/functions/constants across `tests/*.py` and `tests/*.ts` (AST + regex) and names added/changed in `git diff fde8dda^..HEAD -- tests/`; old counts (`27`, `28`, `33`, `36`, `73`, `74`, `334`, `360`) paired with keywords (`case`, `refusal`, `mutant`, `check`, `version`, `wrong`, `right`, `entry`, `file`, `line`, `test`, `all`, `exact`, `only`, `scope`), plus phrases matching `all (other )?<N> cases`, `<N> refusals`, `<N> mutants`, `<N> wrong versions`, `<N> version checks`.
+  - Found:
+    1. Fixed in this commit: `tests/run.py` (`on_server_ready`, `t22_right_name_errs`), `tests/checks.py:3014` (old `27 cases`), `tests/wrong_versions.py:1350` (old `27 cases`), and `_strip_html_comments` removed in Part 3.
+    2. **Not modified (outside allowed files):** `tests/harness.ts:2111` still prints `setStatus("Running Test 22 (right + all 28 full-suite stub mutants)...");` — there are `39` mutants in `STUB_T22_MUTANT_SPECS`.
+    3. No other unused helpers/vars added since `fde8dda` (only `from __future__ import annotations` and inherited `SimpleHTTPRequestHandler` method overrides `log_message`/`do_POST` flagged by the heuristic).
+
+- Files changed: `tests/run.py`, `tests/checks.py`, `tests/wrong_versions.py` (commit `be40f60`), plus result files in `results/tests/` (`stub_*_20261230_111016.json`, `selftest_*_20261230_113022.json`), `LOG.md`, and `AI_MISTAKES.md`.
+- Commands (from committed `be40f60`):
+  - `~/.local/bin/micromamba run -n webdose tsc -p .; echo $?` -> 0 errors, exit `0`.
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py stub; echo $?` -> 20 JSON files (`stub_*_20261230_111016.json`), `nvidia` `ampere`, driver `610.91`, Chrome `159.0.8154.113`, 85/85 wrong versions + 3/3 `shaderText()` cases PASS, exit `0`.
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py selftest; echo $?` -> 33 JSON files (`selftest_*_20261230_113022.json`), `selftest: 402 version checks, slipped=0, b1_stats_wrong=0 -> PASS`, exit `0`. (Pre-existing `reference.py:834` RuntimeWarning from deliberate test 18 mutant unchanged.)
+- Failed on the way:
+  1. First run of throwaway `build/test_hidden_v12.py` failed case 6 because the synthetic `make_eng_run` fixture omitted `"slices": 30` and `"gap_cm": 0.1` (`hidden pre-comparison failed: missing_field:slices/gap_cm`); added those two fields to the fixture and re-ran cleanly (6/6 PASS).
+  2. One inline `python3 -c` summary attempt hit bash quoting error; moved to `build/sum_results.py` and deleted afterwards.
+  3. Notice in `build/test_hidden_v12.py`, the diagnostic print string `re.search(r'\\d', out)` had a double backslash, while the actual assertion `check_no_forbidden_numbers(out, err)` used `not re.search(r"\d", out)` and verified zero digits on cases 1–4 and 6.
+- Not checked: No real engine (`engine/` is placeholder), no real B1/hidden runs or real `results/b1/` files touched, no `LOCK.csv` or git tags created (Sabian's step 3). Note on section 4 environment: `Win32_Battery` reported `BatteryStatus=2` (AC plugged in, 100%) before `stub`, **but Sabian noted afterwards that Windows low battery mode was on during `stub` and the start of `selftest` (turned off at 11:21)**, and other apps were running on the laptop during `selftest`. `stub` gave identical right-GPU numbers to try 5 (`log_unit_ulp_out=3.33`, 85/85 mutants caught). `tests/harness.ts:2111` still has stale status text `"28 full-suite stub mutants"` (actually 39); left untouched because `harness.ts` is not in the allowed file list.
+- Questions: none (if you want a clean `stub` re-run with low battery mode off and nothing else running, let me know).
+- Time: 27 min · Usage: before used unknown (remaining unknown), after used unknown (remaining unknown), cost unknown
+- Next: Sabian pushes, then Orchestrator prepares the checker's third review before locking the tests.
+
