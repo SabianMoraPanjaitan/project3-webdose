@@ -2339,6 +2339,6 @@ No limit changed.
   3. Notice in `build/test_hidden_v12.py`, the diagnostic print string `re.search(r'\\d', out)` had a double backslash, while the actual assertion `check_no_forbidden_numbers(out, err)` used `not re.search(r"\d", out)` and verified zero digits on cases 1–4 and 6.
 - Not checked: No real engine (`engine/` is placeholder), no real B1/hidden runs or real `results/b1/` files touched, no `LOCK.csv` or git tags created (Sabian's step 3). Note on section 4 environment: `Win32_Battery` reported `BatteryStatus=2` (AC plugged in, 100%) before `stub`, **but Sabian noted afterwards that Windows low battery mode was on during `stub` and the start of `selftest` (turned off at 11:21)**, and other apps were running on the laptop during `selftest`. `stub` gave identical right-GPU numbers to try 5 (`log_unit_ulp_out=3.33`, 85/85 mutants caught). `tests/harness.ts:2111` still has stale status text `"28 full-suite stub mutants"` (actually 39); left untouched because `harness.ts` is not in the allowed file list.
 - Questions: none (if you want a clean `stub` re-run with low battery mode off and nothing else running, let me know).
-- Time: 27 min · Usage: before used unknown (remaining unknown), after used unknown (remaining unknown), cost unknown
+- Time: 27 min · Usage: before used unknown (remaining unknown), after used 22% (remaining 78%), cost unknown
 - Next: Sabian pushes, then Orchestrator prepares the checker's third review before locking the tests.
 
