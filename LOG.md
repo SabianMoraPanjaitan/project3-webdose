@@ -2283,6 +2283,6 @@ No limit changed.
   3. Notice `stub_*_20261230_094848.json` (from `fde8dda`, also passed) are kept intact as well.
 - Not checked: No real engine (`engine/` is placeholder), no real B1/hidden runs or real `results/b1/` files touched, no `LOCK.csv` or git tags created (Sabian's step 3). Note: `verifyShaderText` in `mode === "engine"` was tested in `stub` via `stub_shader_text` and verified by code/compile; it will first run against the real `engine/engine.ts` in step 5.
 - Questions: none
-- Time: 79 min · Usage: before used unknown (remaining unknown), after used unknown (remaining unknown), cost unknown
+- Time: 79 min · Usage: before used unknown (remaining unknown), after used 16% (remaining 84%), cost unknown
 - Next: Sabian pushes, then Orchestrator prepares the checker's third review before locking the tests.
 
