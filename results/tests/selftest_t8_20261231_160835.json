@@ -1,0 +1,291 @@
+{
+  "command": "selftest",
+  "test": "8",
+  "seed": 4021983866,
+  "inputs": {
+    "secret8": 4021983866,
+    "beams": [
+      {
+        "id": "8a",
+        "startEnergy": 510.99891,
+        "beamSize": 10.0
+      },
+      {
+        "id": "8b",
+        "startEnergy": 30.0,
+        "beamSize": 4.0
+      },
+      {
+        "id": "8c",
+        "startEnergy": 511.0,
+        "beamSize": 20.0,
+        "face": [
+          2.0,
+          -1.0,
+          0.0
+        ],
+        "direction": [
+          0.353553,
+          0.353553,
+          0.866025
+        ],
+        "cutoff": 100.0
+      }
+    ]
+  },
+  "commit": "feefde6",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "8",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "all 3 beams within limits",
+      "measured": "8a:PASS(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0) | 8b:PASS(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0) | 8c:PASS(life_diff=0, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "same word for path and type",
+      "added": false,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=114, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0 | life_diff=114>20) | 8b:FAIL(life_diff=650, start=0.00e+00, path_r=0.002, place_r=0.002, cos=1.00e+00, dir=1.00e+00, slice_bad=0, type_bad=504 | type_bad=504; cos=0.999576>0.00001; dir=0.999576>0.001; life_diff=650>20) | 8c:PASS(life_diff=2, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "same word for type and turn angle",
+      "added": false,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=452, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=1.99e+00, slice_bad=0, type_bad=0 | dir=1.99092>0.001; life_diff=452>20) | 8b:FAIL(life_diff=165, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=2.00e+00, slice_bad=0, type_bad=0 | dir=1.99923>0.001; life_diff=165>20) | 8c:FAIL(life_diff=461, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=1.87e+00, slice_bad=0, type_bad=0 | dir=1.86722>0.001; life_diff=461>20)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "same word for path and turn angle",
+      "added": false,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=453, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=1.99e+00, slice_bad=0, type_bad=0 | dir=1.99362>0.001; life_diff=453>20) | 8b:FAIL(life_diff=173, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.95e+00, slice_bad=0, type_bad=0 | dir=1.95484>0.001; life_diff=173>20) | 8c:FAIL(life_diff=471, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=1.86e+00, slice_bad=0, type_bad=0 | dir=1.86029>0.001; life_diff=471>20)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "same word for type and turn angle from step 2 on",
+      "added": false,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=424, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0 | life_diff=424>20) | 8b:FAIL(life_diff=167, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0 | life_diff=167>20) | 8c:FAIL(life_diff=361, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0 | life_diff=361>20)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "turn angle only from 0 to pi",
+      "added": false,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=447, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=1.98e+00, slice_bad=0, type_bad=0 | dir=1.97808>0.001; life_diff=447>20) | 8b:FAIL(life_diff=170, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.99e+00, slice_bad=0, type_bad=0 | dir=1.98619>0.001; life_diff=170>20) | 8c:FAIL(life_diff=459, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=1.84e+00, slice_bad=0, type_bad=0 | dir=1.83815>0.001; life_diff=459>20)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "vacuum treated as water",
+      "added": false,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=19, start=1.19e-07, path_r=0.003, place_r=9868.091, cos=0.00e+00, dir=2.12e-07, slice_bad=104, type_bad=1 | place_ratio=9868.0910>1; slice_bad=104; type_bad=1) | 8b:FAIL(life_diff=92, start=0.00e+00, path_r=0.002, place_r=9960.150, cos=0.00e+00, dir=1.77e-07, slice_bad=106, type_bad=0 | place_ratio=9960.1500>1; slice_bad=106; life_diff=92>20) | 8c:FAIL(life_diff=24, start=2.38e-07, path_r=0.003, place_r=9868.091, cos=0.00e+00, dir=2.06e-07, slice_bad=90, type_bad=0 | place_ratio=9868.0912>1; slice_bad=90; life_diff=24>20)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "0.0001 cm added to every flight",
+      "added": false,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=0, start=1.19e-07, path_r=9.868, place_r=9.868, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0 | path_ratio=9.8681>1; place_ratio=9.8681>1) | 8b:FAIL(life_diff=0, start=0.00e+00, path_r=9.960, place_r=9.960, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0 | path_ratio=9.9601>1; place_ratio=9.9601>1) | 8c:FAIL(life_diff=0, start=2.38e-07, path_r=9.868, place_r=8.546, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0 | path_ratio=9.8681>1; place_ratio=8.5460>1)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "tilted beam starts straight in front of face",
+      "added": false,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:PASS(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0) | 8b:PASS(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0) | 8c:FAIL(life_diff=10, start=4.08e-02, path_r=0.003, place_r=4028.655, cos=8.60e-01, dir=9.99e-01, slice_bad=14, type_bad=4 | start=0.0408251>0.00001; place_ratio=4028.6551>1; slice_bad=14; type_bad=4; cos=0.859538>0.00001; dir=0.998505>0.001)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "beam width always 10 cm if > 0",
+      "added": false,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:PASS(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0) | 8b:FAIL(life_diff=2, start=3.00e+00, path_r=0.002, place_r=238714.316, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0 | start=2.99775>0.00001; place_ratio=238714.3156>1) | 8c:FAIL(life_diff=222, start=5.00e+00, path_r=0.003, place_r=341839.094, cos=0.00e+00, dir=2.06e-07, slice_bad=67, type_bad=67 | start=4.99624>0.00001; place_ratio=341839.0939>1; slice_bad=67; type_bad=67; life_diff=222>20)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "beam width never above 10 cm",
+      "added": false,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:PASS(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0) | 8b:PASS(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0) | 8c:FAIL(life_diff=222, start=5.00e+00, path_r=0.003, place_r=341839.094, cos=0.00e+00, dir=2.06e-07, slice_bad=67, type_bad=67 | start=4.99624>0.00001; place_ratio=341839.0939>1; slice_bad=67; type_bad=67; life_diff=222>20)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "beam width never below 10 cm",
+      "added": false,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:PASS(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0) | 8b:FAIL(life_diff=2, start=3.00e+00, path_r=0.002, place_r=238714.316, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0 | start=2.99775>0.00001; place_ratio=238714.3156>1) | 8c:PASS(life_diff=0, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "Compton hit not counted at cutoff",
+      "added": false,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:PASS(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0) | 8b:PASS(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0) | 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0 | sum(w14)=2587 != compton+pe=2386)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "start shifted 0.001 cm (record only)",
+      "added": true,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=0, start=1.00e-03, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0 | start=0.00100005>0.00001) | 8b:FAIL(life_diff=0, start=1.00e-03, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0 | start=0.00100005>0.00001) | 8c:FAIL(life_diff=0, start=1.00e-03, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0 | start=0.00100064>0.00001)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "record place shifted 0.01 cm",
+      "added": true,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=0, start=1.19e-07, path_r=0.003, place_r=986.808, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0 | place_ratio=986.8082>1) | 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=996.014, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0 | place_ratio=996.0140>1) | 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.003, place_r=986.850, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0 | place_ratio=986.8496>1)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "record path shifted 0.01 cm",
+      "added": true,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=0, start=1.19e-07, path_r=986.809, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0 | path_ratio=986.8090>1) | 8b:FAIL(life_diff=0, start=0.00e+00, path_r=996.015, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0 | path_ratio=996.0150>1) | 8c:FAIL(life_diff=0, start=2.38e-07, path_r=986.809, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0 | path_ratio=986.8090>1)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "record slice off by 1",
+      "added": true,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=926, type_bad=0 | slice_bad=926) | 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=998, type_bad=0 | slice_bad=998) | 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=873, type_bad=0 | slice_bad=873)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "record type flipped",
+      "added": true,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:PASS(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0) | 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=414 | type_bad=414) | 8c:PASS(life_diff=0, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "record without the photon number",
+      "added": true,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0 | word0_bad=999) | 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0 | word0_bad=999) | 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0 | word0_bad=999)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "record cosine biased 0.001",
+      "added": true,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=1.00e-03, dir=2.12e-07, slice_bad=0, type_bad=0 | cos=0.00100005>0.00001) | 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=1.00e-03, dir=1.77e-07, slice_bad=0, type_bad=0 | cos=0.00100005>0.00001) | 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.003, place_r=0.040, cos=1.00e-03, dir=2.06e-07, slice_bad=0, type_bad=0 | cos=0.00100005>0.00001)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "record dir biased 0.01",
+      "added": true,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=1.00e-02, slice_bad=0, type_bad=0 | dir=0.0100002>0.001) | 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.00e-02, slice_bad=0, type_bad=0 | dir=0.0100002>0.001) | 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=1.00e-02, slice_bad=0, type_bad=0 | dir=0.0100001>0.001)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "left counter off by 1",
+      "added": true,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0 | count(w15==30)=892 != left=893) | 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0 | count(w15==30)=120 != left=121) | 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0 | count(w15==30)=796 != left=797)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "NaN in word 10 of non-scattered photon",
+      "added": true,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0 | non_finite_record_floats(rows=1); no_scatter_words_10_13_nonzero(rows=1)) | 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0 | non_finite_record_floats(rows=1); no_scatter_words_10_13_nonzero(rows=1)) | 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0 | non_finite_record_floats(rows=1); no_scatter_words_10_13_nonzero(rows=1))",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "nonzero word 10 on non-scattered photon",
+      "added": true,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "8a:FAIL(life_diff=0, start=1.19e-07, path_r=0.003, place_r=0.011, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0 | no_scatter_words_10_13_nonzero(rows=1)) | 8b:FAIL(life_diff=0, start=0.00e+00, path_r=0.002, place_r=0.002, cos=0.00e+00, dir=1.77e-07, slice_bad=0, type_bad=0 | no_scatter_words_10_13_nonzero(rows=1)) | 8c:FAIL(life_diff=0, start=2.38e-07, path_r=0.003, place_r=0.040, cos=0.00e+00, dir=2.06e-07, slice_bad=0, type_bad=0 | no_scatter_words_10_13_nonzero(rows=1))",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "8",
+      "name": "uses 64-bit expectation not float32 record",
+      "added": true,
+      "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+      "measured": "idx=1, cand=9.29650784, f32=PASS | life_diff=0, start=1.19e-07, path_r=0.003, place_r=1.000, cos=0.00e+00, dir=2.12e-07, slice_bad=0, type_bad=0 | place_ratio=1.0001>1",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

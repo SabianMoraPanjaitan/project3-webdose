@@ -1,0 +1,38 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "feefde6",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "shader_text",
+  "name": "shaderText() exact match and failure checks (gap 25)",
+  "seed": 0,
+  "control_shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+  "errors": [],
+  "results": [
+    {
+      "name": "RIGHT shaderText",
+      "ok": true,
+      "error": null,
+      "sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac"
+    },
+    {
+      "name": "shaderText with extra LF",
+      "ok": false,
+      "error": "shaderText() does not match expected final shader",
+      "sha256": "8812674c1d3e6706cb7e6f3db0b7b61398cbd4e1c33decfe824295b267123781"
+    },
+    {
+      "name": "shaderText throws",
+      "ok": false,
+      "error": "shaderText() threw: stub shaderText failed",
+      "sha256": ""
+    }
+  ],
+  "status": "PASS",
+  "expected": "right PASS, extra LF FAIL, throws FAIL"
+}
