@@ -2519,7 +2519,7 @@ No real engine, real B1 or hidden run data, physical power interruption, step 8 
 - Files changed: LOG.md, AI_MISTAKES.md and the 53 new result files above. No repairs, real locks or tags.
 - Failed on the way: no project command failed. The intended negative probes and false passes are above. Scratch failures were a quoted multi-range sed call, an initial WSL option in the wrong position before any suite launched, and an incomplete stub fixture missing the T1 seed. Corrected only the invocations and fixture. The initial 11b boundary search used the opposite edge and found no crossing. The initial near −z perturbation gave 83.82752, then a stronger one exceeded the component limit at 0.001020. Leaving the 33 over-cap rows unchanged isolated the missed chi-square on the same inputs. P834 warned on division by zero in the deliberately wrong distance model because np.where evaluates both branches. No reseeding of a failure.
 - Questions: Sabian decides the classifications, including the two literal searches for point 13.
-- Time: 31 min · Usage: before used unknown, remaining unknown, after used unknown, remaining unknown, cost unknown
+- Time: 31 min · Usage: before used unknown, remaining unknown, after used 97%, remaining 3%, cost unknown
 - Next: Sabian pushes. Orchestrator prepares a tester correction before step 3. Use the tester's normal model and effort.
 
 Differences left: 16
