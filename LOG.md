@@ -2819,7 +2819,7 @@ No real engine, B1 or hidden runs, physical interruption, step 8 page checks, co
 - Files changed: LOG.md, AI_MISTAKES.md and the 55 result files listed above. Temporary repos removed.
 - Failed on the way: no project command failed. The deliberate negative cases and false passes are above. reference.py:834 warned on division by zero in the deliberately wrong distance model. WSL quoting broke a multi-range sed and two grep queries, recovered with separate expressions and direct reads. Scratch replay initially lacked a parent folder. A status probe referenced a comprehension variable outside its scope, then inherited a small-suite substitute. Repeated with the actual small handler and verified 12 calls and 12 refusals. No project test rerun or seed change.
 - Questions: Sabian decides the three proposed required corrections plus E11 and E12 before the first lock. No new scanner exception.
-- Time: 19 min · Usage: before used unknown, remaining unknown, after used unknown, remaining unknown, cost unknown
+- Time: 19 min · Usage: before used 6%, remaining 94%, after used 44%, remaining 56%, cost 38 percentage points
 - Next: Sabian pushes and decides how to proceed with the first-lock findings. Orchestrator reviews the report before any lock. Use the role's normal model and effort.
 
 Differences left: 3
