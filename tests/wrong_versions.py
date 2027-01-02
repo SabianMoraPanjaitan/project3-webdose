@@ -26,6 +26,8 @@ from checks import (
     TEST10_REQUIRED_ENERGIES,
     TEST16_NO_HIT_LIMIT,
     CheckResult,
+    _t17_get_path,
+    _t17_set_path,
     check_counters_text_match,
     check_engine_constants,
     check_engine_wgsl_checks,
@@ -774,7 +776,7 @@ def _eval_constants_checks() -> list[MutantOutcome]:
             ("null", "null"),
             ('"a"', '"a"'),
         ):
-            p_ll = d / f"layout_e11_{abs(hash(lbl_ll))}.json"
+            p_ll = d / "layout_e11.json"
             if content_ll is not None:
                 p_ll.write_text(content_ll, encoding="utf-8")
             try:
@@ -1702,7 +1704,7 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     ok_se_e, je_se_e, _ = judge_stub_t17_case({"name": "dispatches encoded but submit([]) called", "run": {}}, sha)
     outcomes.append(MutantOutcome("meta", "stub t17 submit([]) empty run rejected (point 10)", True, False, ok_se_e, "exact dispatches=[] error", "; ".join(je_se_e), "FAIL"))
 
-    # Point 16 (fifth check rewrite): all 17 cases right answer accepted, every field mutation rejected
+    # Point 16 (fix after the fourth check): all 17 cases right answer accepted, every field mutation rejected
     def _make_t17_right_case_run(cname: str) -> dict[str, Any]:
         c_spec = STUB_T17_CASE_SPECS[cname]
         act_rev = bool(c_spec.get("actual_reverse", c_spec["reverse"]))
@@ -1726,10 +1728,7 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
         r_obj["jobs"] = r_jobs
         r_obj["actual_settings"] = dict(r_jobs[0]["settings"])
         for path, wrong_val, _ in c_spec["wrong"]:
-            cur: Any = r_obj
-            for part in path[:-1]:
-                cur = cur[part]
-            cur[path[-1]] = copy.deepcopy(wrong_val)
+            _t17_set_path(r_obj, path, copy.deepcopy(wrong_val))
         return r_obj
 
     def _t17_all_paths(obj: Any, prefix: tuple[str | int, ...] = ()) -> list[tuple[str | int, ...]]:
@@ -1758,45 +1757,25 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
         tried = 0
         accepted = 0
         first_bad = ""
-        for p in _t17_all_paths(r_ok_obj):
-            # delete once
-            m_del = copy.deepcopy(r_ok_obj)
-            par = m_del
-            for part in p[:-1]:
-                par = par[part]
-            orig_v = par[p[-1]]
-            del par[p[-1]]
-            tried += 1
-            ok_m, _, _ = judge_stub_t17_case({"name": cname, "run": m_del}, sha)
-            if ok_m:
-                accepted += 1
-                if not first_bad:
-                    first_bad = f"del:{p}"
-            # set to "wrong" once
-            m_str = copy.deepcopy(r_ok_obj)
-            par = m_str
-            for part in p[:-1]:
-                par = par[part]
-            par[p[-1]] = "wrong"
-            tried += 1
-            ok_m, _, _ = judge_stub_t17_case({"name": cname, "run": m_str}, sha)
-            if ok_m:
-                accepted += 1
-                if not first_bad:
-                    first_bad = f"wrong:{p}"
-            # set to None once if not already None
+        entry_ok = {"name": cname, "run": r_ok_obj}
+        for p in [("run",), *(("run", *q) for q in _t17_all_paths(r_ok_obj))]:
+            _, orig_v = _t17_get_path(entry_ok, p)
+            changes: list[tuple[str, Any]] = [("del", None), ("wrong", "wrong")]
             if orig_v is not None:
-                m_nil = copy.deepcopy(r_ok_obj)
-                par = m_nil
-                for part in p[:-1]:
-                    par = par[part]
-                par[p[-1]] = None
+                changes.append(("null", None))
+            for kind, val in changes:
+                m_entry = copy.deepcopy(entry_ok)
+                if kind == "del":
+                    _, par = _t17_get_path(m_entry, p[:-1])
+                    del par[p[-1]]
+                else:
+                    _t17_set_path(m_entry, p, val)
                 tried += 1
-                ok_m, _, _ = judge_stub_t17_case({"name": cname, "run": m_nil}, sha)
+                ok_m, _, _ = judge_stub_t17_case(m_entry, sha)
                 if ok_m:
                     accepted += 1
                     if not first_bad:
-                        first_bad = f"null:{p}"
+                        first_bad = f"{kind}:{p}"
         outcomes.append(MutantOutcome(
             "meta", f"stub t17 field mutations: {cname} (point 16)", True, True, accepted == 0,
             "0 accepted", f"tried={tried}, ok={accepted}" + (f", first={first_bad}" if first_bad else ""), "PASS",

@@ -951,7 +951,7 @@ def _find_unsourced_literals(text: str, fname: str, allowed: set[int | float], *
 
 def load_layout_json(layout_path: Path) -> dict[str, Any]:
     """Read layout.json as a JSON object, or raise ValueError naming only the file (never a full path)."""
-    label = f"{layout_path.parent.name}/{layout_path.name}" if layout_path.parent.name else layout_path.name
+    label = f"{layout_path.parent.name}/{layout_path.name}"
     if not layout_path.is_file():
         raise ValueError(f"{label}:missing")
     try:
@@ -3409,6 +3409,8 @@ def judge_stub_t17_case(entry: Any, stub_engine_shader_sha: str) -> tuple[bool, 
     run_obj = entry.get("run")
     asked_spec = _t17_run_spec(bool(spec_meta["reverse"]))
     meta_errs = verify_engine_run_meta(asked_spec, run_obj, stub_engine_shader_sha)
+    if not isinstance(run_obj, dict):
+        return False, ["missing_or_invalid_run"], meta_errs
     judge_errs: list[str] = []
     if spec_meta["expect_pass"]:
         if meta_errs:
@@ -3424,7 +3426,7 @@ def judge_stub_t17_case(entry: Any, stub_engine_shader_sha: str) -> tuple[bool, 
             judge_errs.append(f"missing_wrong_path:{path}")
         elif not _t17_exact_equal(got_val, wrong_val):
             judge_errs.append(f"wrong_value_mismatch:{path}")
-    if isinstance(run_obj, dict) and not judge_errs:
+    if not judge_errs:
         fixed_run = copy.deepcopy(run_obj)
         req_rn = fixed_run.get("requested_run_number")
         for path, _, right_val in wrong_items:
