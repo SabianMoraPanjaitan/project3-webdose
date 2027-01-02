@@ -3516,7 +3516,7 @@ Nothing in `engine/` or `tests/` changes now. Nobody has tried the page in anoth
 - Commands in the webdose environment, output shortened to omit personal paths. Both `python tests/run.py copy` calls printed `copied 45 files` and `(commit 35c9045)`, then 0. In clean, `python tests/run.py full` twice printed results including `"test": "22"`, `"measured": "OK"`, `"status": "PASS"`, then 0. Each run yielded 55 PASS and 1 INFO. `python tests/run.py page build/dose.json` after each full printed `"status": "PASS"`, `"errors": []`, then 0.
 - Files changed: 114 new results under `results/tests/`, LOG.md and AI_MISTAKES.md. No personal path matches in 114 files. Copied with cp -n, no collisions, 114 SHA-256 matches. All 45 inputs in clean still match commit.txt. Throwaway removed.
 - Failed on the way: no failed test. Shell quoting split two read commands, corrected with separate sed ranges and WSL --exec. A directory check before the first results were written found no results/tests yet. Chrome printed extension registry warnings and a missing favicon, with no effect on the checks. The first manual run lacked saved HTML, recovered below.
-- Time: 27 min · Usage before used unknown, remaining unknown, after used unknown, remaining unknown, cost unknown.
+- Time: 27 min · Usage before used 13%, remaining 87%, after used 57%, remaining 43%, cost 44 percentage points.
 - Questions: should the page comparison carry the section 10 metadata listed below?
 - Next: Sabian pushes and decides the reporting point before approving step 9. No tag or push made here.
 
