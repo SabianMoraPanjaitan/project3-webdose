@@ -474,6 +474,7 @@ Each step ends with a commit, a log line and the tests in the last column. No ne
 - **May stay:** only if it needs unusual text in the code of `engine/` to matter, the checker names the exact text, and step 8 searches for it. Each one is listed in `LOG.md`.
 - The checker proposes the kind, Sabian decides, the tester never does. In a file of the first lock it has to be fixed before the first lock, in a file of the second lock before the second lock. A date is never a reason to lock.
 - No limit, test or planted mistake goes away because of this.
+- **Six points of the fifth check stay** (Sabian, 2 Jan 2027, before the first lock and before any engine code): 45, 46, E10, E13, E14 and E15. They don't fit "may stay" above, so this is a decision about these six and not a new rule. None of them lets a wrong engine pass a command that finishes a build step. The reason for each one is in `LOG.md`.
 
 From step 5 on, after every change in the shader or in how jobs are sent: all small tests and 17 short again {{F481}}. After step 8, any change in `engine/` means step 8 again.
 
@@ -486,7 +487,7 @@ From step 5 on, after every change in the shader or in how jobs are sent: all sm
 | `quick` | small, 8, 11 b), 15 b) and c), 16, 17 short, 22 |
 | `big` | 9, 12, 13, 18, 20 |
 | `full` | everything, with 17 full |
-| `again <result file>` | the same test with the seed and inputs from that file. If it passes and the inputs were random, also once with new ones |
+| `again <result file>` | the same test with the seed and inputs from that file. If it passes and the inputs were random, also once with new ones. A PASS from `again` never finishes a build step, only the full command of that step does |
 | `serve` | starts the web server and Chrome from section 4 with the page |
 | `page <file>` | compares the counters in the `dose.json` saved there with test 9, and `curve` and `picture` with Python's from the same counters (within 0.001%). The result of test 9 has to come from the shader and the `engine.js` of now. It saves the time and the SHA-256 of `dose.json`, and refuses one that is older than the last commit that changes `engine/` |
 | `b1 <attempt>` | section 11 |

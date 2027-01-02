@@ -3036,3 +3036,30 @@ No real engine, page, B1, hidden case, driver shader cache inspection or continu
 
 Differences left: 2
 May stay: 0
+
+## 2027-01-02 18:05 · Step 2, after the fifth check · decision by Sabian, written down by Claude in the planning chat
+
+**The checker's result is a FAIL with 2 differences, and it proposed "has to be fixed" for all six points. Sabian decided differently: all six stay, and step 3 (first lock) can start.** No code changes because of them.
+
+| Point | What's wrong | Why it may stay |
+|---|---|---|
+| 45 | the judge of two planted mistakes in test 10 only looks at the total of bad photons. So it also gives credit if the bad photon is at the wrong energy, or if the count is higher than possible | it's only about the credit for a planted mistake. The check for a real engine refuses every bad photon, at any energy. In the real Chrome runs both planted mistakes reported 1 bad photon |
+| 46 | a negative chi-square or a negative energy error passes test 10 | our own test program calculates both, as a sum of squares and as an absolute value. No code in `engine/` can make them negative |
+| E10 | a run with a broken `layout.json` saves a FAIL file without its inputs. `again` on that file can then say PASS while `page.ts` is missing | the full command still fails. New line in section 10: a PASS from `again` never finishes a build step |
+| E13 | `stub` with a broken layout stops with an error, without a FAIL file | it still stops, and `stub` never counts as a pass |
+| E14 | an invalid `photons_per_job` stops the engine commands with an error, without a FAIL file | it still stops |
+| E15 | `again` can't replay some FAIL files of a broken input file | it still stops with an error. Repair the file, then run the full command again |
+
+**Honest about the rule:** the rule of 27 Dec says "may stay" only for unusual text in the code of `engine/`. These six don't fit that. So it's a decision about these six, made after the result was known, and not a new rule. It's in section 10 of `METHODOLOGY.md` too.
+
+**Why not one more round:** no wrong engine gets through a build step because of them. E10 and E15 are about code that changed in the last round, so another round can bring new small points and needs another check. If one of them gets in the way later, Sabian can still change a locked test, with date and reason, and then all tests run again (section 12).
+
+**Checked by Claude before the decision:** read the whole report. Looked up in the code: how the harness calculates the counts, the chi-square and the energy error of test 10 (45, 46), the reads behind E13 and E14, and the two places behind E10 and E15. I didn't run the checker's examples again. Since `0cef875` the checker only changed `LOG.md`, `AI_MISTAKES.md` and 55 new result files.
+
+**The tester's tries 10 and 11, compared with the files of 31 Dec:** `selftest` has 601 checks, before 402. `stub` has 94 wrong versions, before 85. No name of an old check is gone, and `TESTS.csv` didn't change in these two tries.
+
+**Also decided by Sabian today:** the builder (Claude Opus 5.6) works on medium effort for steps 4 and 5, then on low again. Sabian switches it himself. Reason: the engine has many exact rules, and a failed round costs more than the extra usage. That's a guess, not measured.
+
+**Next:** Sabian pushes, the orchestrator reads this, then step 3: `python tests/run.py lock 1`, commit, tag `tests-locked`. After the lock `METHODOLOGY.md` can't change without a new lock.
+
+No limit is looser.
