@@ -1,0 +1,38 @@
+{
+  "counts_as_pass": false,
+  "note": "STUB RUN - NEVER COUNTS AS A PASS",
+  "command": "stub",
+  "commit": "efb0496",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu_vendor": "nvidia",
+  "gpu_architecture": "ampere",
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "test": "job_time_shader_text",
+  "name": "job_time shaderText() exact match and run() call count checks (gap 25)",
+  "seed": 0,
+  "control_shader_sha256": "4b07948a800f3d4c4f6bc1596d7b65ada3ada930ab627ea224a093282e2a72ac",
+  "errors": [],
+  "results": [
+    {
+      "name": "RIGHT job_time shaderText",
+      "ok": true,
+      "error": null,
+      "run_calls": 1
+    },
+    {
+      "name": "job_time shaderText with extra LF",
+      "ok": false,
+      "error": "shaderText() does not match expected final shader",
+      "run_calls": 0
+    },
+    {
+      "name": "job_time shaderText throws",
+      "ok": false,
+      "error": "shaderText() threw: stub shaderText failed",
+      "run_calls": 0
+    }
+  ],
+  "status": "PASS",
+  "expected": "right run_calls=1 ok=True, extra LF run_calls=0 ok=False, throws run_calls=0 ok=False"
+}
