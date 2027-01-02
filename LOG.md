@@ -3250,7 +3250,7 @@ Read only, no test was run again.
 - Two small choices, more strict than the row "Refuse": `run()` also refuses a seed or run number that is negative or doesn't fit in 32 bits, because it would silently become another seed. And a `workgroupSize` that isn't a whole number of 1 or more.
 - Not checked: `reverseJobs` and `workgroupSize` 32 and 128 are built, but `quick` doesn't use them (17 full does, step 8). Errors 2262 to 2265, 2267 and 2268 never happened in a real run, they can't be caused from outside. No run with 14 million photons yet (step 6). The graphics driver may keep its own shader cache. Before the first run I saw that the charger was in, the screen wasn't locked and the computer was quiet. I didn't see the Chrome window itself.
 - Questions: none
-- Time: 5 min · Usage: before unknown, after unknown, cost unknown
+- Time: 5 min · Usage: before unknown, after used 33% (remaining 67%), cost unknown
 - Next: Sabian pushes, then the orchestrator scores this report. After a PASS: step 5b, the second lock (Sabian).
 
 ## 2027-01-02 18:27 · Step 5, try 1 · checked by Claude in the planning chat, before the push
