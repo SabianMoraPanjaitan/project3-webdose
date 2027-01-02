@@ -2901,5 +2901,5 @@ May stay: 0
   3. `selftest` printed the expected `reference.py:834` divide-by-zero warning from the deliberate test 18 wrong-distance mutant.
 - Not checked: real engine runs, `page`, `b1`, `hidden` (unchanged), driver shader cache. Throwaway E11 probe files are deleted (`build/` ignored by git).
 - Questions: none.
-- Time: 26 min · Usage: before used unknown, after used unknown, cost unknown
+- Time: 26 min · Usage: before used unknown, after used 32% (remaining 68%), cost unknown
 - Next: Sabian pushes, then checker runs the short fifth check (reads only the five rewritten parts and what they touch). If 0 differences left: step 3, Sabian's first lock (`tests-locked`).
