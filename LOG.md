@@ -2948,3 +2948,91 @@ May stay: 0
 - Questions: none.
 - Time: 21 min · Usage: before used unknown, after used 35% (remaining 65%), cost unknown
 - Next: Sabian pushes, then the short fifth check by the checker. 0 differences left: step 3, Sabian's first lock (`tests-locked`).
+
+## 2027-01-02 17:48 · Step 2, try 5 · checker, fifth check · GPT-6, effort unknown
+
+- Prompt: step-02_v21
+- Result: FAIL
+- Checked 0cef875 on main, clean on entry. `git diff --stat 32bd4b6 HEAD -- tests engine` printed nothing. Read efb0496..32bd4b6 in full (+488, −151) and the affected paths. All three changed files belong to the first lock.
+- Commands from the committed files under `~/.local/bin/micromamba run -n webdose`, shortened. Result files are in `results/tests/`.
+
+| What | Measured | Limit | Evidence |
+|---|---|---|---|
+| Required differences in §§7, 9 and 11 | 2 first lock, 0 second lock | 0 | 45 and 46 below |
+| tsc -p . | no diagnostics, exit 0 | 0 | terminal |
+| python tests/run.py selftest | 601 version checks, slipped=0, b1_stats_wrong=0 → PASS, exit 0. 113/113 rows labelled PASS passed, 24/24 statistics cases correct | 0 escapes, 0 wrong answers | selftest_summary_20270102_174521.json and 32 groups |
+| python tests/run.py stub | 22/22 files PASS, 10 small tests passed, 37/37 refusals, 17/17 job cases correct, 94/94 wrong versions caught, exit 0 | all, 0 escapes | stub_*_20270102_174720.json |
+| Log unit outside, log energy, division, inverse sqrt | 3.33, 1.87, 1.96, 1.33 ULP | 4, 4, 2.5, 2 | stub_t3_20270102_174720.json |
+| Scatter control | chi-square 58.52, relative error 0.000018%, bad_ok 0. Both single-photon mutants reported 1 each | <111.1, ≤0.0005%, 0 for control | stub_t10 and stub_t10_mutants at 174720 |
+
+Chrome 159.0.8154.113, nvidia ampere, driver 610.91. Sabian confirmed power and window arrangements. All 22 files say counts_as_pass false.
+
+### Five points
+
+Line numbers under `tests/`. C = checks.py, W = wrong_versions.py, R = run.py, H = harness.ts, S = stub/engine.ts, P = reference.py. Probes used the checked files. The CLI probes ran in a separate Git repo inside build/ with local lock tags, a stand-in engine and a table built from water.csv. No results copied in. All deliberately bad inputs below were isolated from the project runs.
+
+| Point | Verdict | Evidence |
+|---|---|---|
+| 16 | fixed | C2643–2776,3335–3445. Ran both old examples. Null scalar with the correct dispatch failed both on the forward control and with the other four jobs wrong. One empty job also failed. All 17 rejected a missing run, null, list, string, integer, boolean and empty object. Checked 81 jobs with the compiled stub and recorder on a mock device. All 104 wrong fields and their replacements agreed with the independent job calculation. Undoing each single listed fault rejected the case. Also rejected 4 × 81 changes to job order, settings, z or dispatch. The Chrome stub tested the same cases separately. |
+| New limit | fixed | W2542–44,2574–2612,2624–26,2633–55, P622,821–885. Ran f32 seeds 2001601/2 and the actual boundary helper. At 30 keV each hit deposits 30 × 4194304 = 125829120 counts. Base no-hit 74/60, Compton 568038/569323. At 130 subtract 56/70 giving 567982/569253, PASS. At 131 subtract 57/71 giving 567981/569252, FAIL only on no_hit. Compton equals cutoff throughout. With 100 cm added to each nonnegative flight every photon passes the 30 cm box. Both runs had 1000000 escapes, zero Compton, zero deposits and 1000/1000 records with word 8 and 15 equal to 30, words 9–14 zero, final z equal to path and at least 100 cm. Only no_hit failed. All eight §9.2 checks passed, photon sum 499999500000 and energy 125829120000000 counts each. |
+| 45 | half fixed | C1850–88,3186–3234, R1030–34. With energies 511/200/60/20, chi-square 50 and zero relative error, [1,−1,0,0], [−1,0,0,0] and [2,−1,0,0] failed and earned no mutant credit. All permutations checked. Four zeros passed only the control. Also rejected 48 cases of missing or invalid badOk. Positive invalid evidence still gets credit, see 45. |
+| E11 | fixed for the requested errors | C952–64,1011–27, R1691–1705,1950–61,2331–42. Ran small, quick, big, full and again of constants with layout absent, {, [1], [null], null, "a", then functions.wgsl absent. Also ran the last four without engine.wgsl. 5 × 7 + 4 = 39 exits 1, each with one FAIL file, the same JSON on stdout and no full path. Empty layout also gave five such failures. Without engine.wgsl the isolated small command on nvidia returned 0 with 10/10 PASS using the tester's stand-in functions. See separate reporting and replay findings. |
+| E12 | fixed | R1515,1526, H2072–90,2141. 2,000,000 + 100 × 9 + 0 = 2000900. Both new files report 2000900. The two nested record settings agree. The timing file stores call counts, so I traced its single call through the default settings. Extra LF and throw both stop before run. |
+
+### Changed lines and regression checks
+
+| Changed part | Rule and evidence |
+|---|---|
+| C5–10,952–64,966–1027, W83,760–804 | §7.6, §9.1 and E11. Object pairs become tuples, so arrays cannot stand in for objects. C955–63 refuses absent, unreadable and non-object input. C1016–27 retains order, type and duplicate checks before acceptance. W764,784–804 exercise both failure diagnostics and a correct object. Rechecked seven whitespace-only required files and 15 layout variants, including a list of all pairs, reversed order, duplicate keys, boolean, float, nested array and object. All failed. |
+| R122,356–64,848–80,1691–1705,1950–63,2331–44 | §§5,10 and E11. The small plan reuses the parsed layout, including an empty dict. R358–64 shortens read errors. The three handlers catch the required reads. Only the two whole-engine paths read engine.wgsl. R1968,2356–65 retain full page requirements on normal replay. The error path loses the suite, see E10. |
+| R1511–31 | §9.1 seed rule and §10, E12. Both active probes call planned_seed(9). The two checks that never start a run keep zero. |
+| C1868–74,3210–17, W1450–69 | §9.3 test 10, §9.4, point 45. C365–73 excludes missing, boolean, nonfinite and fractional counts. Both new guards reject negatives before summing. Four energies still required exactly once. See 45 and 46. |
+| C2643–2776,3335–99 | §§7.5,9.1,9.3–4 test 17, points 10 and 16. Replaced error prefixes with exact type, key, length and value comparisons. C3345–57 distinguishes absence from explicit null. Only the two cases without a readable uniform restore full settings. |
+| C3400–45, R1279–1302,1397–1410 | Same rules. Names checked against the complete list. C3412 rejects non-object runs. Controls require zero errors. Mutants need an original failure, every wrong path and a clean recheck after restoring the named changes. C1154–1269 checks status, shader list, job count, order, dimensions, settings and actual_settings. Both ignore cases must pass under the observed alternative schedule. |
+| W23,29–30,1691–1705,1708–1819 | Points 10 and 16. Five empty dispatch lists are now required. A wrong scalar alone fails. The control generator, field walk and eight broken examples use C3400. W1755–79 also changes run itself, deletes fields and supplies text or null. The two redundant job fields in actual_settings remain excluded from the sweep by agreement. Each job still checks them at C1209–15,1248–55. |
+| W2574–2612,2633–55 | §§7.2,9.2,9.3–4 test 16. The boundary adjustment changes slice 0, its picture cell, escaping energy, first hits, endings and Compton together. Slice 0 has no side profiles. The first 1000 records stay identical. The all-escape runs now simulate the flights. C2287–2315,2323–45 collect all errors. W checks the exact no_hit diagnostic and §9.2 independently. |
+
+Compared multisets of test, name and expected outcome with selftest_*_20270102_150007.json and stub_*_20270102_150112.json. Retained 546/546 and 94/94. The sole old selftest limit text replaced is the approved five-job empty-submit description. No fixed seed, numerical limit, test or planted mistake weakened. Fresh random inputs account for the changed secret seeds.
+
+The 55 additions exactly matched the names I made fail in an isolated sensitivity check. I supplied incorrect return values at the new calls inside the two Python evaluation functions in memory. All 55 flagged the bad answers and the older checks in those functions stayed green. W302–314 compares the verdict with the expectation and W2744 counts mismatches. The eight layout checks, three scatter summaries, two scatter mutant verdicts, 17 job controls, 17 field sweeps and eight broken cases sum to 55. In the unmodified run, selftest_tmeta_20270102_174521.json reports 7916 mutations, 0 accepted.
+
+### Differences with sections 7, 9 and 11
+
+| # | File and line | Methodology, exact words | What happened and calculation | Changes the dose? | Evidence | Smallest fix | Kind | Lock |
+|---|---|---|---|---|---|---|---|---|
+| 45 | C2601–04,3211–30 (positive total check not changed), H841–42,887–911,1413–20 (not changed) | §9.3 test 10 “photons 0 to 3,999,999 each” and §9.4 “every single limit in 9.3 needs at least one wrong version that fails on exactly that limit.” | Both single-photon cases target photon 100 at 511 keV. With correct status, distinct hashes, chi-square 50 and energy error 0, the judge credited [0,1,0,0] and [2,0,0,0]. Even [4000001,0,0,0] earned credit for both and the eight-try case. Each loop iteration can increment at most once, so 4000001 exceeds the possible count by 1. A positive sum can hide absence of the planted failure at 511. | False coverage only. The control rejects positive counts. | checked twice with constructed answers | Bound each count by 4000000. For the two single-photon cases require 1 at 511 and 0 elsewhere. | has to be fixed | first |
+| 46 | C1858–74,1881,3202–17, R1030–34 (maxima and caller not changed) | §9.3 test 10 “chi-square below 111.1. New energy fits the angle within 0.0005% for every photon.” §9.1 “a check that can't run is a FAIL” | A negative chi-square or maximum relative error passes both the control and the small-suite reader with the correct shader hash. Tried −1 at all four energies and at 511 alone. Also tried −111.1 and −0.00001 respectively at 511, zeros elsewhere. Both maxima start at 0, so max(0, negative) prints a perfect 0. H894–95,905–11 compute an absolute error and a sum of squares divided by 80000. Neither can be negative. The mutant judge uses the same reduction. | Invalid scatter evidence can pass. No direct dose change. | checked twice with constructed answers | Require both metrics finite and nonnegative at each energy before either reduction. | has to be fixed | first |
+
+The harness's arithmetic rules out a count above 4000000 or negative metrics. These are acceptance errors on malformed answers. Neither requires any special text in engine/. No new second-lock difference.
+
+### Three requested judgments
+
+1. W1708–32 uses C2672 for the input and C3400 uses the same table for the verdict. This checks the judge's response to a case, but cannot establish the numbers in the table. No separate difference. H1849–1916 and S339–430 supply independent cases. I ran the compiled functions with a mock device, read the resulting JSON and compared each job with my own forward or reverse schedule. H333–64,368–91,418–27,472–565,613–33 explain every changed value. 1000000 / 200000 = 5 jobs at 3125 groups, or one at 15625. The two ignore cases respectively collapse the jobs or keep ascending order. The other changes were 3124 groups throughout, y = 2 only in job 1, 199999 throughout including the first settings, or width 12 only in job 1. Five single recorder violations leave the normal jobs intact. Offset gives 1 + 5 × 3 messages and copy gives 5 × 2, with no readable settings. Indirect gives five messages and one sentinel triple per job. Empty submission gives five empty lists. Chrome provided an independent run of the same cases.
+2. R867,1227. The stub fallback is outside the handler. Reproduced E13 below.
+3. R327–42,1963,2344. Invalid job sizes fail before the constants verdict. Reproduced E14 below.
+
+### Outside sections 7, 9 and 11
+
+| # | File and line | Methodology, exact words | What happened and calculation | Changes the dose? | Evidence | Smallest fix | Kind | Lock |
+|---|---|---|---|---|---|---|---|---|
+| E13 | R867,1227 (caller not changed), C955–63 | §10 “Then it writes one file per test to `results/tests/`” and Sabian's stub decision at LOG.md:822 | Missing layout and a lone opening brace in stub each returned 1 with a traceback and zero FAIL files. The exception from building the plan precedes the browser error handler. | No | checked | Catch the layout error before Chrome and emit a short stub FAIL with counts_as_pass false. | has to be fixed | first |
+| E14 | R327–42,1963,2344 (not changed) | §10 “Then it writes one file per test to `results/tests/`” | Missing row, empty value, 0, 1.5 and x in photons_per_job across quick, big, full and again of constants. 5 × 4 exits 1 with tracebacks and zero files. These reads follow the protected reads. | No | checked | Include the job-size read in the protected path and emit the error without a full path. | has to be fixed | first |
+| E10 | R2336–42,2356–64,2693–2706 (error payload and fallback not changed) | §10 “the same test with the seed and inputs from that file” | Replayed full constants with layout [1]. The new error path saved test and seed 0 but dropped inputs. Restored only the layout, leaving page.ts missing. Replaying that FAIL returned PASS/0 with suite “again” and zero errors. Replaying the original returned FAIL/1 with suite “full” and one missing page. The fallback uses the command name, so the page requirement disappears. | A replay can falsely pass. The original full requirement still fails. | checked | Preserve inputs in the replay error file, including the suite. | has to be fixed | first |
+| E15 | R1695–1701,1955–61,2693–2701 (error payload and reader not changed) | §10 “test, seed, numbers, limits, PASS or FAIL” and “the same test with the seed and inputs from that file” | The new reads use suite error files with command only as identity. Tried again on each of the four files for a missing layout. 4/4 exited 1 with “result file missing 'test' field” before retrying the check. No photon run had started. | No | checked | Give the failed input check a replayable identity and retain its originating suite. | has to be fixed | first |
+
+### Not caught, for Sabian
+
+The two new W1460–69 negative mutant examples have totals 0 and −1. C3228 requires a positive total, so those two would still reject if the negative guard alone disappeared. The additional [2,−1,0,0] probe has total 1 and tests that guard directly. Today's judge rejected it. I found no additional false pass from the shared table or these two examples. Point 13 remains for the step 8 text search.
+
+### Not checked
+
+No real engine, page, B1, hidden case, driver shader cache inspection or continuous observation of window visibility. The driver may reuse cached shaders. No second full read of unchanged code. The mock recorder run establishes job evidence only. Chrome stub results never count as engine passes.
+
+- Files changed: LOG.md, AI_MISTAKES.md and the 55 new result files above. Temporary Git repo removed. No real lock or tag changed.
+- Failed on the way: No project command failed. The deliberate probes and unexpected acceptances are reported above. P834 warned about division by zero in the deliberately wrong test 18 distance model. My first multi-range sed lost its quoting and a first scratch Python launcher produced no output. Recovered with separate sed expressions, direct WSL execution and an argument-based script loader. A polling helper was unavailable in a separate tool call. Reconnected to the existing process without restarting it.
+- Questions: Sabian decides the proposed classifications and whether to return these findings to the tester before the first lock.
+- Time: 26 min · Usage: before used unknown, remaining unknown, after used unknown, remaining unknown, cost unknown
+- Next: Sabian pushes the review, then Orchestrator scores it with the usual model and effort. Hold step 3 pending Sabian's decision.
+
+Differences left: 2
+May stay: 0
