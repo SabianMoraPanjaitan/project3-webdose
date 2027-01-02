@@ -3830,3 +3830,9 @@ Read only, no test was run again.
 For the record: Sabian saved the page's `dose.json` on his own laptop, in the Chrome window that `serve` opened.
 
 **Next:** step 9, Sabian approves the engine and sets the tag `engine-v0.1-a0`. Then step 10, B1.
+
+## 2027-01-02 20:33 · Step 9 · Sabian, the engine is approved
+
+- Result: approved for B1, attempt 0. Tag: `engine-v0.1-a0`.
+- Step 8 passed on commit `35c9045`: `full` and `page` in a clean copy, 0 differences with section 7. `engine/`, `tests/` and the other files of section 11.1 are still the same, and all 23 hashes in `tests/LOCK.csv` are right.
+- Next: step 10, Sabian starts B1.
