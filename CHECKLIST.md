@@ -3,7 +3,7 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (2 Jan 2027): steps 0 to 8 of the build are done. The engine runs on the graphics card and passes `quick` and `big`. All tests are locked (tags `tests-locked` and `harness-locked`). The page works and gives the same numbers. Next: Sabian approves the engine (step 9) and starts B1 (step 10). The design of the page comes after B1
+## Where we are (2 Jan 2027): all steps of the build are done, and **B1 passed on the first attempt**. The engine runs on the graphics card and passes `quick` and `big`. All tests are locked (tags `tests-locked` and `harness-locked`). The page works and gives the same numbers. Next: the hidden case. The design of the page comes after B1
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
@@ -85,7 +85,9 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Step 7: the page, plain. `page` passes on the first try, all 1,112 numbers equal (builder, 2 Jan)
 - [x] Second outside code review, on the page: 3 small points, nothing changes now (Sabian, 2 Jan)
 - [x] Step 8: Astra checked the whole engine and the page in a clean copy, `full` twice, 0 differences (2 Jan)
-- [ ] Steps 9 and 10: Sabian approves the engine (tag `engine-v0.1-a0`) and starts B1
+- [x] Steps 9 and 10: Sabian approved the engine (tag `engine-v0.1-a0`) and ran B1: **PASS** (2 Jan, `B1_RESULTS.md`)
+- [ ] Sabian writes in `B1_RESULTS.md` what he understood himself
+- [ ] The hidden case (section 13)
 - [ ] After B1 and the hidden case: Sabian designs the look of the page, then `page` and step 8 again. Also free the link of the save button, and try other browsers and a phone
 - [x] `LOG.md` and `AI_MISTAKES.md` have one home, the repo. Agents write there, `publish.py` only copies them back and stops if the Windows copy has lines of its own (25 Dec)
 

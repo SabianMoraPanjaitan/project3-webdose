@@ -3848,3 +3848,17 @@ Noise rule: PASS
 ```
 
 - The runs and the comparison are in `results/b1/`. The builder may not open them.
+
+## 2027-01-02 20:37 · Step 10 · B1, attempt 0: extra numbers of 11.3 checked by Claude in the planning chat
+
+**B1 passed on the first attempt.** The 95% interval of the difference with Geant4 lies within 1% for the total and for all 30 slices, and the noise rule passes. The numbers are in `B1_RESULTS.md`, parts 2 and 3. They don't go in this log, because the builder reads it.
+
+- **Calculated again:** Claude calculated the test and most of the extra numbers with a separate script that uses nothing from `tests/`. Same answer as `tests/b1_statistics.py`.
+- **Section 11.3:** the noise of both sides, the average difference, the spread of the 30 t values and all 180 bins of the side profiles are inside their limits. So there's no cause to look for.
+- **Also looked at:** seeds 1000000 to 1000009 and 1000050 to 1000059, all nine error counters 0 in all runs, one shader, one commit, no two runs the same.
+- **Who does this part:** the methodology doesn't say it. The orchestrator suggested the planning chat, never the builder. That's how it was done.
+- **Open in `B1_RESULTS.md`:** what Sabian understood himself (section 14, point 6). He writes that in his own words.
+
+**What we may say:** "within 1% of Geant4, with the same simplified physics". Not "the same as Geant4", and nothing about real patients or beams.
+
+**Next:** Sabian makes `b1_status.json`, so the page knows that B1 has passed. Then the hidden case (section 13). `engine/` doesn't change until that's done.
