@@ -2715,5 +2715,5 @@ No limit is looser.
   3. First commit had a truncated message (`Step`) due to PowerShell quoting; amended to `Step 2, try 9: close point 2, nearNzChi2 mutant judge, and 3 leftovers` (`efb0496`) before running `stub` and `selftest`.
 - Not checked: real engine code (does not exist yet), real B1/hidden data, driver-side shader cache across fresh Chrome profiles, physical window visibility beyond Windows AC power check (`BatteryStatus=2, PowerOnline=True, Discharging=False, 100%, Balanced`). Point 13 and gaps 4, 5, 26 intentionally unchanged.
 - Questions: none.
-- Time: 23 min · Usage: before used unknown%, remaining unknown%, after used unknown%, remaining unknown%, cost unknown
+- Time: 23 min · Usage: before used unknown%, remaining unknown%, after used 28%, remaining 72%, cost unknown
 - Next: Sabian pushes, then final check and lock 1 (step 3).
