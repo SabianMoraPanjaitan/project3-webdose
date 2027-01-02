@@ -3387,5 +3387,5 @@ Read only, no test was run again.
 - Failed on the way: nothing. No test failed.
 - Not checked: tests 9, 12, 13 and 20 have fixed seeds, so the second run is no new statistical evidence for them, only test 18 had a new beam. The graphics driver may keep its own shader cache. Before the first run the charger was in, the screen wasn't locked and the processor was at 20%. I didn't see the Chrome window itself.
 - Questions: none
-- Time: 4 min · Usage: before used 49% (remaining 51%), after unknown, cost unknown
+- Time: 4 min · Usage: before used 49% (remaining 51%), after used 51% (remaining 49%), cost 2%
 - Next: Sabian pushes, then the orchestrator scores this report. After a PASS: step 7, the page (builder).
