@@ -3473,3 +3473,14 @@ Read only, no test was run again.
 - Questions: none
 - Time: 7 min, with Sabian's clicking · Usage: before used 60% (remaining 40%), after used 64% (remaining 36%), cost 4%
 - Next: Sabian pushes, then the orchestrator scores this report. After a PASS: Sabian's design round, `page` again, his second outside code review, then step 8 (checker).
+
+## 2027-01-02 19:25 · Step 7, try 1 · checked by Claude in the planning chat, at the time of the push
+
+Read only, no test was run again.
+
+- All 23 locked files fit `tests/LOCK.csv`. `engine.ts`, `engine.wgsl` and `functions.wgsl` didn't change, so the engine is still the one that passed `quick` and `big`.
+- Compared again by myself: all 1,112 counters in `build/dose.json` are equal to those of test 9 in step 6. The 30 numbers of the curve and the 900 of the picture follow from these counters, the largest difference is 7e-18 keV per gram per photon.
+- Read `page.ts`, `index.html` and `page.css` next to section 7.5 and 9.2. Every rule of 9.2 is checked before something is drawn, the old result goes away before a new run starts, and both groups of seeds are refused. No difference found.
+- Nobody has seen the page refuse a dose because of a broken rule of 9.2 or a failed test of the card. That's in step 8, by hand.
+
+**For Sabian's design round, not errors:** a visitor can't see what the page is about, big numbers have no separators, and an empty field gives the text "a setting is NaN or infinite".
