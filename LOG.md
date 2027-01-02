@@ -3334,3 +3334,15 @@ No limit changes, and no test changes.
 - Questions: none
 - Time: 3 min · Usage: before unknown, after unknown, cost unknown
 - Next: Sabian pushes, then the orchestrator scores this report. After a PASS: step 5b, the second lock (Sabian).
+
+## 2027-01-02 18:49 · Step 5, try 2 · checked by Claude in the planning chat, before the push
+
+Read only, no test was run again.
+
+- All 11 locked files fit `tests/LOCK.csv`, and nothing in `tests/` changed. In `engine/` only `engine.ts` changed: 13 lines added, 7 removed. I read all of them: both findings of the outside review are fixed, and nothing else changed.
+- I put the shader text together myself from `layout.json`, `functions.wgsl` and `engine.wgsl`: SHA-256 `324d26cbf3694915b2a29b38bdc2ffdf92f920be97e55b72edc7d988dad729cf`, the same as before the fixes and in all 50 `quick_` files.
+- 70 result files, two runs of `quick`, all PASS, all from commit `eaa1af5`, all on nvidia.
+
+**Decided by Sabian:** the 16 in `toString(16)` gets no row of its own in `constants.csv`. It only turns the hash into text and has nothing to do with the dose. The check of the numbers passes, because the file already has a 16 for something else.
+
+**Still open:** nobody has tried an older browser. That comes with the page (step 7).
