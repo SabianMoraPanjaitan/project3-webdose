@@ -3141,3 +3141,20 @@ It asked for Sabian's decision with date and reasons before the lock. That's the
 - Questions: none
 - Time: 5 min · Usage: before unknown, after unknown, cost unknown
 - Next: Sabian pushes, then the orchestrator scores this report. Step 5 (builder, Claude Opus 5.6, medium effort) comes after it.
+
+## 2027-01-02 18:10 · Step 4, try 1 · checked by Claude in the planning chat, before the push
+
+Read only, no test was run again.
+
+| What | Result |
+|---|---|
+| Lock | all 11 files fit `tests/LOCK.csv`. Nothing changed in `tests/`, `METHODOLOGY.md`, `B1_TEST.md` or `geant4-reference/` since `tests-locked` |
+| Result files | 20 files, 10 tests, two runs, all PASS, from commit `78bb96a`. Card in the file I opened: nvidia, ampere |
+| `functions.wgsl` against 7.1 to 7.3 | read every function next to its rule: no difference found |
+| `make_table.py` against section 6 | no difference found |
+| Files the builder may not see | none of its 21 tool calls names `tests/stub/`, `results/b1/`, `B1_RESULTS.md` or `B1_GEANT4_REVIEW.md` |
+| Effort | medium, as decided |
+
+**Why the numbers equal those of the tester's stand-in engine** (like chi-square 114.86, 58.52 and 53.62): same seeds, and section 7.3 gives every formula and every function name. So two right versions have to give the same numbers.
+
+**Still without a real test:** `slice_of`, `bin_of`, `counts` and the record. Step 5 uses them for the first time.
