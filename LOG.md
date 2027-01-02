@@ -3037,7 +3037,7 @@ No real engine, page, B1, hidden case, driver shader cache inspection or continu
 Differences left: 2
 May stay: 0
 
-## 2027-01-02 18:05 · Step 2, after the fifth check · decision by Sabian, written down by Claude in the planning chat
+## 2027-01-02 17:52 · Step 2, after the fifth check · decision by Sabian, written down by Claude in the planning chat
 
 **The checker's result is a FAIL with 2 differences, and it proposed "has to be fixed" for all six points. Sabian decided differently: all six stay, and step 3 (first lock) can start.** No code changes because of them.
 
@@ -3071,3 +3071,5 @@ Sabian showed the checker (GPT Astra) the reasons for the six points. Its answer
 It added one thing about 45: the saved result files show 1 bad photon for each of the two planted mistakes, but not at which energy.
 
 It asked for Sabian's decision with date and reasons before the lock. That's the entry above and section 10. Its original report with FAIL stays as it is.
+
+**Correction by Claude (2 Jan, before the first lock):** the entry "after the fifth check" first said 18:05. I had guessed that time. The commit is from 17:52, so that's what it says now.
