@@ -1,0 +1,20 @@
+{
+  "command": "small",
+  "test": "6",
+  "name": "Photon numbers",
+  "seed": 2000600,
+  "shader_sha256": "d3f9d8bd6553c962729aa8bf4c2582c835a90db77f91f1b9e144592fd0146c8c",
+  "commit": "78bb96a",
+  "engine_js_sha256": "4a618be1558427e69d583a34d2ffd12954662d3306b9254240cfeafec658e6b1",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "every counter 0..4194303 == 1",
+  "measured": "size=4194304, bad=0",
+  "inputs": {},
+  "status": "PASS"
+}

@@ -3079,3 +3079,65 @@ It asked for Sabian's decision with date and reasons before the lock. That's the
 - Result: PASS
 - `python tests/run.py lock 1` wrote `tests/LOCK.csv`: 11 files, all 11 hashes checked again with `sha256sum`. Tag: `tests-locked`.
 - Next: step 4, builder.
+
+## 2027-01-02 18:09 · Step 4, try 1 · builder, Claude Opus 5.6, medium effort
+- Prompt: step-04_v1
+- Result: PASS. All ten small tests, exit code 0, from commit `78bb96a`. Run twice, both times all PASS with the same measured numbers.
+- Numbers, from the second run (`results/tests/small_t<number>_20270102_180906.json`. First run: `..._180820.json`):
+
+| Test | Measured | Limit | File |
+|---|---|---|---|
+| 1 Philox | 0 wrong of 3 official, 0 wrong of 4,096 random | 0 | `small_t1` |
+| 2 `unit` | 5.96046448e-08 and 0.99999994, test says exact | 2^-24 and 1 - 2^-24 | `small_t2` |
+| 3 `log` 0.5 to 2 | 1.74e-07 | 2^-21 = 4.77e-07 | `small_t3` |
+| 3 `log` elsewhere | 3.33 ULP (values of `unit`), 1.87 ULP (energies) | 4 ULP | `small_t3` |
+| 3 `exp` | 0.609 of the limit | 3 + 2 times \|x\| ULP | `small_t3` |
+| 3 sine, cosine | 3.45e-07, 3.98e-07 | 2^-11 = 4.88e-04 | `small_t3` |
+| 3 division | 1.96 ULP | 2.5 ULP | `small_t3` |
+| 3 `inverseSqrt` | 1.33 ULP | 2 ULP | `small_t3` |
+| 4 table | 0 of 512 different | 0 | `small_t4` |
+| 4 `mu` halfway | 0.00032% | 0.002% | `small_t4` |
+| 4 `mu` at 10 and 512 keV | 0.00001% and 0.00013% | 0.01% | `small_t4` |
+| 5 dose counter | all exact | exact | `small_t5` |
+| 6 photon numbers | 0 wrong of 4,194,304 | 0 | `small_t6` |
+| 7 start square | 0 outside, chi-square 114.86 | 0, below 180.8 | `small_t7` |
+| 10 scatter angle | worst chi-square 58.52 | below 111.1 | `small_t10` |
+| 10 new energy | 0.000018% | 0.0005% | `small_t10` |
+| 10 `ok` | 0 false | 0 | `small_t10` |
+| 11 a) old · new | 0.000001 | 0.0005 | `small_t11a` |
+| 11 a) each part | 0.000000 (as printed) | 0.001 | `small_t11a` |
+| 11 a) turn angle | chi-square 53.62, close to -z 34.45 | below 89.9 | `small_t11a` |
+| 15 a) error counters | 22, 18, 6, 21, 2, 17, 21, 23, 2, test says exact | exactly the right number | `small_t15a` |
+
+- The rule behind each part (quotes from section 7.3, unless another one is named. Lines in `engine/functions.wgsl`):
+
+| Part | Rule, quoted | Line |
+|---|---|---|
+| `make_table.py` | section 6: "checks the hash of `geant4-reference/tables/water.csv`, keeps the 256 rows with `is_grid_point = 1`, takes ln of Compton and of photoelectric in 64-bit, rounds to 32-bit, and writes 512 numbers (first 256 Compton, then 256 photoelectric, little-endian) to `table.bin`" | `make_table.py` 16, 19, 24, 25, 28 |
+| settings | 7.1: "uniform buffer, 64 bytes, `@group(0) @binding(0)`, variable `settings`" | 4 to 19 |
+| buffers | 7.2: "read-only storage, 512 f32", "read-write storage, 2272 `atomic<u32>`", "read-write storage, 16000 u32" | 20 to 22 |
+| `mul_high` | "m = ((al bl) >> 16) + ((al bh) & 0xffff) + ah bl. Result: ah bh + ((al bh) >> 16) + (m >> 16)" | 25 |
+| `philox` | "new words = `mul_high(M1, c.z) ^ c.y ^ k.x`, `M1 * c.z`, `mul_high(M0, c.x) ^ c.w ^ k.y`, `M0 * c.x`", "Before round 2 to 10: k.x += `0x9E3779B9`, k.y += `0xBB67AE85`" | 35 |
+| `draws` | "`philox(vec4(photon, 0, step, block), vec2(settings.seed, 0))`" | 53 |
+| `unit` | "`(f32(x >> 9u) + 0.5) * 0x1p-23f`" | 58 |
+| `check` | "`if (!ok) { atomicAdd(&result[word], 1u); } return ok;`" | 62 |
+| `in_job` | "`id < settings.job_photons`" | 67 |
+| `photon_number` | "`settings.first_photon + id`" | 71 |
+| `start_point` | "p = face + (beam_size (unit(w.x) - 0.5), beam_size (unit(w.y) - 0.5), 0)", "q = (p - gap x direction) + gap x direction. Gives q" | 76 |
+| `mu` | "t = (log(energy) - ln 10) x (255 / ln 51.2)", "i = floor(t), kept from 0 to 254", "f = t - i, kept from 0 to 1", "exp(T[i] + f (T[i+1] - T[i]))" | 86 |
+| `scatter` | "c = 2 u1 - 1, q = min(1, 1 / (1 + (energy / 510.99891)(1 - c))). If u2 < q q (q + 1/q - 1 + c c) / 2: give c, energy x q, true. After 128 tries: 1, energy, false" | 97, 104 |
+| `turn` | "g = `select(-1.0, 1.0, z >= 0.0)`, never `sign(z)`", "a = -1 / (g + z). b = x y a. t1 = (1 + g x x a, g b, -g x). t2 = (b, g + y y a, -y)", "s = square root of (1 - cosine)(1 + cosine), and 0 if that is 0 or less", "If w is from 0.99 to 1.01, xyz = n x `inverseSqrt(w)`, otherwise xyz = 0" | 120 |
+| `slice_of` | "`i32(floor(z))`" | 137 |
+| `bin_of` | "`i32(floor(x)) + 15`. Never `floor(x + 15)`" | 142 |
+| `counts` | "`u32(round(energy * 4194304.0))`" | 146 |
+| `add64` | "`let old = atomicAdd(&result[2i], value); if (old + value < old) { atomicAdd(&result[2i+1], 1u); }`" | 150 |
+| `in_range` | "`x >= low && x <= high`" | 155 |
+
+- Table: `source_sha256` = `d20090ac430be3a7cf84f947d60ed4911a8b5b7e24cb02879c765cbcfef61e23`, `table_sha256` = `0c07760a8642ba8d1f9ccc5ed7685297cd07cdd0b18ea620755b9baa0d693903`, 2048 bytes. The second run of `make_table.py` gave the same bytes in both files. `git show HEAD:engine/table.bin | sha256sum` gives the same hash, so git didn't change the table.
+- Files changed: `engine/make_table.py`, `engine/table.bin`, `engine/table.json`, `engine/functions.wgsl`, `engine/constants.csv`, 20 result files, `LOG.md`, `AI_MISTAKES.md`.
+- Commands: `python engine/make_table.py` (twice). `python -B build/check_constants.py`: `True 0 error(s)`, file deleted afterwards. `python tests/run.py small` (twice): exit 0.
+- Failed on the way: no test failed. The first `check_constants.py` gave `False 1 error(s) (functions.wgsl:3)`. Cause: no row for the 3 in `@binding(3)`. Fixed with the row `record_binding` (section 7.2), before the commit.
+- Not checked: the `record` buffer isn't used by any small test, so only its declaration compiles. `slice_of`, `bin_of` and `counts` aren't called by any small test either. The first real test of these four is in step 5 (`quick`). The graphics driver may keep its own shader cache.
+- Questions: none
+- Time: 5 min · Usage: before unknown, after unknown, cost unknown
+- Next: Sabian pushes, then the orchestrator scores this report. Step 5 (builder, Claude Opus 5.6, medium effort) comes after it.
