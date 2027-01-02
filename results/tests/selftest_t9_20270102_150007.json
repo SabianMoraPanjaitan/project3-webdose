@@ -1,0 +1,74 @@
+{
+  "command": "selftest",
+  "test": "9",
+  "seed": 2000900,
+  "inputs": {
+    "photons": 14000000,
+    "startEnergy": 510.99891
+  },
+  "commit": "864c532",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "9",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "chi2<82.0; share_rel<=0.55%; bin_diff<=100",
+      "measured": "chi2=31.92, share=0.055844 (0.041%), max_bin_diff=2",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "9",
+      "name": "vacuum as water, lost",
+      "added": false,
+      "limit": "chi2<82.0; share_rel<=0.55%; bin_diff<=100",
+      "measured": "chi2=21837.92, share=0.064880 (16.229%), max_bin_diff=126513",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "9",
+      "name": "box borders 0.001 cm too far in",
+      "added": false,
+      "limit": "chi2<82.0; share_rel<=0.55%; bin_diff<=100",
+      "measured": "chi2=41.28, share=0.055946 (0.223%), max_bin_diff=1424",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "9",
+      "name": "no-hit share off 0.6%",
+      "added": true,
+      "limit": "chi2<82.0; share_rel<=0.55%; bin_diff<=100",
+      "measured": "chi2=63.98, share=0.056179 (0.641%), max_bin_diff=4691",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "9",
+      "name": "first hits swap 200 between slice 0/1",
+      "added": true,
+      "limit": "chi2<82.0; share_rel<=0.55%; bin_diff<=100",
+      "measured": "chi2=32.58, share=0.055844 (0.041%), max_bin_diff=200",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "9",
+      "name": "word 2260=1 forces test9_counters FAIL (gap 6)",
+      "added": true,
+      "limit": "both 9 and 14_9 PASS",
+      "measured": "r9=True, inv9=False, status=FAIL",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

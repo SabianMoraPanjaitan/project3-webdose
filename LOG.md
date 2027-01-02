@@ -2717,3 +2717,110 @@ No limit is looser.
 - Questions: none.
 - Time: 23 min · Usage: before used unknown%, remaining unknown%, after used 28%, remaining 72%, cost unknown
 - Next: Sabian pushes, then final check and lock 1 (step 3).
+
+## 2027-01-02 15:02 · Step 2, try 4 · checker, fourth check · GPT-6, effort unknown
+
+- Prompt: step-02_v18
+- Result: FAIL
+- Checked 864c532 on main, clean on entry. No tests or engine diff from efb0496. Confirmed the approved changes at METHODOLOGY.md lines 411, 444 and 504. Hold the first lock for Sabian's decision.
+- Commands under `~/.local/bin/micromamba run -n webdose`, output shortened. Files in `results/tests/`.
+
+| What | Measured | Limit | Evidence |
+|---|---|---|---|
+| Required differences in §§7,9,11 | 3 first lock, 0 second lock | 0 | Table below |
+| tsc -p . | exit 0, no diagnostics | 0 | terminal |
+| python tests/run.py selftest | 546 checks, 0 wrong versions passed, 0 wrong statistics answers, PASS, exit 0 | 0 escapes, 0 wrong answers | selftest_summary_20270102_150007.json and 32 groups, 24 statistics cases |
+| python tests/run.py stub | 10 small PASS, 37/37 refusals, 94/94 wrong versions caught, exit 0 | all, 0 escapes | 22 stub_*_20270102_150112.json files |
+| Log unit outside, log energy, division, inverse sqrt | 3.33, 1.87, 1.96, 1.33 ULP | 4, 4, 2.5, 2 | stub_t3_20270102_150112.json |
+| Square, scatter, turn, near −z chi-square | 114.86, 58.52, 53.62, 34.45 | <180.8, <111.1, <89.9, <89.9 | stub_t7, t10, t11a at 150112 |
+
+Chrome 159.0.8154.113, nvidia ampere, driver 610.91. Sabian confirmed power and window arrangements. Every stub file identifies itself as excluded from engine passes. Compared multisets of test, name and expected outcome against 20261231_160835 and 20261231_161040. Retained 402/402 and 85/85. All new rows with an expected verdict matched. The later split of the record-read filler check does not remove a third-check case.
+
+### Recheck of the 20 points
+
+References below are under `tests/`. C = checks.py, R = run.py, W = wrong_versions.py, B = b1_statistics.py, H = harness.ts, S = stub/engine.ts. A and G refer to the selftest and stub files above. Run includes controlled probes. I created temporary Git repos in build/ with their own commits, lock tags, stand-in files, synthetic Geant4-format inputs and browser answers. No results copied in. I exercised the common attempt handler directly, without running any real comparison. For isolated suite branches I supplied controlled table, driver, build hash and reference data and omitted unrelated runs. Their overall exits are not evidence of engine performance. The three project commands ran from unchanged files.
+
+| Point | Verdict | Evidence |
+|---|---|---|
+| Gap 1 | fixed | C966–979 W737–750. A constants rejected each of five empty core and two empty page files plus LF-only engine.ts. strip also removes tabs and spaces. Page requirements stay conditional. |
+| Gap 2 | fixed for refusal | C994–1012 W752–758. Ran null, [], text and a JSON array of all layout pairs. All rejected. A nonempty list of scalars stops with an exception, see E11. |
+| 38 | fixed | C323–336,1319–24,1525 R924–42. A3 rejects string false. Ran six omitted fields, text ok and false in each nullable field. All 12 rejected. Both attempt handlers returned not_finished for every bad envelope. Test 3 is read by stub and small including quick/full and its own replay. Big, test 22 and B1 do not independently ask for test 3. |
+| 16 | half fixed | C3005–17,3036–44,3173–3202,3257–3331. A meta rejected the recorder-only case, string/list/boolean substitutes for null in 2,3,11a and missing/null/text/true/95.05 in the dot-only case. Ran two other incomplete job lists, both credited. See 16. |
+| E8 | fixed | R509–571,1622–66. Run, fresh 38-file copy and added cache file exit 0. Empty manifest, missing time, dropped line, duplicate line, extra engine .ts and .pyc outside cache each exit 1. |
+| 39 | fixed | C309–321,1352 R2031–35,2072,2529–33,2570,3154–61. Ran photon 999 with NaN at 4 or 10 or +Inf at 7. All flagged in quick, big, full, again, fresh 17, all direct 15b starts and timing. Integer word 14 never triggered this check. Both attempt handlers failed with a marker for a complete NaN alone or with loss, either GPU error, external request, wrong settings or counter text. No saved run or physical values in marker. Missing request or filler flag and filler plus GPU error remained unfinished. |
+| 40 | fixed | C1886–1905 H888–910. A10 cosines 3 and 1.5 both bad_ok=1 only. Ran compiled loop with 80,000 per bin and one cosine 3, 1.5 or −1.5. Exactly one rejected, chi-square 1/80000, max relative error ≤5.24e−8. See separate summary finding 45. |
+| 41 | fixed | C1911–2040 H924–1058 W2154–2206. A11a control 34.44, bias only near −z 95.05 vs <89.9, dot rounds to 0 and component 0.000998. Missing/null/text/booleans and 95.05 rejected. Only W2154,2157 opt out for single fixed-direction probes. |
+| 42 | fixed | C2042–55 R2098,2610 W2211–25. Ran quick, full, again and A11b. Absolute error with f32(√3/2) × f32(0.5008) against 0.4342055320739746 is 0.00050000592 > 0.0005. Unrounded gives 0.00049999813. All four reject. |
+| 43 | fixed | C2235–49 W2378–90. A16a rejects all zeros, each missing tail separately and empty hit selection. Equality at 5 or −5 cannot satisfy strict tail. |
+| New limit | half fixed | C2272,2308 W2393–2424,2441–47. Recomputed b/c controls 74/60. 130 passes, 131 and 1,000,000 fail only no_hit, 9.2 passes throughout. Repeated with zero Compton and no recorded hits at 1,000,000 with identical verdict. The supplied fixtures contradict their names. |
+| Gap 6 | fixed | C1769 R2044–46,2184,2539–41,2607,2873. Run big and again with synthetic matching histograms. T9 chi-square 0.00 and max difference 0. Word 2260 = 0 gave counters PASS and page 0, 1 gave counters FAIL and page 1 in each path. |
+| 2 | fixed | H152–192,1998–2054,2485–2540 R3060–3161. G record-read probes retain result, text counters, readback validation error and null/true filler, omit record. Ran b1 and hidden without record. Error word or filler alone wrote failed.json, valid sums or filler plus GPU error stayed unfinished. No run saved in any case. |
+| 10 | fixed | H278,368–398,470–80,550–63 C1201–22. Compiled wrapper on mock device recorded [3125,49] from two submitted encoders, [] on empty submit, [10] on single. Unsubmitted 130 absent throughout. Only one dispatch with correct dimensions allowed. G17 empty submit caught. |
+| Gap 25 | fixed | H1686–96,2057–2128,2473–79 R1879,2359–82. G timing right/extra LF/throw calls 1/0/0. Read replay uses same job_time mode, no second preflight implementation. |
+| Gap 14 | fixed | W2306–24 C2180–2200. A15b checks exact range failures at 699/301 and 951/49, 700/300 and 950/50 pass. Energy now finished × 2143284736. 822 + 177 = 999 leaves energy unchanged and fails sum only. |
+| Gap 23 | fixed | B943–978. A summary checks int equality for plus, space, underscore, Unicode digit and newline using run 3 itself. All five refused specifically for invalid slice_counts. Leading zeros also preserve run 1. |
+| 44 | fixed | H2385–2450 C2741–2797,3334–66 S130,151,234–45,277–86. G22 exact unrefused sets for energy 9, −x, +y, start NaN and validation/OOM/internal setup individually. Combined cases retained. |
+| E9 | fixed | R2525–41,2661–73. Ran again on meta_15b_e5, t5, d12. Each wrote PASS/0 for valid metadata, FAIL/1 with each of three nonfinite record probes. No 9.2 demand on 15b. |
+| E10 | fixed | R1957,2232–48,2344–58,2694. Ran again without page.ts. Full FAIL/1, quick PASS/0, both number lists present each time. |
+
+### Review of the changes in both directions
+
+Reviewed the complete be40f60..efb0496 diff (1,405 additions, 249 deletions) with surrounding paths. Imports and result writers belong to the same checks as their consumers. No planned seed or numerical limit loosened. The two test 16 rows at TESTS.csv lines 20–21 add only the authorized bound.
+
+| Changed code | Rule or point and regression check |
+|---|---|
+| C966–1012 W737–758 | 9.1, 7.6, gaps 1–2. Empty content in required files fails after stripping whitespace. Null cannot silently skip layout comparison. See E11 for an invalid shape. |
+| R509–571,1625 | 3, E8. Reader checks two headers, unique hashes against files and the reverse inventory. Copy list shared. Deleted line cannot hide a changed file. Cache directory exception retained. |
+| C323–336,1319–24,1525 W1224–32,1325–46 | 9.1, 38. Identity checks exclude numeric 1 for ok and false for a nullable error. Five device shader hashes still required by R924–42. |
+| R1217,1692,1879–81,1998,2061,2221,2387,2500,2559,3223 | 38 and 11.1. Injected all 12 bad envelopes in stub, small, quick/full engine, big timing, again 9/22/timing and both attempt handlers. Also traced the same guard through fresh profile and suite 22. No status bypass via replay. |
+| C298–321,1352 W1356–89 R2031,2072,2529,2570,3156 | 7.2, 9.1, 11.1, 39. Last row and unused scatter fields checked, including before loss or bad settings can hide complete nonfinite output. Filler with GPU failure takes precedence at R3070–80. |
+| C1769 W2088–93 R2015,2044–46,2079,2184,2515,2539–41,2578,2607 | 7.5, 9.2, 9.3 test 9. Status uses the invariant for that run, defaults to failure. An engine moving 101 hits across adjacent bins fails C1785–93 even if the sum holds. |
+| C1886–1905,2589 H891–93,1414–22 W2102–24 | 7.3, 9.3–4 test 10. Even cosine −1.5 with energy calculated from that cosine fails the domain check before histogramming. Reused arrays overwrite the same single photon. See 45. |
+| C1911–2040 R1024–26,1423,1724 H924–1058 W2154–2206 | 7.3, 9.3 test 11a. A rotation confined to the near −z sample reaches its own 36 bins using each row's basis. Exact endpoints still excluded. No default zero on an absent batch. |
+| C2042–55 W2211–25 | 9.3 test 11b and 9.4. Wrong direction by 0.000501 in dot fails. All-zero scatter mask also fails. |
+| C2235–49 W2378–90 | 9.3 test 16a. A record clipping first-hit x at exactly 5 fails independently of starts. Previously tested ranges and means remain. |
+| C91,2272–2332 W2393–2424,2441–47 TESTS.csv:20–21 | 9.3–4 test 16b/c. 131 escapes cannot pass by rebalancing slice 0 and its picture. See new limit below. |
+| W2306–24 B943–978 | 9.4, 11.1. Wrong word 2266 is no longer masked by wrong energy. Parsing as int alone would wrongly accept all five strings. Canonical and repeated-count checks remain separate. |
+| H152–192,1920–22,1998–2054,2129–2192 C2842–2903 W1640–1715 R1327,1395,1508–19 | 7.5, 11.1, point 2. Failed record mapping cannot discard the result. Swapping clean/filler payloads fails raw word check. All 1112 counter strings checked independently. |
+| H278,368–398,470–80,550–63,625,1914 S34,424–29 W1622–39 | 7.5, 9.1, 10. Dispatch list follows finish and actual submitted buffers. Empty submission with settings gives no dispatch evidence. Recorder still checks binding at encode time. |
+| C2598,2631–97,3005–17,3036–44,3159–3202,3257–3331 W1346–55,1453–1532 | 9.1, 9.4, 16. Exact nullable fields and named recorder tokens replace permissive conversions. Early metadata exits still leave a hole, see 16. |
+| H1686–96,2057–2128,2193–2245,2365–68,2473–79 C2906–46 R1326,1394,1498–1507 W1716–33 | 7.5, 9.1, gap 25. Extra LF stops before timing. Start clock and queue completion precede readback. Only the stub branch H2355–68 supplies substitute run and shader functions. Real engine calls use defaults, including post_each. Direct 15b/c still bypass run by design. |
+| H2385–2450 S229–51,277–86 C2741–2797 | 7.5, 9.3–4 test 22. An engine losing only the internal setup error fails H1762,1790–1804. The name set and exact omitted refusals are checked at C2802–17,3334–66. Four signs and both bounds retained. |
+| R1957,2344–58,2536–41,2576–80,2694 | 10, E9–10. Metadata success follows buffer, record and text checks. Full constants replay keeps both page requirements. A changed page requirement cannot be hidden by command name again when saved suite is present. |
+
+### Differences with sections 7, 9 and 11
+
+| # | File and line | Methodology, exact words | What happened and calculation | Changes the dose? | Evidence | Smallest fix | Kind | Lock |
+|---|---|---|---|---|---|---|---|---|
+| 16 | C1185–1222,2631–36,3283,3318–30 | 9.1 “a check that can't run is a FAIL” and 9.3 test 17 “The harness counts jobs and workgroups” | Started from a passing 5-job control. For “wrong workgroups count” replaced only the first scalar count with null, dispatch still (3125,1,1) = ceil(200000/64), exactly right. Judge returned True, no errors. For “ignore photonsPerJob” supplied jobs=[{}]. Only 1 ≠ 5 reported, judge again True with no evidence of one dispatch. Prefix matching and early exit conflate absent evidence with the named fault. | False coverage, no direct dose change | checked | Validate job evidence and the specific changed dimension/count independently before crediting a matching error. | has to be fixed | first |
+| New limit | W2393–2424,2441–47 | 9.4 “In b) and c), every photon leaves without a hit” and 7.2 “Compton hits, photoelectric hits” | Ran the helper on the planned f32 references. All escape but word 2256 remains 568038/569323 instead of 0. All 1000 record types still show a hit and word 14 sums to 1000 in each. At 30 keV with cutoff 100 every Compton ends at cutoff. At 130 the excess Compton counts are 130−74=56 and 130−60=70, at 131 they are 57 and 71. The checked sums pass but the wrong version is internally inconsistent. | Fixture only, no change to the passing threshold | checked | Keep Compton equal to cutoff for these runs and make recorded flights and hit fields consistent with escape. Preserve the 130/131 boundary and all-escape tests. | has to be fixed | first |
+| 45 | C1853–66,3131–53 (not changed) | 9.3 test 10 “`ok` is true for all 16 million” | Ran both check_test10_summary and R1017–21 with correct shader hash and status with four planned energies, chi-square 50 each, zero energy error and badOk=[1,−1,0,0]. PASS because 1−1=0. Replacing −1 with 0 gives FAIL. The first energy explicitly reports a failure. The current harness only increments counts, so this requires a malformed answer. | Can hide a failed scatter check in an invalid response | checked | Require zero per energy for the control and valid nonnegative counts per energy in mutant evidence. | has to be fixed | first |
+
+### The two requested judgments
+
+- C1242–55. No separate difference. Removing either field from actual_settings passed. Removing it from the last job failed against 800000 or 200000. H340–63,375–92 retains the same first write in both places. C1190–1240 checks both fields in every job against the plan, including the first. Section 9.1 requires job size and order, which are still measured.
+- C3159–3202. No separate difference. Ran the three named mutants with nearNzChi2=5000. All were credited only with their other required failures supplied. The two general faults need not isolate a passing azimuth. The chi-square-only fault must fail chi-square while dot and component pass. A second failure of that same limit is allowed. H1018–19 includes the near batch in the maximum, so a smaller reported maximum would be inconsistent. C1930–46 takes the larger value for the actual verdict. The control cannot pass with 5000. Dot-only and component-only require both statistics below 89.9.
+
+### Outside sections 7, 9 and 11
+
+| # | File and line | Methodology, exact words | Effect and calculation | Changes the dose? | Evidence | Smallest fix | Kind | Lock |
+|---|---|---|---|---|---|---|---|---|
+| E11 | R401–04,1950–57,2331–47 C999–1004 (hash path and unpacking not changed) | 10 “Then it writes one file per test to `results/tests/`” | With [1] as layout, the constants helper raises TypeError unpacking one integer and replay raises AttributeError on list.items before the check. Zero FAIL files for one requested test. Null and text are also non-objects at hash time. Invalid layout cannot pass. | No | checked | Validate layout shape before hashing or unpacking and emit the failure. | has to be fixed | first |
+| E12 | R1498–1518 H2073–74,2141 | 10 “test, seed, numbers, limits, PASS or FAIL” | Both new stub reports say seed 0. The timing control and both record-read runs request 2000900. The two rejected shader texts never call run. | Reporting only | checked | Write the seed actually used by the control and record-read probes. | has to be fixed | first |
+
+### Not caught, for Sabian
+
+The agreed scanner exception 13 still belongs to the step 8 search. Gaps 4, 5 and 26, test 9's coupled limits and the approved NOT FINISHED text are unchanged. The job recorder counts dispatches, not the effective pipeline override. No new engine conclusion follows from stub.
+
+### Not checked
+
+No real engine, B1 or hidden runs, physical interruption, step 8 page checks, continuous window observation or driver cache inspection. The driver may reuse cached shaders. Compiled-loop and wrapper probes used a mock device, separate from the real Chrome stub. No second full review of unchanged code. No change to real tags or locks.
+
+- Files changed: LOG.md, AI_MISTAKES.md and the 55 result files listed above. Temporary repos removed.
+- Failed on the way: no project command failed. The deliberate negative cases and false passes are above. reference.py:834 warned on division by zero in the deliberately wrong distance model. WSL quoting broke a multi-range sed and two grep queries, recovered with separate expressions and direct reads. Scratch replay initially lacked a parent folder. A status probe referenced a comprehension variable outside its scope, then inherited a small-suite substitute. Repeated with the actual small handler and verified 12 calls and 12 refusals. No project test rerun or seed change.
+- Questions: Sabian decides the three proposed required corrections plus E11 and E12 before the first lock. No new scanner exception.
+- Time: 19 min · Usage: before used unknown, remaining unknown, after used unknown, remaining unknown, cost unknown
+- Next: Sabian pushes and decides how to proceed with the first-lock findings. Orchestrator reviews the report before any lock. Use the role's normal model and effort.
+
+Differences left: 3
+May stay: 0
