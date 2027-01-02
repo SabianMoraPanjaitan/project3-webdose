@@ -3817,3 +3817,16 @@ Read only, no test was run again.
 - New compared with steps 5 and 6: test 17 in full length (jobs in reverse order, and after a new start of Chrome) gives exactly the same bits.
 - Read the whole report: 0 differences with section 7. The page showed no dose in each of the 11 cases in which the checker changed one number on purpose.
 - `README.md` still said that there's no engine code. Status, table and the prayer before step 8 (`PRAYER.md`, Sabian's wish) updated.
+
+## 2027-01-02 20:29 · After step 8 · decision by Sabian about the one open point of the checker, written down by Claude in the planning chat
+
+**The point:** section 10 says that every result file has the commit, the card, the driver and the version of Chrome. The two files of `page` from step 8 don't have them (`tests/run.py`, 2897 to 2911). All 112 files of `full` do.
+
+**Sabian:** it stays. Reasons:
+- `dose.json` from the page doesn't contain the card or the browser, so `page` can't know them. Filling in the card of the test program would be a guess.
+- All 1,112 counters are exactly equal to those of test 9, and that file has the card, the driver, Chrome and the commit. The hashes of the shader and of `engine.js` are in the `page` files too.
+- It changes no dose, and no wrong page passes because of it.
+
+For the record: Sabian saved the page's `dose.json` on his own laptop, in the Chrome window that `serve` opened.
+
+**Next:** step 9, Sabian approves the engine and sets the tag `engine-v0.1-a0`. Then step 10, B1.
