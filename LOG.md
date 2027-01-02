@@ -3411,3 +3411,65 @@ Read only, no test was run again.
 `METHODOLOGY.md` is locked and doesn't change: the first answer adds a file, and the second one makes the page stricter. No limit, test or dose changes.
 
 **Claude's mistake:** the `<style>` block was Claude's idea, without looking at the server's rule in section 3 first.
+
+## 2027-01-02 19:24 · Step 7, try 1 · builder, Claude Opus 5.6, low effort
+- Prompt: step-07_v3
+- Result: PASS. `page` gives exit code 0, and Sabian's five points worked.
+- Result file: `results/tests/page_20270102_192411.json`, `"status": "PASS"`, `errors` empty. Commit of the page: `c4a4ba2`. `dose.json` was saved at 19:22:29, after that commit (19:20:08), SHA-256 `62ae1246e4c79a147ed127e89580c1c11439afed5e9e9232a8b54ee6bfa90925`.
+
+| What | Measured | Limit |
+|---|---|---|
+| 1,112 counters against test 9, seed 2000900, 14 million photons | all equal | all equal |
+| `curve` and `picture` against Python's from the same counters | all 930 within the limit. The file doesn't give the largest difference | 0.001% |
+| Numbers in `engine/` without a source | 0 | 0 |
+| Numbers in the page files without a row | 19 in `page.ts`, 0 in `index.html`, list below | only sizes, places and colours |
+| SHA-256 of the final shader | `324d26cbf3694915b2a29b38bdc2ffdf92f920be97e55b72edc7d988dad729cf` | the same |
+
+**The rules and where they are in `engine/page.ts`**
+
+| Rule | Lines |
+|---|---|
+| 7.5: "first runs test 3 on the visitor's card, with `tests/device_test.ts`. If it fails: no dose" | 68 to 90 |
+| 7.5: "a run button, the depth curve, the dose picture, vendor and architecture of the card, photons and time" | 85, 235 to 237, 74, `index.html` |
+| 7.5: "starts with the B1 settings, 14 million photons and seed 2000900. Both can be changed" | 103 to 115, `index.html` |
+| 7.5: "seeds of B1 are refused" | 106 |
+| 7.5: "Next to the result it says how sure it is", "File missing, or the hash isn't that of its own shader: not passed" | 193 to 204, 238 |
+| 7.5: "No dose if any check of section 9.2 fails" | 226, 227 |
+| 7.5: "A button saves `dose.json`" | 239, 252 to 257 |
+| 7.5: "`curve` and `picture` are the numbers it really draws, in keV per gram per photon" | 230 to 239 |
+| 7.5: "The page also runs on other cards" | 71 to 75, no check of the vendor |
+| 7.5, Errors: "listens to `uncapturederror` and `device.lost`, and checks after `mapAsync` that the device wasn't lost" | 54 to 66, 141, 224 |
+| 7.5, Reading back: "fill the reading buffer with `0xDEADBEEF`, copy over it, then `mapAsync`" | 118 to 146 |
+| 7.5, 64-bit: "`BigInt(high) * 4294967296n + BigInt(low)`" | 149 to 152 |
+| 9.2: "All nine error words are 0" | 171 |
+| 9.2: "Finished = photons. Sum of photon numbers = n (n - 1) / 2" | 172, 173 |
+| 9.2: "Photoelectric + cutoff + left = photons. First hits + no hit = photons" | 174 to 177 |
+| 9.2: "Slices + energy that left = photons x counts(start energy)" | 178 to 180 |
+| 9.2: "In the dose picture, every column adds up to its slice" | 181 to 184 |
+| 9.2: "Seed, run number and photons are the ones we asked for, and no filler is left" | 167 to 170 |
+| Sabian: extra file `engine/page.css`, only sizes, places and colours | `page.css`. `page.ts` sets no styles, only the colour of a cell, in `cellColour` |
+| Sabian: the page also refuses 3,000,000 to 3,999,999 | 107 |
+| Sabian: plain first | 14 lines in `page.css`, no logo, effects or dark mode |
+
+**New rows in `constants.csv` (16):** `reading_filler`, `high_word_factor`, `start_energy_counts`, `slice_mass_g`, `picture_cell_mass_g`, `page_start_energy_kev`, `page_cutoff_kev`, `page_beam_size_cm`, `page_photons`, `page_seed`, `b1_seeds_first`, `b1_seeds_last`, `hidden_seeds_first`, `hidden_seeds_last`, `card_name_rtx`, `ms_per_second`. No old row changed.
+
+**Numbers in `page.ts` without a row (19), in the order of the result file:** 80, 20 left and top edge of the drawings. 640 width of the drawings. 520, 300 size of the curve. 60, 18 number of strips and width of the colour scale. 20, 42 distance of the depth numbers and the axis name below the axis. 90 turns the text at the side. 50 room below the curve. 240, 246, 40, 252, 100 colours of a cell (the sixth is 8, which already stands in the list for something else). 50 room below the picture. 24 gap before the colour scale. 20 place of its name. Other sizes of the drawing, like 14 for a cell, aren't in that list because the same number has a row for something else.
+
+**Sabian's five points** (he clicked, in the Chrome window that `serve` opened)
+
+| Point | Answer |
+|---|---|
+| 1. Test of the card, then run | worked, his screenshot shows "The math of this card is within the limits." and "Finished." |
+| 2. Curve, picture, readable, card, "not checked", save | his screenshots show both drawings with axes, `nvidia`, `ampere` and "not checked on this graphics card". "Cleaner than expected". He saved `dose.json` |
+| 3. Seeds 1000000 and 3000000 | "No dose. refused: seeds 1000000 to 1999999 are only for B1." and "No dose. refused: seeds 3000000 to 3999999 are only for the hidden case." |
+| 4. Empty seed field | "No dose. refused: a setting is NaN or infinite." |
+| 5. Seed 2000900 again | "curve is back" |
+
+- Who did what: the builder wrote the four files, started and stopped `serve`, copied `dose.json` with `cp -p` and ran `page`. Sabian did everything in the browser.
+- Files changed: `engine/page.ts`, `engine/index.html`, `engine/page.css` (new), `engine/constants.csv`, the result file, `LOG.md`, `AI_MISTAKES.md`
+- Commands: `tsc -p .`: exit 0. `build/check_engine.py`: `True 0 error(s)`, deleted afterwards. The three `grep` checks: nothing. `curl` of the five addresses: 200 each. `python tests/run.py page build/dose.json`: exit 0.
+- Failed on the way: no run failed. The first draft had one number without a source, fixed before the commit (`AI_MISTAKES.md`). The builder tried to open the page with its own browser tool, which couldn't connect.
+- Not checked: another browser, an older browser, another card, a card that fails test 3, no WebGPU, a lost device, an error of the card during a run, a broken rule of 9.2, a `b1_status.json` that exists (right or with a wrong hash), other photon numbers, an empty photon field, a small screen. Sabian didn't say separately that the drawings were gone after each refusal, only that the curve was back afterwards. The code removes them before it reads the fields (line 208). The time on the page is one single measurement and not a speed result.
+- Questions: none
+- Time: 7 min, with Sabian's clicking · Usage: before used 60% (remaining 40%), after unknown
+- Next: Sabian pushes, then the orchestrator scores this report. After a PASS: Sabian's design round, `page` again, his second outside code review, then step 8 (checker).
