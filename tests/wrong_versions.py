@@ -20,6 +20,7 @@ from scipy import integrate
 from checks import (
     EXPECTED_ENGINE_CHECKS,
     EXPECTED_LAYOUT_76,
+    STUB_T17_CASE_SPECS,
     STUB_T22_RIGHT_CASES,
     T15A_BITS,
     TEST10_REQUIRED_ENERGIES,
@@ -77,6 +78,7 @@ from checks import (
     judge_stub_t17_case,
     judge_stub_t22_mutant,
     kn_cdf_edges,
+    load_layout_json,
     parse_canonical_uint_str,
     planned_seed,
     validate_chrome_version,
@@ -753,7 +755,51 @@ def _eval_constants_checks() -> list[MutantOutcome]:
         r_null = check_engine_constants(d)
         null_caught = (not r_null.passed) and ("layout.json:not_object" in r_null.measured)
         outcomes.append(MutantOutcome("constants", "layout.json null fails (gap 2)", True, False, not null_caught, "layout.json:not_object", r_null.measured, "FAIL"))
+        # E11: layout.json with [1] and [null] -> FAIL with layout.json:not_object
+        for bad_txt in ("[1]", "[null]"):
+            (d / "layout.json").write_text(bad_txt, encoding="utf-8")
+            r_arr = check_engine_constants(d)
+            arr_caught = (not r_arr.passed) and ("layout.json:not_object" in r_arr.measured)
+            outcomes.append(MutantOutcome("constants", f"layout.json {bad_txt} fails (E11)", True, False, not arr_caught, "layout.json:not_object", r_arr.measured, "FAIL"))
         (d / "layout.json").write_text(orig_lay, encoding="utf-8")
+
+        # E11: load_layout_json refuses missing, invalid JSON, and non-objects without leaking full path
+        def _has_full_path(msg: str) -> bool:
+            return str(d) in msg or msg.startswith("/") or ("\\" in msg) or (":" in msg[:3] and "/" in msg)
+
+        for lbl_ll, content_ll in (
+            ("missing", None),
+            ("{", "{"),
+            ("[1]", "[1]"),
+            ("null", "null"),
+            ('"a"', '"a"'),
+        ):
+            p_ll = d / f"layout_e11_{abs(hash(lbl_ll))}.json"
+            if content_ll is not None:
+                p_ll.write_text(content_ll, encoding="utf-8")
+            try:
+                load_layout_json(p_ll)
+                ll_ok = False
+                ll_meas = "ACCEPTED"
+            except ValueError as exc:
+                msg_ll = str(exc)
+                ll_ok = (not _has_full_path(msg_ll)) and bool(msg_ll.strip())
+                ll_meas = msg_ll
+            except Exception as exc:
+                ll_ok = False
+                ll_meas = f"{type(exc).__name__}: {exc}"
+            finally:
+                if p_ll.exists():
+                    p_ll.unlink()
+            outcomes.append(MutantOutcome("constants", f"load_layout_json {lbl_ll} fails without full path (E11)", True, False, not ll_ok, "ValueError without full path", ll_meas, "FAIL"))
+        try:
+            got_ll_obj = load_layout_json(d / "layout.json")
+            ll_right_ok = isinstance(got_ll_obj, dict) and list(got_ll_obj.items()) == EXPECTED_LAYOUT_76
+            ll_right_meas = "OK" if ll_right_ok else f"keys={len(got_ll_obj) if isinstance(got_ll_obj, dict) else type(got_ll_obj).__name__}"
+        except Exception as exc:
+            ll_right_ok = False
+            ll_right_meas = str(exc)
+        outcomes.append(MutantOutcome("constants", "RIGHT load_layout_json returns object (E11)", True, True, ll_right_ok, "dict == §7.6", ll_right_meas, "PASS"))
 
         # Gap 2: constants.csv rows missing name, value, or source -> FAIL
         orig_csv = (d / "constants.csv").read_text(encoding="utf-8")
@@ -1399,6 +1445,27 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     ])
     outcomes.append(MutantOutcome("10", "duplicate 511 keV in summary rejected", True, False, r10_dup.passed, r10_dup.limit, r10_dup.measured, "FAIL"))
 
+    # Point 45: negative badOk rejected in check_test10_summary and judge_stub_t10_mutant
+    for lbl_45, boks_45, exp_45 in (
+        ("badOk [1,-1,0,0] rejected (point 45)", (1, -1, 0, 0), False),
+        ("badOk [-1,0,0,0] rejected (point 45)", (-1, 0, 0, 0), False),
+        ("RIGHT badOk [0,0,0,0] accepted (point 45)", (0, 0, 0, 0), True),
+    ):
+        stats_45 = [{"E": e, "chi2": 50.0, "maxERel": 0.0, "badOk": b} for e, b in zip(TEST10_REQUIRED_ENERGIES, boks_45)]
+        r45 = check_test10_summary(stats_45)
+        outcomes.append(MutantOutcome("10", lbl_45, True, exp_45, r45.passed, r45.limit, r45.measured, "PASS" if exp_45 else "FAIL"))
+    for lbl_45m, boks_45m in (
+        ("stub t10 badOk [1,-1,0,0] rejected (point 45)", (1, -1, 0, 0)),
+        ("stub t10 badOk [-1,0,0,0] rejected (point 45)", (-1, 0, 0, 0)),
+    ):
+        stats_45m = [{"E": e, "chi2": 50.0, "maxERel": 0.0, "badOk": b} for e, b in zip(TEST10_REQUIRED_ENERGIES, boks_45m)]
+        m45 = {
+            "name": "1 of 16M returns ok=false",
+            "result": {"deviceLost": False, "scopeErrors": [], "shader_sha256": "b" * 64, "energyStats": stats_45m},
+        }
+        ok_45m, je_45m, _ = judge_stub_t10_mutant(m45, "a" * 64)
+        outcomes.append(MutantOutcome("meta", lbl_45m, True, False, ok_45m, "badOk>=0 per energy", "; ".join(je_45m), "FAIL"))
+
     # Point 16: verify_expected_case_names
     exp_names = ("a", "b", "c")
     outcomes.append(MutantOutcome("meta", "RIGHT case name list", True, True, len(verify_expected_case_names(["a", "b", "c"], exp_names)) == 0, "exact names", "OK", "PASS"))
@@ -1619,21 +1686,156 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     ok_17w, je_17w, _ = judge_stub_t17_case(t17_clear_wrong, sha)
     outcomes.append(MutantOutcome("meta", "stub t17 clearBuffer mutant with other recorder error rejected (point 16)", True, False, ok_17w, "exact recorder error", "; ".join(je_17w), "FAIL"))
 
-    # Part 4 (point 10): dispatches encoded but submit([]) called
+    # Part 4 (point 10): dispatches encoded but submit([]) called (all 5 jobs)
     t17_sub_empty_ok = {
         "name": "dispatches encoded but submit([]) called",
-        "run": {**good_data, "jobs": [{**good_jobs[0], "workgroups": -1, "workgroups_y": -1, "workgroups_z": -1, "dispatches": []}, *good_jobs[1:]]},
+        "run": {**good_data, "jobs": [{**j, "workgroups": -1, "workgroups_y": -1, "workgroups_z": -1, "dispatches": []} for j in good_jobs]},
     }
     t17_sub_empty_wrong = {
         "name": "dispatches encoded but submit([]) called",
         "run": {**good_data, "jobs": [{**good_jobs[0], "workgroups": 1}, *good_jobs[1:]]},
     }
     ok_se, je_se, _ = judge_stub_t17_case(t17_sub_empty_ok, sha)
-    outcomes.append(MutantOutcome("meta", "RIGHT stub t17 submit([]) case accepted (point 10)", True, True, ok_se, "job[0] missing or invalid dispatches=[]", "OK" if ok_se else "; ".join(je_se), "PASS"))
+    outcomes.append(MutantOutcome("meta", "RIGHT stub t17 submit([]) case accepted (point 10)", True, True, ok_se, "all 5 jobs dispatches=[]", "OK" if ok_se else "; ".join(je_se), "PASS"))
     ok_se_w, je_se_w, _ = judge_stub_t17_case(t17_sub_empty_wrong, sha)
     outcomes.append(MutantOutcome("meta", "stub t17 submit([]) wrong error rejected (point 10)", True, False, ok_se_w, "exact dispatches=[] error", "; ".join(je_se_w), "FAIL"))
     ok_se_e, je_se_e, _ = judge_stub_t17_case({"name": "dispatches encoded but submit([]) called", "run": {}}, sha)
     outcomes.append(MutantOutcome("meta", "stub t17 submit([]) empty run rejected (point 10)", True, False, ok_se_e, "exact dispatches=[] error", "; ".join(je_se_e), "FAIL"))
+
+    # Point 16 (fifth check rewrite): all 17 cases right answer accepted, every field mutation rejected
+    def _make_t17_right_case_run(cname: str) -> dict[str, Any]:
+        c_spec = STUB_T17_CASE_SPECS[cname]
+        act_rev = bool(c_spec.get("actual_reverse", c_spec["reverse"]))
+        act_ppj = int(c_spec.get("actual_photons_per_job", 200_000))
+        r_jobs = []
+        for pos in range(0, 1_000_000, act_ppj):
+            cnt = min(act_ppj, 1_000_000 - pos)
+            wg = math.ceil(cnt / 64)
+            r_jobs.append({
+                "first_photon": pos,
+                "job_photons": cnt,
+                "workgroups": wg,
+                "workgroups_y": 1,
+                "workgroups_z": 1,
+                "dispatches": [{"x": wg, "y": 1, "z": 1}],
+                "settings": {**base_job_settings, "first_photon": pos, "job_photons": cnt},
+            })
+        if act_rev:
+            r_jobs.reverse()
+        r_obj = copy.deepcopy(good_data)
+        r_obj["jobs"] = r_jobs
+        r_obj["actual_settings"] = dict(r_jobs[0]["settings"])
+        for path, wrong_val, _ in c_spec["wrong"]:
+            cur: Any = r_obj
+            for part in path[:-1]:
+                cur = cur[part]
+            cur[path[-1]] = copy.deepcopy(wrong_val)
+        return r_obj
+
+    def _t17_all_paths(obj: Any, prefix: tuple[str | int, ...] = ()) -> list[tuple[str | int, ...]]:
+        paths: list[tuple[str | int, ...]] = []
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                p = (*prefix, k)
+                if p in (("actual_settings", "first_photon"), ("actual_settings", "job_photons")):
+                    continue
+                paths.append(p)
+                paths.extend(_t17_all_paths(v, p))
+        elif isinstance(obj, list):
+            for i, v in enumerate(obj):
+                p = (*prefix, i)
+                paths.append(p)
+                paths.extend(_t17_all_paths(v, p))
+        return paths
+
+    for cname in STUB_T17_CASE_SPECS:
+        r_ok_obj = _make_t17_right_case_run(cname)
+        ok_cr, je_cr, _ = judge_stub_t17_case({"name": cname, "run": r_ok_obj}, sha)
+        outcomes.append(MutantOutcome(
+            "meta", f"RIGHT stub t17 case: {cname} (point 16)", True, True, ok_cr,
+            "exact case accepted", "OK" if ok_cr else "; ".join(je_cr), "PASS",
+        ))
+        tried = 0
+        accepted = 0
+        first_bad = ""
+        for p in _t17_all_paths(r_ok_obj):
+            # delete once
+            m_del = copy.deepcopy(r_ok_obj)
+            par = m_del
+            for part in p[:-1]:
+                par = par[part]
+            orig_v = par[p[-1]]
+            del par[p[-1]]
+            tried += 1
+            ok_m, _, _ = judge_stub_t17_case({"name": cname, "run": m_del}, sha)
+            if ok_m:
+                accepted += 1
+                if not first_bad:
+                    first_bad = f"del:{p}"
+            # set to "wrong" once
+            m_str = copy.deepcopy(r_ok_obj)
+            par = m_str
+            for part in p[:-1]:
+                par = par[part]
+            par[p[-1]] = "wrong"
+            tried += 1
+            ok_m, _, _ = judge_stub_t17_case({"name": cname, "run": m_str}, sha)
+            if ok_m:
+                accepted += 1
+                if not first_bad:
+                    first_bad = f"wrong:{p}"
+            # set to None once if not already None
+            if orig_v is not None:
+                m_nil = copy.deepcopy(r_ok_obj)
+                par = m_nil
+                for part in p[:-1]:
+                    par = par[part]
+                par[p[-1]] = None
+                tried += 1
+                ok_m, _, _ = judge_stub_t17_case({"name": cname, "run": m_nil}, sha)
+                if ok_m:
+                    accepted += 1
+                    if not first_bad:
+                        first_bad = f"null:{p}"
+        outcomes.append(MutantOutcome(
+            "meta", f"stub t17 field mutations: {cname} (point 16)", True, True, accepted == 0,
+            "0 accepted", f"tried={tried}, ok={accepted}" + (f", first={first_bad}" if first_bad else ""), "PASS",
+        ))
+
+    # Point 16: explicit broken answers from the step-02_v19 table
+    broken_t17_table: list[tuple[str, str, dict[str, Any]]] = []
+    b_wg = _make_t17_right_case_run("wrong workgroups count")
+    b_wg["jobs"][0]["workgroups"] = None
+    b_wg["jobs"][0]["dispatches"] = [{"x": 3125, "y": 1, "z": 1}]
+    broken_t17_table.append(("wrong workgroups count", "job0 workgroups=null, dispatch right", b_wg))
+    for lbl_ip, bad_jobs_ip in (
+        ("jobs=[{}]", [{}]),
+        ("jobs=[7]", [7]),
+        ("jobs=first two right jobs", copy.deepcopy(good_jobs[:2])),
+    ):
+        b_ip = _make_t17_right_case_run("ignore photonsPerJob")
+        b_ip["jobs"] = bad_jobs_ip
+        broken_t17_table.append(("ignore photonsPerJob", lbl_ip, b_ip))
+    b_rev = _make_t17_right_case_run("ignore reverseJobs")
+    b_rev["jobs"][0]["first_photon"] = None
+    b_rev["jobs"][1:] = [{}, {}, {}, {}]
+    broken_t17_table.append(("ignore reverseJobs", "job0 first_photon=null, others {}", b_rev))
+    b_ppj = _make_t17_right_case_run("wrong photons per job count")
+    b_ppj["jobs"][0]["job_photons"] = None
+    b_ppj["jobs"][1:] = [{}, {}, {}, {}]
+    broken_t17_table.append(("wrong photons per job count", "job0 job_photons=null, others {}", b_ppj))
+    b_wy = _make_t17_right_case_run("wrong workgroups y dimension")
+    b_wy["jobs"][1]["dispatches"] = {"x": "?"}
+    broken_t17_table.append(("wrong workgroups y dimension", "job1 dispatches={x:?}", b_wy))
+    b_ls = _make_t17_right_case_run("wrong settings in later job")
+    b_ls["jobs"][1]["settings"]["beamSize"] = None
+    broken_t17_table.append(("wrong settings in later job", "job1 beamSize=null", b_ls))
+    for b_cname, b_desc, b_run in broken_t17_table:
+        ok_bt, je_bt, _ = judge_stub_t17_case({"name": b_cname, "run": b_run}, sha)
+        outcomes.append(MutantOutcome(
+            "meta", f"stub t17 broken table rejected: {b_cname} [{b_desc}] (point 16)",
+            True, False, ok_bt, "rejected", "; ".join(je_bt) if not ok_bt else "ACCEPTED", "FAIL",
+        ))
 
     # Point 2: judge_stub_record_read_error_checks validates metadata, id, counters_text, and filler
     rre_wg = math.ceil(jt_n / 64)
@@ -2390,37 +2592,48 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     add("16a", "no first hits in record (point 43)", True, False, check_test16a_axes(out16a_nh))
 
     # New limit (Sabian, 2 Jan 2027): 16b and 16c no_hit <= 130 (all-escape + boundary 130/131)
-    def _make_16_nohit(base_out: RunOutput, n_nohit: int, x_bin: int, *, all_escape: bool = False) -> RunOutput:
+    def _make_16_nohit(base_out: RunOutput, n_nohit: int, x_bin: int) -> RunOutput:
         c = _clone_mut(base_out, {})
-        n_tot = int(base_out.photons)
-        if all_escape:
-            ps = c.counters[C_PHOTON_SUM]
-            c.counters[:] = np.uint64(0)
-            c.counters[C_LEFT] = np.uint64(n_tot * 125_829_120)
-            c.counters[C_PHOTON_SUM] = ps
-            c.first_hits[:] = np.uint32(0)
-            c.no_hit = n_tot
-            c.photoelectric = 0
-            c.cutoff = 0
-            c.left = n_tot
-            return c
-        # Adjust first_hits[0], slice[0], profile? (slice 0 is not 5/15/25!), picture[0, x_bin], cutoff, no_hit, left, C_LEFT
+        # Adjust first_hits[0], slice[0], picture[0, x_bin], compton, cutoff, no_hit, left, C_LEFT.
+        # At 30 keV with cutoff 100 keV, every Compton hit ends at the cutoff, so compton drops by delta too.
+        # The record stays as it is: the changed photons are not among the first 1,000.
         delta = n_nohit - int(base_out.no_hit)
         c.no_hit = n_nohit
         c.left = n_nohit
         c.first_hits[0] = np.uint32(int(base_out.first_hits[0]) - delta)
+        c.compton = int(base_out.compton) - delta
         c.cutoff = int(base_out.cutoff) - delta
         c.counters[C_SLICE] = np.uint64(int(c.first_hits[0]) * 125_829_120)
         c.counters[C_PICTURE + x_bin] = np.uint64(int(c.first_hits[0]) * 125_829_120)
         c.counters[C_LEFT] = np.uint64(n_nohit * 125_829_120)
         return c
 
-    r16b_allesc = check_test16b_point(_make_16_nohit(out16b_ok, 1_000_000, 16, all_escape=True))
-    r16b_allesc_92 = check_run_invariants(_make_16_nohit(out16b_ok, 1_000_000, 16, all_escape=True), s16b, label="14_16b")
-    add("16b", "every photon leaves without a hit", False, False, CheckResult("16b", r16b_allesc.name, r16b_allesc.passed or (not r16b_allesc_92.passed) or r16b_allesc.measured != "no_hit=1000000>130", r16b_allesc.limit, f"{r16b_allesc.measured}; 9.2={r16b_allesc_92.measured}", "FAIL on no_hit only (9.2 OK)"))
-    add("16b", "RIGHT boundary no_hit=130", True, True, check_test16b_point(_make_16_nohit(out16b_ok, 130, 16)))
-    add("16b", "boundary no_hit=131 fails", True, False, check_test16b_point(_make_16_nohit(out16b_ok, 131, 16)))
-    r16b_131_92 = check_run_invariants(_make_16_nohit(out16b_ok, 131, 16), s16b, label="14_16b")
+    out16b_allesc = simulate(s16b, table, "f32", mut={"path_bias": 100.0})
+    r16b_allesc = check_test16b_point(out16b_allesc)
+    r16b_allesc_92 = check_run_invariants(out16b_allesc, s16b, label="14_16b")
+    rec_nh_16b = int(np.sum(out16b_allesc.record[:, 8] == 30))
+    ok_16b_allesc = (
+        (not r16b_allesc.passed)
+        and r16b_allesc_92.passed
+        and r16b_allesc.measured == "no_hit=1000000>130"
+        and out16b_allesc.compton == 0
+        and rec_nh_16b == 1000
+    )
+    add(
+        "16b", "every photon leaves without a hit", False, False,
+        CheckResult(
+            "16b", r16b_allesc.name, not ok_16b_allesc, r16b_allesc.limit,
+            f"{r16b_allesc.measured}; compton={out16b_allesc.compton}; rec_nohit={rec_nh_16b}; 9.2={r16b_allesc_92.measured}",
+            "FAIL on no_hit only (9.2 OK, compton=0, rec_nohit=1000)",
+        ),
+    )
+    out16b_130 = _make_16_nohit(out16b_ok, 130, 16)
+    r16b_130 = check_test16b_point(out16b_130)
+    add("16b", "RIGHT boundary no_hit=130", True, True, CheckResult("16b", r16b_130.name, r16b_130.passed and out16b_130.compton == out16b_130.cutoff, r16b_130.limit, f"{r16b_130.measured}; compton={out16b_130.compton}; cutoff={out16b_130.cutoff}", "PASS, compton==cutoff"))
+    out16b_131 = _make_16_nohit(out16b_ok, 131, 16)
+    r16b_131 = check_test16b_point(out16b_131)
+    add("16b", "boundary no_hit=131 fails", True, False, CheckResult("16b", r16b_131.name, r16b_131.passed or out16b_131.compton != out16b_131.cutoff, r16b_131.limit, f"{r16b_131.measured}; compton={out16b_131.compton}; cutoff={out16b_131.cutoff}", "FAIL, compton==cutoff"))
+    r16b_131_92 = check_run_invariants(out16b_131, s16b, label="14_16b")
     add("16b", "RIGHT boundary no_hit=131 still satisfies 9.2", True, True, r16b_131_92)
     add("16a", "y profile one bin off", True, False, check_test16a_axes(simulate(s16a, table, "f32", mut={"profile_y_offset": 1})))
     # Gap 19: x profile one bin off for 16 a) alone, failing ONLY on mean_x
@@ -2438,12 +2651,32 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     add("16c", "left != no_hit", True, False, check_test16c_point(_clone_mut(out16c_ok, {"left_counter_bias": 1})))
     add("16c", "slice != first_hits * 125829120 (first hit shifted)", True, False, check_test16c_point(_clone_mut(out16c_ok, {"first_hits_move_0_to_1": True})))
     add("16c", "profiles +2^64 wrap caught", True, False, check_test16c_point(_clone_mut(out16c_ok, {"u64_wrap_16c_prof": True})))
-    r16c_allesc = check_test16c_point(_make_16_nohit(out16c_ok, 1_000_000, 17, all_escape=True))
-    r16c_allesc_92 = check_run_invariants(_make_16_nohit(out16c_ok, 1_000_000, 17, all_escape=True), s16c, label="14_16c")
-    add("16c", "every photon leaves without a hit", False, False, CheckResult("16c", r16c_allesc.name, r16c_allesc.passed or (not r16c_allesc_92.passed) or r16c_allesc.measured != "no_hit=1000000>130", r16c_allesc.limit, f"{r16c_allesc.measured}; 9.2={r16c_allesc_92.measured}", "FAIL on no_hit only (9.2 OK)"))
-    add("16c", "RIGHT boundary no_hit=130", True, True, check_test16c_point(_make_16_nohit(out16c_ok, 130, 17)))
-    add("16c", "boundary no_hit=131 fails", True, False, check_test16c_point(_make_16_nohit(out16c_ok, 131, 17)))
-    r16c_131_92 = check_run_invariants(_make_16_nohit(out16c_ok, 131, 17), s16c, label="14_16c")
+    out16c_allesc = simulate(s16c, table, "f32", mut={"path_bias": 100.0})
+    r16c_allesc = check_test16c_point(out16c_allesc)
+    r16c_allesc_92 = check_run_invariants(out16c_allesc, s16c, label="14_16c")
+    rec_nh_16c = int(np.sum(out16c_allesc.record[:, 8] == 30))
+    ok_16c_allesc = (
+        (not r16c_allesc.passed)
+        and r16c_allesc_92.passed
+        and r16c_allesc.measured == "no_hit=1000000>130"
+        and out16c_allesc.compton == 0
+        and rec_nh_16c == 1000
+    )
+    add(
+        "16c", "every photon leaves without a hit", False, False,
+        CheckResult(
+            "16c", r16c_allesc.name, not ok_16c_allesc, r16c_allesc.limit,
+            f"{r16c_allesc.measured}; compton={out16c_allesc.compton}; rec_nohit={rec_nh_16c}; 9.2={r16c_allesc_92.measured}",
+            "FAIL on no_hit only (9.2 OK, compton=0, rec_nohit=1000)",
+        ),
+    )
+    out16c_130 = _make_16_nohit(out16c_ok, 130, 17)
+    r16c_130 = check_test16c_point(out16c_130)
+    add("16c", "RIGHT boundary no_hit=130", True, True, CheckResult("16c", r16c_130.name, r16c_130.passed and out16c_130.compton == out16c_130.cutoff, r16c_130.limit, f"{r16c_130.measured}; compton={out16c_130.compton}; cutoff={out16c_130.cutoff}", "PASS, compton==cutoff"))
+    out16c_131 = _make_16_nohit(out16c_ok, 131, 17)
+    r16c_131 = check_test16c_point(out16c_131)
+    add("16c", "boundary no_hit=131 fails", True, False, CheckResult("16c", r16c_131.name, r16c_131.passed or out16c_131.compton != out16c_131.cutoff, r16c_131.limit, f"{r16c_131.measured}; compton={out16c_131.compton}; cutoff={out16c_131.cutoff}", "FAIL, compton==cutoff"))
+    r16c_131_92 = check_run_invariants(out16c_131, s16c, label="14_16c")
     add("16c", "RIGHT boundary no_hit=131 still satisfies 9.2", True, True, r16c_131_92)
 
     def _t16_any_pass(mut: dict) -> CheckResult:

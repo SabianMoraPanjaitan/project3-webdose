@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import base64
+import copy
 import csv
 import functools
 import hashlib
+import json
 import math
 import re
 import unicodedata
@@ -947,6 +949,20 @@ def _find_unsourced_literals(text: str, fname: str, allowed: set[int | float], *
     return found
 
 
+def load_layout_json(layout_path: Path) -> dict[str, Any]:
+    """Read layout.json as a JSON object, or raise ValueError naming only the file (never a full path)."""
+    label = f"{layout_path.parent.name}/{layout_path.name}" if layout_path.parent.name else layout_path.name
+    if not layout_path.is_file():
+        raise ValueError(f"{label}:missing")
+    try:
+        pairs = json.loads(layout_path.read_text(encoding="utf-8"), object_pairs_hook=tuple)
+    except Exception as exc:
+        raise ValueError(f"{label}:parse_error:{type(exc).__name__}") from None
+    if not isinstance(pairs, tuple):
+        raise ValueError(f"{label}:not_object")
+    return dict(pairs)
+
+
 def check_engine_constants(
     engine_dir: Path,
     *,
@@ -956,7 +972,6 @@ def check_engine_constants(
     """Section 9.1 (Gaps 1 & 2): every numeric literal in all .ts/.wgsl/.html/.py files under engine/
     (except 0, 1, 2 and listed page.ts/index.html) must match constants.csv or layout.json exactly.
     Every constants.csv row requires non-empty name, value, and source; layout.json must equal §7.6 exactly."""
-    import json
 
     constants_csv = engine_dir / "constants.csv"
     layout_json = engine_dir / "layout.json"
@@ -993,17 +1008,17 @@ def check_engine_constants(
     # Gap 2: layout.json must match section 7.6 EXACTLY (same names, same int values, same order, no duplicates)
     parse_ok = False
     try:
-        raw_pairs = json.loads(layout_json.read_text(encoding="utf-8"), object_pairs_hook=list)
+        raw_pairs = json.loads(layout_json.read_text(encoding="utf-8"), object_pairs_hook=tuple)
         parse_ok = True
     except Exception as exc:
         bad.append(f"layout.json:parse_error:{type(exc).__name__}")
         raw_pairs = None
-    if isinstance(raw_pairs, list):
+    if isinstance(raw_pairs, tuple):
         layout_keys = [k for k, _ in raw_pairs]
         if len(layout_keys) != len(set(layout_keys)):
             bad.append("layout.json:duplicate_keys")
         ok_types = all(isinstance(k, str) and isinstance(v, int) and not isinstance(v, bool) for k, v in raw_pairs)
-        if not ok_types or raw_pairs != EXPECTED_LAYOUT_76:
+        if not ok_types or list(raw_pairs) != EXPECTED_LAYOUT_76:
             bad.append("layout.json:mismatch_section_7_6")
         for _, v in raw_pairs:
             if isinstance(v, int) and not isinstance(v, bool):
@@ -1851,8 +1866,8 @@ def check_test10_summary(energy_stats: list[dict[str, Any]]) -> CheckResult:
         chi2 = _as_float(item.get("chi2"))
         erel = _as_float(item.get("maxERel"))
         bok = _as_int_strict(item.get("badOk"))
-        if bok is None or not (math.isfinite(e_val) and math.isfinite(chi2) and math.isfinite(erel)):
-            return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0", "NaN/Inf", "finite")
+        if bok is None or bok < 0 or not (math.isfinite(e_val) and math.isfinite(chi2) and math.isfinite(erel)):
+            return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0", "NaN/Inf or invalid badOk", "finite, badOk>=0")
         seen_energies.append(e_val)
         worst_chi2 = max(worst_chi2, chi2)
         worst_e_rel = max(worst_e_rel, erel)
@@ -2625,75 +2640,138 @@ STUB_HARNESS_MUTANT_SPECS: dict[str, dict[str, Any]] = {
     },
 }
 
+_T17_OFFSET_REC_ERR = (
+    "uniform_buffer_size_not_64(size=80); "
+    + "; ".join(
+        [
+            "partial_or_offset_uniform_write(offset=16, size=64); "
+            "uniform_binding_offset_or_size_invalid; "
+            "dispatch_bound_settings_buffer_mismatch_or_unwritten"
+        ]
+        * 5
+    )
+)
+_T17_COPY_REC_ERR = "; ".join(
+    ["copyBufferToBuffer_into_uniform_buffer; dispatch_bound_settings_buffer_mismatch_or_unwritten"] * 5
+)
+_T17_INDIRECT_REC_ERR = "; ".join(["dispatchWorkgroupsIndirect_forbidden"] * 5)
+
+
+def _t17_no_settings_wrong(rec_err: str) -> tuple[tuple[tuple[str | int, ...], Any, Any], ...]:
+    items: list[tuple[tuple[str | int, ...], Any, Any]] = [
+        (("recorderError",), rec_err, None),
+        (("actual_settings",), None, ("restore_settings", 0, 200_000)),
+    ]
+    for i in range(5):
+        items.append((("jobs", i, "first_photon"), -1, i * 200_000))
+        items.append((("jobs", i, "job_photons"), -1, 200_000))
+        items.append((("jobs", i, "settings"), None, ("restore_settings", i * 200_000, 200_000)))
+    return tuple(items)
+
+
 STUB_T17_CASE_SPECS: dict[str, dict[str, Any]] = {
-    "RIGHT stub forward": {"expect_pass": True, "reverse": False},
-    "RIGHT stub reverse": {"expect_pass": True, "reverse": True},
-    "ignore photonsPerJob": {"expect_pass": False, "reverse": False, "expected_errors": ("job count",)},
-    "ignore reverseJobs": {"expect_pass": False, "reverse": True, "expected_errors": ("job[0] first_photon mismatch",)},
-    "wrong workgroups count": {"expect_pass": False, "reverse": False, "expected_errors": ("job[0] dispatch/workgroups mismatch",)},
-    "wrong workgroups y dimension": {"expect_pass": False, "reverse": False, "expected_errors": ("job[1] dispatch/workgroups mismatch",)},
-    "wrong photons per job count": {"expect_pass": False, "reverse": False, "expected_errors": ("job[0] job_photons mismatch",)},
-    "wrong settings in later job": {"expect_pass": False, "reverse": False, "expected_errors": ("job[1] settings mismatch",)},
+    "RIGHT stub forward": {"expect_pass": True, "reverse": False, "wrong": ()},
+    "RIGHT stub reverse": {"expect_pass": True, "reverse": True, "wrong": ()},
+    "ignore photonsPerJob": {
+        "expect_pass": False, "reverse": False,
+        "actual_photons_per_job": 1_000_000, "wrong": (),
+    },
+    "ignore reverseJobs": {
+        "expect_pass": False, "reverse": True,
+        "actual_reverse": False, "wrong": (),
+    },
+    "wrong workgroups count": {
+        "expect_pass": False, "reverse": False,
+        "wrong": tuple(
+            pair
+            for i in range(5)
+            for pair in (
+                (("jobs", i, "workgroups"), 3124, 3125),
+                (("jobs", i, "dispatches"), [{"x": 3124, "y": 1, "z": 1}], [{"x": 3125, "y": 1, "z": 1}]),
+            )
+        ),
+    },
+    "wrong workgroups y dimension": {
+        "expect_pass": False, "reverse": False,
+        "wrong": (
+            (("jobs", 1, "workgroups_y"), 2, 1),
+            (("jobs", 1, "dispatches"), [{"x": 3125, "y": 2, "z": 1}], [{"x": 3125, "y": 1, "z": 1}]),
+        ),
+    },
+    "wrong photons per job count": {
+        "expect_pass": False, "reverse": False,
+        "wrong": (
+            *(
+                pair
+                for i in range(5)
+                for pair in (
+                    (("jobs", i, "job_photons"), 199_999, 200_000),
+                    (("jobs", i, "settings", "job_photons"), 199_999, 200_000),
+                )
+            ),
+            (("actual_settings", "job_photons"), 199_999, 200_000),
+        ),
+    },
+    "wrong settings in later job": {
+        "expect_pass": False, "reverse": False,
+        "wrong": ((("jobs", 1, "settings", "beamSize"), 12, 10),),
+    },
     "partial 4-byte uniform write changes beam width": {
         "expect_pass": False, "reverse": False,
-        "expected_errors": ("recorder_error:partial_or_offset_uniform_write(offset=24, size=4)",),
+        "wrong": ((("recorderError",), "partial_or_offset_uniform_write(offset=24, size=4)", None),),
     },
     "non-zero offset uniform write": {
         "expect_pass": False, "reverse": False,
-        "expected_errors": (
-            {
-                "primary": "partial_or_offset_uniform_write(offset=16, size=64)",
-                "allowed": (
-                    "uniform_buffer_size_not_64(size=80)",
-                    "partial_or_offset_uniform_write(offset=16, size=64)",
-                    "uniform_binding_offset_or_size_invalid",
-                    "dispatch_bound_settings_buffer_mismatch_or_unwritten",
-                ),
-            },
-            "job[0] first_photon mismatch",
-            "missing_actual_settings",
-        ),
+        "wrong": _t17_no_settings_wrong(_T17_OFFSET_REC_ERR),
     },
     "copyBufferToBuffer into uniform buffer": {
         "expect_pass": False, "reverse": False,
-        "expected_errors": (
-            {
-                "primary": "copyBufferToBuffer_into_uniform_buffer",
-                "allowed": (
-                    "copyBufferToBuffer_into_uniform_buffer",
-                    "dispatch_bound_settings_buffer_mismatch_or_unwritten",
-                ),
-            },
-            "job[0] first_photon mismatch",
-            "missing_actual_settings",
-        ),
+        "wrong": _t17_no_settings_wrong(_T17_COPY_REC_ERR),
     },
     "copyTextureToBuffer into uniform buffer": {
         "expect_pass": False, "reverse": False,
-        "expected_errors": ("recorder_error:copyTextureToBuffer_into_uniform_buffer",),
+        "wrong": ((("recorderError",), "copyTextureToBuffer_into_uniform_buffer", None),),
     },
     "clearBuffer on uniform buffer": {
         "expect_pass": False, "reverse": False,
-        "expected_errors": ("recorder_error:clearBuffer_on_uniform_buffer",),
+        "wrong": ((("recorderError",), "clearBuffer_on_uniform_buffer", None),),
     },
     "second uniform buffer created": {
         "expect_pass": False, "reverse": False,
-        "expected_errors": ("recorder_error:second_uniform_settings_buffer_created",),
+        "wrong": ((("recorderError",), "second_uniform_settings_buffer_created", None),),
     },
     "mappedAtCreation uniform buffer": {
         "expect_pass": False, "reverse": False,
-        "expected_errors": ("recorder_error:uniform_buffer_mappedAtCreation",),
+        "wrong": ((("recorderError",), "uniform_buffer_mappedAtCreation", None),),
     },
     "dispatchWorkgroupsIndirect used": {
         "expect_pass": False, "reverse": False,
-        "expected_errors": (
-            "recorder_error:dispatchWorkgroupsIndirect_forbidden",
-            "job[0] dispatch/workgroups mismatch",
+        "wrong": (
+            (("recorderError",), _T17_INDIRECT_REC_ERR, None),
+            *(
+                pair
+                for i in range(5)
+                for pair in (
+                    (("jobs", i, "workgroups"), -1, 3125),
+                    (("jobs", i, "workgroups_y"), -1, 1),
+                    (("jobs", i, "workgroups_z"), -1, 1),
+                    (("jobs", i, "dispatches"), [{"x": -1, "y": -1, "z": -1}], [{"x": 3125, "y": 1, "z": 1}]),
+                )
+            ),
         ),
     },
     "dispatches encoded but submit([]) called": {
         "expect_pass": False, "reverse": False,
-        "expected_errors": ("job[0] missing or invalid dispatches=[]",),
+        "wrong": tuple(
+            pair
+            for i in range(5)
+            for pair in (
+                (("jobs", i, "workgroups"), -1, 3125),
+                (("jobs", i, "workgroups_y"), -1, 1),
+                (("jobs", i, "workgroups_z"), -1, 1),
+                (("jobs", i, "dispatches"), [], [{"x": 3125, "y": 1, "z": 1}]),
+            )
+        ),
     },
 }
 
@@ -3130,7 +3208,7 @@ def judge_stub_t10_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str]
         cv = _as_float(item.get("chi2"))
         er = _as_float(item.get("maxERel"))
         bo = _as_int_strict(item.get("badOk"))
-        if bo is None or not (math.isfinite(ev) and math.isfinite(cv) and math.isfinite(er)):
+        if bo is None or bo < 0 or not (math.isfinite(ev) and math.isfinite(cv) and math.isfinite(er)):
             errs.append("non_finite_or_missing_energyStats_value")
             return False, errs, cr
         seen_e.append(ev)
@@ -3254,80 +3332,114 @@ def judge_stub_harness_mutant(entry: Any, committed_t3_hashes: list[str]) -> tup
     return len(errs) == 0, errs
 
 
-def _t17_error_matches(err_str: str, exp_item: Any) -> bool:
-    """Match one meta_error string from verify_engine_run_meta('17_stub', ...) against an exact allowed spec."""
-    prefix = "17_stub: "
-    if not err_str.startswith(prefix):
+def _t17_exact_equal(got: Any, exp: Any) -> bool:
+    if type(got) is not type(exp):
         return False
-    body = err_str[len(prefix):]
-    if isinstance(exp_item, dict):
-        rec_pfx = "recorder_error ("
-        if not (body.startswith(rec_pfx) and body.endswith(")")):
-            return False
-        inner = body[len(rec_pfx):-1]
-        tokens = [t.strip() for t in inner.split("; ") if t.strip()]
-        if not tokens:
-            return False
-        allowed = set(exp_item["allowed"])
-        primary = str(exp_item["primary"])
-        return primary in tokens and all(t in allowed for t in tokens)
-    exp_s = str(exp_item)
-    if exp_s.startswith("recorder_error:"):
-        needle = exp_s.split(":", 1)[1]
-        rec_pfx = "recorder_error ("
-        if not (body.startswith(rec_pfx) and body.endswith(")")):
-            return False
-        inner = body[len(rec_pfx):-1]
-        tokens = [t.strip() for t in inner.split("; ") if t.strip()]
-        return bool(tokens) and all(t == needle for t in tokens)
-    return body.startswith(exp_s)
+    if isinstance(exp, dict):
+        return got.keys() == exp.keys() and all(_t17_exact_equal(got[k], exp[k]) for k in exp)
+    if isinstance(exp, list):
+        return len(got) == len(exp) and all(_t17_exact_equal(a, b) for a, b in zip(got, exp))
+    return got == exp
+
+
+def _t17_get_path(obj: Any, path: tuple[str | int, ...]) -> tuple[bool, Any]:
+    cur = obj
+    for part in path:
+        if isinstance(part, str):
+            if not isinstance(cur, dict) or part not in cur:
+                return False, None
+            cur = cur[part]
+        else:
+            if not isinstance(cur, list) or not (0 <= part < len(cur)):
+                return False, None
+            cur = cur[part]
+    return True, cur
+
+
+def _t17_set_path(obj: Any, path: tuple[str | int, ...], val: Any) -> None:
+    cur = obj
+    for part in path[:-1]:
+        cur = cur[part]
+    cur[path[-1]] = val
+
+
+def _t17_restored_settings(req_rn: Any, first_photon: int, job_photons: int) -> dict[str, Any]:
+    return {
+        "seed": planned_seed(17),
+        "runNumber": req_rn,
+        "first_photon": first_photon,
+        "job_photons": job_photons,
+        "startEnergy": float(np.float32(510.99891)),
+        "cutoff": 10,
+        "beamSize": 10,
+        "gap": float(np.float32(0.1)),
+        "face": [0, 0, 0],
+        "photons": 1_000_000,
+        "direction": [0, 0, 1],
+        "unused": 0,
+    }
+
+
+def _t17_run_spec(reverse: bool, photons_per_job: int = 200_000) -> dict[str, Any]:
+    return {
+        "id": "17_stub",
+        "settings": {
+            "seed": planned_seed(17),
+            "photons": 1_000_000,
+            "photonsPerJob": photons_per_job,
+            "startEnergy": 510.99891,
+            "cutoff": 10.0,
+            "beamSize": 10.0,
+            "face": [0.0, 0.0, 0.0],
+            "direction": [0.0, 0.0, 1.0],
+            "reverseJobs": reverse,
+        },
+    }
 
 
 def judge_stub_t17_case(entry: Any, stub_engine_shader_sha: str) -> tuple[bool, list[str], list[str]]:
-    """Point 10 & 16: judge each Test 17 stub case using Python verify_engine_run_meta on real recorded data."""
+    """Point 10 & 16: a wrong case is a right answer with exactly its listed mistakes.
+    Put the right values back and verify_engine_run_meta must pass with zero errors."""
     if not isinstance(entry, dict):
         return False, ["missing_entry"], []
     name = str(entry.get("name", ""))
     spec_meta = STUB_T17_CASE_SPECS.get(name)
     if spec_meta is None:
         return False, [f"unknown_case:{name}"], []
-    run_spec = {
-        "id": "17_stub",
-        "settings": {
-            "seed": planned_seed(17),
-            "photons": 1_000_000,
-            "photonsPerJob": 200_000,
-            "startEnergy": 510.99891,
-            "cutoff": 10.0,
-            "beamSize": 10.0,
-            "face": [0.0, 0.0, 0.0],
-            "direction": [0.0, 0.0, 1.0],
-            "reverseJobs": bool(spec_meta["reverse"]),
-        },
-    }
-    meta_errs = verify_engine_run_meta(run_spec, entry.get("run"), stub_engine_shader_sha)
-    got_pass = len(meta_errs) == 0
+    run_obj = entry.get("run")
+    asked_spec = _t17_run_spec(bool(spec_meta["reverse"]))
+    meta_errs = verify_engine_run_meta(asked_spec, run_obj, stub_engine_shader_sha)
     judge_errs: list[str] = []
     if spec_meta["expect_pass"]:
-        if not got_pass:
+        if meta_errs:
             judge_errs.append(f"right_case_failed: {'; '.join(meta_errs)}")
-    else:
-        if got_pass:
-            judge_errs.append("mutant_passed_verify_engine_run_meta")
-        else:
-            exp_list = list(spec_meta["expected_errors"])
-            unmatched_got = list(meta_errs)
-            missing_exp: list[Any] = []
-            for exp_item in exp_list:
-                hit_idx = next((i for i, m in enumerate(unmatched_got) if _t17_error_matches(m, exp_item)), None)
-                if hit_idx is None:
-                    missing_exp.append(exp_item)
-                else:
-                    unmatched_got.pop(hit_idx)
-            if missing_exp or unmatched_got:
-                judge_errs.append(
-                    f"unexpected_errors(missing={missing_exp}, extra={unmatched_got}, got={meta_errs})"
-                )
+        return len(judge_errs) == 0, judge_errs, meta_errs
+
+    if not meta_errs:
+        judge_errs.append("mutant_passed_verify_engine_run_meta")
+    wrong_items = spec_meta["wrong"]
+    for path, wrong_val, _ in wrong_items:
+        found, got_val = _t17_get_path(run_obj, path)
+        if not found:
+            judge_errs.append(f"missing_wrong_path:{path}")
+        elif not _t17_exact_equal(got_val, wrong_val):
+            judge_errs.append(f"wrong_value_mismatch:{path}")
+    if isinstance(run_obj, dict) and not judge_errs:
+        fixed_run = copy.deepcopy(run_obj)
+        req_rn = fixed_run.get("requested_run_number")
+        for path, _, right_val in wrong_items:
+            if isinstance(right_val, tuple) and len(right_val) == 3 and right_val[0] == "restore_settings":
+                val_to_set: Any = _t17_restored_settings(req_rn, right_val[1], right_val[2])
+            else:
+                val_to_set = copy.deepcopy(right_val)
+            _t17_set_path(fixed_run, path, val_to_set)
+        actual_spec = _t17_run_spec(
+            bool(spec_meta.get("actual_reverse", spec_meta["reverse"])),
+            int(spec_meta.get("actual_photons_per_job", 200_000)),
+        )
+        fixed_errs = verify_engine_run_meta(actual_spec, fixed_run, stub_engine_shader_sha)
+        if fixed_errs:
+            judge_errs.append(f"restored_run_failed: {'; '.join(fixed_errs)}")
     return len(judge_errs) == 0, judge_errs, meta_errs
 
 

@@ -119,6 +119,7 @@ from checks import (
     judge_stub_t17_case,
     judge_stub_t22_mutant,
     kn_cdf_edges,
+    load_layout_json,
     parse_canonical_uint_str,
     planned_seed,
     spec_to_run_settings,
@@ -350,6 +351,17 @@ def _load_engine_table_bin() -> np.ndarray:
     if len(raw) != 2048:
         raise RuntimeError(f"engine/table.bin has wrong length {len(raw)} bytes (expected 2048)")
     return np.frombuffer(raw, dtype="<f4").copy()
+
+
+def _read_engine_text(name: str) -> str:
+    """Read a text file from engine/ without leaking a full path on failure."""
+    p = REPO_ROOT / "engine" / name
+    if not p.is_file():
+        raise ValueError(f"Missing engine/{name}")
+    try:
+        return p.read_text(encoding="utf-8")
+    except Exception as exc:
+        raise ValueError(f"engine/{name}:read_error:{type(exc).__name__}") from None
 
 
 def _build_t11a_binary_blobs(seed: int) -> tuple[list[list[float]], dict[str, bytes]]:
@@ -838,6 +850,7 @@ def _build_small_plan(
     functions_wgsl: str,
     table: np.ndarray,
     *,
+    layout: dict[str, int] | None = None,
     t1_seed_override: int | None = None,
     small_only: list[str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, bytes]]:
@@ -851,7 +864,7 @@ def _build_small_plan(
         k = [int(v) for v in rng.integers(0, 2**32, size=2, dtype=np.uint64)]
         t1_inputs.append({"c": c, "k": k})
 
-    layout = json.loads((REPO_ROOT / "engine" / "layout.json").read_text(encoding="utf-8"))
+    layout_obj = layout if layout is not None else load_layout_json(REPO_ROOT / "engine" / "layout.json")
     seed_t11 = planned_seed(11)
     need_t11 = (small_only is None) or ("11a" in small_only)
     t11_dirs: list[list[float]] = []
@@ -864,7 +877,7 @@ def _build_small_plan(
         "mode": mode,
         "table": table.tolist(),
         "table_sha256": table_sha256(table),
-        "layout": layout,
+        "layout": layout_obj,
         "functions_wgsl": functions_wgsl,
         "shaders": _load_small_shaders(),
         "t1_inputs": t1_inputs,
@@ -1499,7 +1512,7 @@ def cmd_stub() -> int:
         **meta,
         "test": "job_time_shader_text",
         "name": "job_time shaderText() exact match and run() call count checks (gap 25)",
-        "seed": 0,
+        "seed": planned_seed(9),
         "control_shader_sha256": stub_eng_sha,
         "errors": jtst_errs,
         "results": resp.get("job_time_shader_text_checks"),
@@ -1510,7 +1523,7 @@ def cmd_stub() -> int:
         **meta,
         "test": "record_read_errors",
         "name": "runEngineJob record read error with and without filler (point 2)",
-        "seed": 0,
+        "seed": planned_seed(9),
         "control_shader_sha256": stub_eng_sha,
         "errors": rre_errs,
         "results": resp.get("record_read_error_checks"),
@@ -1677,6 +1690,8 @@ def _run_small_suite(*, prefix: str = "small", only: list[str] | None = None, t1
     exp_table = load_table()
     try:
         gpu_table = _load_engine_table_bin()
+        layout = load_layout_json(REPO_ROOT / "engine" / "layout.json")
+        fn_wgsl = _read_engine_text("functions.wgsl")
     except Exception as exc:
         _emit_and_save(f"{prefix}_ERROR", {
             "command": prefix, "commit": commit, "driver": driver,
@@ -1684,9 +1699,10 @@ def _run_small_suite(*, prefix: str = "small", only: list[str] | None = None, t1
             "status": "FAIL",
         })
         return 1, False
-    fn_wgsl = (REPO_ROOT / "engine" / "functions.wgsl").read_text(encoding="utf-8")
     mode = "small_one" if only is not None else "small"
-    plan, bin_routes = _build_small_plan(mode, fn_wgsl, gpu_table, t1_seed_override=t1_seed_override, small_only=only)
+    plan, bin_routes = _build_small_plan(
+        mode, fn_wgsl, gpu_table, layout=layout, t1_seed_override=t1_seed_override, small_only=only
+    )
     resp = _run_in_chrome(plan, timeout_s=600, binary_routes=bin_routes)
     chrome = resp.get("chrome")
     h_errs = check_harness_response_ok(resp)
@@ -1933,6 +1949,9 @@ def _run_engine_suite(tests_to_run: str) -> int:
     exp_table = load_table()
     try:
         gpu_table = _load_engine_table_bin()
+        layout = load_layout_json(REPO_ROOT / "engine" / "layout.json")
+        fn_wgsl = _read_engine_text("functions.wgsl")
+        eng_wgsl = _read_engine_text("engine.wgsl")
     except Exception as exc:
         _emit_and_save(f"{tests_to_run}_ERROR", {
             "command": tests_to_run, "commit": commit, "driver": driver,
@@ -1940,14 +1959,6 @@ def _run_engine_suite(tests_to_run: str) -> int:
             "status": "FAIL",
         })
         return 1
-    eng_wgsl_path = REPO_ROOT / "engine" / "engine.wgsl"
-    fn_wgsl_path = REPO_ROOT / "engine" / "functions.wgsl"
-    if not eng_wgsl_path.exists() or not fn_wgsl_path.exists():
-        print("Missing engine/functions.wgsl or engine/engine.wgsl", file=sys.stderr)
-        return 1
-    eng_wgsl = eng_wgsl_path.read_text(encoding="utf-8")
-    fn_wgsl = fn_wgsl_path.read_text(encoding="utf-8")
-    layout = json.loads((REPO_ROOT / "engine" / "layout.json").read_text(encoding="utf-8"))
     exp_shader_sha = _expected_final_shader_sha256(layout, fn_wgsl, eng_wgsl)
     j_size = _read_photons_per_job()
 
@@ -2319,6 +2330,9 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
     exp_table = load_table()
     try:
         gpu_table = _load_engine_table_bin()
+        layout = load_layout_json(REPO_ROOT / "engine" / "layout.json")
+        fn_wgsl = _read_engine_text("functions.wgsl")
+        eng_wgsl = _read_engine_text("engine.wgsl")
     except Exception as exc:
         _emit_and_save(f"{prefix}_t{test_id}_ERROR", {
             "command": prefix, "test": test_id, "seed": seed,
@@ -2326,9 +2340,6 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
             "error": str(exc), "status": "FAIL",
         })
         return 1
-    eng_wgsl = (REPO_ROOT / "engine" / "engine.wgsl").read_text(encoding="utf-8")
-    fn_wgsl = (REPO_ROOT / "engine" / "functions.wgsl").read_text(encoding="utf-8")
-    layout = json.loads((REPO_ROOT / "engine" / "layout.json").read_text(encoding="utf-8"))
     exp_shader_sha = _expected_final_shader_sha256(layout, fn_wgsl, eng_wgsl)
     j_size = _read_photons_per_job()
 
