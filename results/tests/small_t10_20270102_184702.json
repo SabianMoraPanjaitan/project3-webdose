@@ -1,0 +1,20 @@
+{
+  "command": "small",
+  "test": "10",
+  "name": "Scatter angle",
+  "seed": 2001000,
+  "shader_sha256": "0c683d15930b0ef58789e79a3e2c2c5433994ef3d2d40cabd24fe718e5231d3f",
+  "commit": "eaa1af5",
+  "engine_js_sha256": "90a29120b4f8bcaca93651dbb2647593f2b2df195d5d956d0caa171141c0fd7f",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0",
+  "measured": "chi2=58.52, e_rel=0.000018%, bad_ok=0",
+  "inputs": {},
+  "status": "PASS"
+}

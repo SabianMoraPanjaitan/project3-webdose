@@ -3284,3 +3284,53 @@ Sabian ran a cloud review (`/code-review ultra`, several Claude agents) on a sep
 **Missed by Claude:** the check of step 5 only compared the engine with the methodology, and not with what older browsers can do.
 
 No limit changes, and no test changes.
+
+## 2027-01-02 18:48 · Step 5, try 2 · builder, Claude Opus 5.6, low effort
+- Prompt: step-05_v2
+- Result: PASS. `quick` gave exit code 0 and 35 files with PASS, from commit `eaa1af5`. Run twice, both times everything passed.
+- Fix 1, `checkTable` (rule, 7.5: "wrong table hash" is refused). Before, line 63: `if (digest.toHex() !== expected) throw ...`. After, lines 63 and 64: `const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");` and `if (hex !== expected) throw ...`, with the same error.
+- Fix 2, loading (rules, 5: the `const` lines, "then `functions.wgsl`, then `engine.wgsl`, both unchanged and with nothing in between". 9.1: "keeps nothing between two calls"):
+  - Before: line 119 loaded `layout.json`, line 120 called `shaderText()`, and lines 177 to 181 loaded `layout.json` again and then the two WGSL files one after the other.
+  - After: line 120 is `const { layout, code } = await loadShader();`. `loadShader()`, lines 176 to 183, loads the three files at the same time with one `Promise.all` and puts the text together. `shaderText()`, lines 185 to 187, only gives its `code`. Nothing is kept outside the functions. The order in `run()` is the same.
+- SHA-256 of the final shader, in all 25 `quick_` files of both runs: `324d26cbf3694915b2a29b38bdc2ffdf92f920be97e55b72edc7d988dad729cf`, as it has to be
+- Numbers, from the second run (`results/tests/<name>_20270102_184756.json`, small tests `..._184751.json`. First run: `..._184708.json` and `..._184702.json`). Test 8 draws a new secret seed each time, so both runs are given where they differ:
+
+| Test | Measured | Limit | File |
+|---|---|---|---|
+| 1 Philox | 0 wrong of 3 official and 4,096 random | 0 | `small_t1` |
+| 2 `unit` | 5.96046448e-08 and 0.99999994, test says exact | 2^-24 and 1 - 2^-24 | `small_t2` |
+| 3 `log` 0.5 to 2, elsewhere | 1.74e-07. 3.33 ULP (`unit`), 1.87 ULP (energies) | 2^-21 = 4.77e-07. 4 ULP | `small_t3` |
+| 3 `exp` | 0.609 of the limit | 3 + 2 times \|x\| ULP | `small_t3` |
+| 3 sine, cosine | 3.45e-07, 3.98e-07 | 2^-11 = 4.88e-04 | `small_t3` |
+| 3 division, `inverseSqrt` | 1.96 ULP, 1.33 ULP | 2.5 ULP, 2 ULP | `small_t3` |
+| 4 table | 0 different, halfway 0.00032%, 10 keV 0.00001%, 512 keV 0.00013% | 0, 0.002%, 0.01%, 0.01% | `small_t4` |
+| 5 dose counter | all exact | exact | `small_t5` |
+| 6 photon numbers | 0 wrong of 4,194,304 | 0 | `small_t6` |
+| 7 start square | 0 outside, chi-square 114.86 | 0, below 180.8 | `small_t7` |
+| 10 scatter angle | chi-square 58.52, energy 0.000018%, 0 false | below 111.1, 0.0005%, 0 | `small_t10` |
+| 11 a) | old · new 0.000001, parts 0.000000 (as printed), chi-square 53.62 | 0.0005, 0.001, below 89.9 | `small_t11a` |
+| 15 a) | 22, 18, 6, 21, 2, 17, 21, 23, 2, test says exact | exactly the right number | `small_t15a` |
+| The nine `check` calls | 9/9 exact | each exactly once | `quick_t15_static` |
+| Numbers without a source | 0 | 0 | `quick_tconstants` |
+| 14, rules of 9.2 | OK in all 11 runs | exactly true | the 11 `quick_t14_...` files |
+| 8 a) 510.99891 keV | words 14 and 15: 0 photons different. Start 1.19e-07 cm. Path and place 0.037 of the limit (first run), 0.049 (second). Cosine 0. Direction 3.18e-07, 3.27e-07. Slice and type: 0 wrong | 20. 0.00001. 1. 0.00001. 0.001. 0 | `quick_t8a` |
+| 8 b) 30 keV | 0 different. Start 0. Path and place 0.013, 0.015. Cosine 0. Direction 3.09e-07, 3.12e-07. 0 wrong | same | `quick_t8b` |
+| 8 c) 511 keV, tilted | 0 different. Start 2.38e-07. Path 0.037, 0.049. Place 0.032, 0.058. Cosine 0. Direction 3.02e-07, 3.09e-07. 0 wrong | same | `quick_t8c` |
+| 8, word 0 | part of the PASS, no number of its own in the file | exact | `quick_t8a`, `b`, `c` |
+| 11 b) | 0.000000 (as printed), 949 photons | 0.0005 | `quick_t11b` |
+| 15 b) direction 1.2 | word 2266 = 823, finished = 177, 0 photons different | 700 to 950, sum 1,000, 20 | `quick_t15b` |
+| 15 b) 5 keV and table of 5 | part of the PASS, no number of their own in the file | word = 1,000, rest 0 | `quick_t15b` |
+| 15 c) | 0.0000% | 0.5% | `quick_t15c` |
+| 16 a) | OK | the row of test 16 | `quick_t16a` |
+| 16 b), 16 c) | 74 and 60 photons without a hit | 130 | `quick_t16b`, `quick_t16c` |
+| 16 d) | slices 0.0004%, side profiles 0.0138%, picture 0.0016%, 0 wrong zeros | 0.1%, 0.5%, 0.5%, 0 | `quick_t16d` |
+| 17 short | all identical | identical | `quick_t17s` |
+| 22 | OK, all 37 refusals and the six error scopes | all | `quick_t22` |
+
+- Files changed: `engine/engine.ts`, 70 result files, `LOG.md`
+- Commands: `tsc -p .`: no error. `grep -c toHex engine/engine.ts`: `0`. `git diff --stat`: only `engine/engine.ts`, 13 lines added, 7 removed. `build/check_engine.py`: `True 0 error(s)`, file deleted afterwards. `python tests/run.py quick` (twice): exit 0, about 40 s for the first one.
+- Failed on the way: nothing. No test failed.
+- Not checked: no older browser was tried, only Chrome 159. That each file is loaded exactly once follows from the code, the requests weren't counted. The graphics driver may keep its own shader cache. Before the first run the charger was in, the screen wasn't locked and the computer was quiet. I didn't see the Chrome window itself.
+- Questions: none
+- Time: 3 min · Usage: before unknown, after unknown, cost unknown
+- Next: Sabian pushes, then the orchestrator scores this report. After a PASS: step 5b, the second lock (Sabian).
