@@ -86,7 +86,7 @@ from checks import (
     check_test9_no_hit,
     test9_counters_status,
     check_test10_summary,
-    check_test11a_summary,
+    check_test11a_harness,
     check_test11b_engine,
     check_test12_hits,
     check_test13_cutoff,
@@ -107,6 +107,8 @@ from checks import (
     extract_device_test_shader_hashes,
     judge_job_time_result,
     judge_stub_harness_mutant,
+    judge_stub_job_time_shader_text_checks,
+    judge_stub_record_read_error_checks,
     judge_stub_shader_text_checks,
     judge_stub_t2_mutant,
     judge_stub_t3_mutant,
@@ -551,7 +553,7 @@ def _verify_lock_and_copy() -> None:
             p = REPO_ROOT / rel
             if not p.is_file() or sha256_file(p) != exp_sha:
                 raise RuntimeError(f"commit.txt mismatch: {rel}")
-        # Verify every copied file (except __pycache__ / *.pyc) is in commit.txt, and no extra files exist in engine/ or tests/
+        # Verify every copied file (except __pycache__/) is in commit.txt, and no extra files exist in engine/ or tests/
         expected_rels: set[str] = set()
         for item in COPY_ITEMS:
             src = REPO_ROOT / item
@@ -559,7 +561,7 @@ def _verify_lock_and_copy() -> None:
                 raise RuntimeError(f"commit.txt missing copied item on disk: {item}")
             if src.is_dir():
                 for p in src.rglob("*"):
-                    if p.is_file() and "__pycache__" not in p.parts and not p.name.endswith(".pyc"):
+                    if p.is_file() and "__pycache__" not in p.parts:
                         expected_rels.add(p.relative_to(REPO_ROOT).as_posix())
             else:
                 expected_rels.add(src.relative_to(REPO_ROOT).as_posix())
@@ -1019,16 +1021,9 @@ def _verify_small_results(
             out.append(_apply_small_guards("10", sm["t10"], check_test10_summary(list(sm["t10"]["energyStats"]))))
 
     if want("11a"):
-        if "t11a" not in sm or not isinstance(sm["t11a"], dict):
-            out.append(check_test11a_summary(float("nan"), float("nan"), float("nan")))
-        else:
-            t11 = sm["t11a"]
-            nz_raw = t11.get("nearNzChi2")
-            if "nearNzChi2" not in t11:
-                cr11 = CheckResult("11a", "Direction (small)", False, "dot<=0.0005; comp<=0.001; chi2<89.9", "missing nearNzChi2", "all within limits")
-            else:
-                cr11 = check_test11a_summary(t11.get("worstDot"), t11.get("worstComp"), t11.get("worstChi2"), near_nz_chi2=nz_raw)
-            out.append(_apply_small_guards("11a", t11, cr11))
+        t11 = sm.get("t11a")
+        cr11 = check_test11a_harness(t11)
+        out.append(_apply_small_guards("11a", t11, cr11) if isinstance(t11, dict) else cr11)
 
     if want("15a"):
         if "t15a" not in sm or not isinstance(sm["t15a"], dict):
@@ -1328,6 +1323,8 @@ def cmd_stub() -> int:
         tuple(STUB_T22_MUTANT_SPECS.keys()),
     )
     st_ok, st_errs = judge_stub_shader_text_checks(resp.get("shader_text_checks"), stub_eng_sha)
+    jtst_ok, jtst_errs = judge_stub_job_time_shader_text_checks(resp.get("job_time_shader_text_checks"))
+    rre_ok, rre_errs = judge_stub_record_read_error_checks(resp.get("record_read_error_checks"))
     t22_mut_checks = []
     if isinstance(raw_t22_muts, list):
         for m in raw_t22_muts:
@@ -1394,6 +1391,8 @@ def cmd_stub() -> int:
         and small_muts_ok
         and harness_muts_ok
         and st_ok
+        and jtst_ok
+        and rre_ok
         and t17_all_ok
         and t22_all_ok
     )
@@ -1495,6 +1494,28 @@ def cmd_stub() -> int:
         "results": resp.get("shader_text_checks"),
         "status": "PASS" if st_ok else "FAIL",
         "expected": "right PASS, extra LF FAIL, throws FAIL",
+    })
+    _emit_and_save("stub_job_time_shader_text", {
+        **meta,
+        "test": "job_time_shader_text",
+        "name": "job_time shaderText() exact match and run() call count checks (gap 25)",
+        "seed": 0,
+        "control_shader_sha256": stub_eng_sha,
+        "errors": jtst_errs,
+        "results": resp.get("job_time_shader_text_checks"),
+        "status": "PASS" if jtst_ok else "FAIL",
+        "expected": "right run_calls=1 ok=True, extra LF run_calls=0 ok=False, throws run_calls=0 ok=False",
+    })
+    _emit_and_save("stub_record_read_errors", {
+        **meta,
+        "test": "record_read_errors",
+        "name": "runEngineJob record read error with and without filler (point 2)",
+        "seed": 0,
+        "control_shader_sha256": stub_eng_sha,
+        "errors": rre_errs,
+        "results": resp.get("record_read_error_checks"),
+        "status": "PASS" if rre_ok else "FAIL",
+        "expected": "result + scopeError present, no record, fillerFound null/true",
     })
     _emit_and_save("stub_t22", {
         **meta,
@@ -3130,6 +3151,14 @@ def _run_missing_b1_or_hidden(
             state["rules"] = [other_err_kind or "missing_requested_run_number"]
             return 409, {"stop": True, "reason": "missing_requested_run_number"}
 
+        # Section 11.1 (point 39, Sabian 2 Jan 2027): NaN or Inf in record decimal words of a complete result -> attempt failed, even if another error also occurred (no numbers in rule text)
+        if check_record_finite(ro.record):
+            fail_tag = f"run {i}: record_non_finite"
+            _write_attempt_failed(eng_dir, i, [fail_tag])
+            state["outcome"] = "failed"
+            state["rules"] = [fail_tag]
+            return 422, {"stop": True, "reason": "record_non_finite"}
+
         # 9.2 holds, but any GPU or external error -> NOT FINISHED without failed.json, run NOT saved (7.5)
         if has_gpu_err or has_ext_err:
             state["outcome"] = "not_finished"
@@ -3154,14 +3183,6 @@ def _run_missing_b1_or_hidden(
             state["outcome"] = "not_finished"
             state["rules"] = [_sanitize_meta_error_kind(m_errs)]
             return 409, {"stop": True, "reason": "meta_failed"}
-
-        # Section 11.1 (point 39, Sabian 2 Jan 2027): NaN or Inf in record decimal words of a complete result -> attempt failed (no numbers in rule text)
-        if check_record_finite(ro.record):
-            fail_tag = f"run {i}: record_non_finite"
-            _write_attempt_failed(eng_dir, i, [fail_tag])
-            state["outcome"] = "failed"
-            state["rules"] = [fail_tag]
-            return 422, {"stop": True, "reason": "record_non_finite"}
 
         obj = _run_output_to_b1_json(
             ro,

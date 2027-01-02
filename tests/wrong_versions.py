@@ -46,6 +46,8 @@ from checks import (
     test9_counters_status,
     check_test10_scatter,
     check_test10_summary,
+    check_test11a_harness,
+    check_test11a_summary,
     check_test11a_turn,
     check_test11b_engine,
     check_test12_hits,
@@ -64,6 +66,8 @@ from checks import (
     extract_device_test_shader_hashes,
     judge_job_time_result,
     judge_stub_harness_mutant,
+    judge_stub_job_time_shader_text_checks,
+    judge_stub_record_read_error_checks,
     judge_stub_t2_mutant,
     judge_stub_t3_mutant,
     judge_stub_t6_mutant,
@@ -1573,6 +1577,71 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     ok_17w, je_17w, _ = judge_stub_t17_case(t17_clear_wrong, sha)
     outcomes.append(MutantOutcome("meta", "stub t17 clearBuffer mutant with other recorder error rejected (point 16)", True, False, ok_17w, "exact recorder error", "; ".join(je_17w), "FAIL"))
 
+    # Part 4 (point 10): dispatches encoded but submit([]) called
+    t17_sub_empty_ok = {
+        "name": "dispatches encoded but submit([]) called",
+        "run": {**good_data, "jobs": [{**good_jobs[0], "workgroups": -1, "workgroups_y": -1, "workgroups_z": -1, "dispatches": []}, *good_jobs[1:]]},
+    }
+    t17_sub_empty_wrong = {
+        "name": "dispatches encoded but submit([]) called",
+        "run": {**good_data, "jobs": [{**good_jobs[0], "workgroups": 1}, *good_jobs[1:]]},
+    }
+    ok_se, je_se, _ = judge_stub_t17_case(t17_sub_empty_ok, sha)
+    outcomes.append(MutantOutcome("meta", "RIGHT stub t17 submit([]) case accepted (point 10)", True, True, ok_se, "job[0] missing or invalid dispatches=[]", "OK" if ok_se else "; ".join(je_se), "PASS"))
+    ok_se_w, je_se_w, _ = judge_stub_t17_case(t17_sub_empty_wrong, sha)
+    outcomes.append(MutantOutcome("meta", "stub t17 submit([]) wrong error rejected (point 10)", True, False, ok_se_w, "exact dispatches=[] error", "; ".join(je_se_w), "FAIL"))
+    ok_se_e, je_se_e, _ = judge_stub_t17_case({"name": "dispatches encoded but submit([]) called", "run": {}}, sha)
+    outcomes.append(MutantOutcome("meta", "stub t17 submit([]) empty run rejected (point 10)", True, False, ok_se_e, "exact dispatches=[] error", "; ".join(je_se_e), "FAIL"))
+
+    # Part 4 (point 2): judge_stub_record_read_error_checks rejects empty, missing case, and missing field
+    good_rre = [
+        {
+            "name": "record read error without filler",
+            "result_b64": jt_res_b64,
+            "counters_text": jt_ctext,
+            "fillerFound": None,
+            "scopeError": "readback[validation]: destroyed buffer",
+            "deviceLost": False,
+            "uncapturedError": None,
+            "recorderError": None,
+        },
+        {
+            "name": "record read error with filler",
+            "result_b64": jt_res_b64,
+            "counters_text": jt_ctext,
+            "fillerFound": True,
+            "scopeError": "readback[validation]: destroyed buffer",
+            "deviceLost": False,
+            "uncapturedError": None,
+            "recorderError": None,
+        },
+    ]
+    ok_rre, je_rre = judge_stub_record_read_error_checks(good_rre)
+    outcomes.append(MutantOutcome("meta", "RIGHT stub record read error checks accepted (point 2)", True, True, ok_rre, "valid 2 cases", "OK" if ok_rre else "; ".join(je_rre), "PASS"))
+    for lbl_rre, obj_rre in (
+        ("stub record read error empty rejected (point 2)", []),
+        ("stub record read error missing 1 case rejected (point 2)", good_rre[:1]),
+        ("stub record read error missing fillerFound rejected (point 2)", [{k: v for k, v in good_rre[0].items() if k != "fillerFound"}, good_rre[1]]),
+    ):
+        ok_rr, je_rr = judge_stub_record_read_error_checks(obj_rre)
+        outcomes.append(MutantOutcome("meta", lbl_rre, True, False, ok_rr, "complete valid cases", "; ".join(je_rr), "FAIL"))
+
+    # Part 4 (gap 25): judge_stub_job_time_shader_text_checks rejects empty, missing case, and missing field
+    good_jtst = [
+        {"name": "RIGHT job_time shaderText", "ok": True, "error": None, "run_calls": 1},
+        {"name": "job_time shaderText with extra LF", "ok": False, "error": "shaderText() does not match expected final shader", "run_calls": 0},
+        {"name": "job_time shaderText throws", "ok": False, "error": "shaderText() threw: boom", "run_calls": 0},
+    ]
+    ok_jtst, je_jtst = judge_stub_job_time_shader_text_checks(good_jtst)
+    outcomes.append(MutantOutcome("meta", "RIGHT stub job_time shaderText checks accepted (gap 25)", True, True, ok_jtst, "valid 3 cases", "OK" if ok_jtst else "; ".join(je_jtst), "PASS"))
+    for lbl_jtst, obj_jtst in (
+        ("stub job_time shaderText empty rejected (gap 25)", []),
+        ("stub job_time shaderText missing 1 case rejected (gap 25)", good_jtst[:2]),
+        ("stub job_time shaderText missing run_calls rejected (gap 25)", [{k: v for k, v in good_jtst[0].items() if k != "run_calls"}, *good_jtst[1:]]),
+    ):
+        ok_jj, je_jj = judge_stub_job_time_shader_text_checks(obj_jtst)
+        outcomes.append(MutantOutcome("meta", lbl_jtst, True, False, ok_jj, "complete valid cases", "; ".join(je_jj), "FAIL"))
+
     # Points 35 & 36: canonical decimal integer text parser
     outcomes.append(MutantOutcome("meta", "RIGHT canonical uint strings ('0', '97999993000000')", True, True, parse_canonical_uint_str("0") == 0 and parse_canonical_uint_str("97999993000000") == 97999993000000, "canonical ASCII digits", "OK", "PASS"))
     for bad_lbl, bad_val in (
@@ -1944,22 +2013,30 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     add("10", "new energy off 0.001%", True, False, _eval_t10(energy_bias=1.00001))
     add("10", "1 of 16M returns ok=False", True, False, _eval_t10(force_fail_one=True))
     # Point 40: cosine outside [-1, 1] (and negative expected energy) must fail ONLY on bad_ok
-    def _eval_t10_cos_oob(bad_c: float, bad_e: float) -> CheckResult:
-        ph10 = np.arange(4_000_000, dtype=np.uint32)
-        seed10 = planned_seed(10)
-        c_l, e_l, ok_l = [], [], []
-        for E_i in TEST10_REQUIRED_ENERGIES:
-            ea = np.full(4_000_000, np.float32(E_i), dtype=np.float32)
-            cc, en, okk, _ = scatter_vec(ph10, 1, ea, seed10, "f32")
-            if E_i == 511.0:
-                cc[0] = np.float32(bad_c)
-                en[0] = np.float32(bad_e)
-                okk[0] = True
-            c_l.append(cc); e_l.append(en); ok_l.append(okk)
-        return check_test10_scatter(list(TEST10_REQUIRED_ENERGIES), c_l, e_l, ok_l)
-    r10_c3 = _eval_t10_cos_oob(3.0, 511.0)
-    r10_c15_e = 511.0 / (1.0 + (511.0 / ELECTRON_MASS_KEV) * (1.0 - 1.5))
-    r10_c15 = _eval_t10_cos_oob(1.5, r10_c15_e)
+    # Compute the 16M scatter photons once, then flip one photon for each check
+    ph10 = np.arange(4_000_000, dtype=np.uint32)
+    seed10 = planned_seed(10)
+    c_l10, e_l10, ok_l10 = [], [], []
+    for E_i in TEST10_REQUIRED_ENERGIES:
+        ea = np.full(4_000_000, np.float32(E_i), dtype=np.float32)
+        cc, en, okk, _ = scatter_vec(ph10, 1, ea, seed10, "f32")
+        c_l10.append(cc); e_l10.append(en); ok_l10.append(okk)
+    idx_511 = list(TEST10_REQUIRED_ENERGIES).index(511.0)
+    orig_c0, orig_e0, orig_ok0 = c_l10[idx_511][0], e_l10[idx_511][0], ok_l10[idx_511][0]
+    try:
+        c_l10[idx_511][0] = np.float32(3.0)
+        e_l10[idx_511][0] = np.float32(511.0)
+        ok_l10[idx_511][0] = True
+        r10_c3 = check_test10_scatter(list(TEST10_REQUIRED_ENERGIES), c_l10, e_l10, ok_l10)
+        r10_c15_e = 511.0 / (1.0 + (511.0 / ELECTRON_MASS_KEV) * (1.0 - 1.5))
+        c_l10[idx_511][0] = np.float32(1.5)
+        e_l10[idx_511][0] = np.float32(r10_c15_e)
+        ok_l10[idx_511][0] = True
+        r10_c15 = check_test10_scatter(list(TEST10_REQUIRED_ENERGIES), c_l10, e_l10, ok_l10)
+    finally:
+        c_l10[idx_511][0] = orig_c0
+        e_l10[idx_511][0] = orig_e0
+        ok_l10[idx_511][0] = orig_ok0
     c3_only_badok = (not r10_c3.passed) and ("bad_ok=1" in r10_c3.measured)
     c15_only_badok = (not r10_c15.passed) and ("bad_ok=1" in r10_c15.measured)
     add("10", "cos=3 with E=511 fails on bad_ok (point 40)", True, False, CheckResult("10", "cos=3 E=511", not c3_only_badok, r10_c3.limit, r10_c3.measured, "FAIL on bad_ok=1"))
@@ -1993,10 +2070,10 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     dz_p20 = np.ones(n_p20, dtype=np.float32)
     # Biased phi=0 at |c|=0.9999995 -> previously excluded (chi2=0 PASS), now caught (chi2>>89.9 FAIL)!
     gx_b, gy_b, gz_b, _ = turn_vec(dx_p20, dy_p20, dz_p20, c_p20, np.zeros(n_p20, dtype=np.float32), "f32")
-    add("11a", "near-pole |cos|=0.9999995 biased phi caught", True, False, check_test11a_turn([(0.0, 0.0, 1.0)], [c_p20], [np.zeros(n_p20, dtype=np.float32)], [(gx_b, gy_b, gz_b)]))
+    add("11a", "near-pole |cos|=0.9999995 biased phi caught", True, False, check_test11a_turn([(0.0, 0.0, 1.0)], [c_p20], [np.zeros(n_p20, dtype=np.float32)], [(gx_b, gy_b, gz_b)], allow_no_near_nz=True))
     # Uniform phi at |c|=0.9999995 -> still PASS
     gx_u, gy_u, gz_u, _ = turn_vec(dx_p20, dy_p20, dz_p20, c_p20, phi_p20, "f32")
-    add("11a", "RIGHT near-pole |cos|=0.9999995 uniform phi", True, True, check_test11a_turn([(0.0, 0.0, 1.0)], [c_p20], [phi_p20], [(gx_u, gy_u, gz_u)]))
+    add("11a", "RIGHT near-pole |cos|=0.9999995 uniform phi", True, True, check_test11a_turn([(0.0, 0.0, 1.0)], [c_p20], [phi_p20], [(gx_u, gy_u, gz_u)], allow_no_near_nz=True))
 
     # Point 41: azimuth bias ONLY in the 100,000 near -z batch (passes dot and comp, fails ONLY on chi2!)
     n_nz41 = 100_000
@@ -2036,6 +2113,15 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     r_41_ok = check_test11a_turn([(dxa41, dya41, dza41)], [cnz41], [phinz41], [(gx41r, gy41r, gz41r)])
     add("11a", "RIGHT near -z batch uniform phi (point 41)", True, True, r_41_ok)
     add("11a", "near -z biased phi caught by chi2 only (point 41)", True, False, r_41)
+    # Point 41: harness nearNzChi2 must be present and a finite number (missing, null, text, bool, 95.05 all FAIL)
+    add("11a", "RIGHT nearNzChi2=34.44 accepted (point 41)", True, True, check_test11a_harness({"worstDot": 0.0, "worstComp": 0.0, "worstChi2": 30.0, "nearNzChi2": 34.44}))
+    add("11a", "nearNzChi2 missing rejected (point 41)", True, False, check_test11a_harness({"worstDot": 0.0, "worstComp": 0.0, "worstChi2": 30.0}))
+    add("11a", "nearNzChi2 null rejected (point 41)", True, False, check_test11a_harness({"worstDot": 0.0, "worstComp": 0.0, "worstChi2": 30.0, "nearNzChi2": None}))
+    add("11a", "nearNzChi2 text rejected (point 41)", True, False, check_test11a_harness({"worstDot": 0.0, "worstComp": 0.0, "worstChi2": 30.0, "nearNzChi2": "34.44"}))
+    add("11a", "nearNzChi2 true rejected (point 41)", True, False, check_test11a_harness({"worstDot": 0.0, "worstComp": 0.0, "worstChi2": 30.0, "nearNzChi2": True}))
+    add("11a", "nearNzChi2 false rejected (point 41)", True, False, check_test11a_harness({"worstDot": 0.0, "worstComp": 0.0, "worstChi2": 30.0, "nearNzChi2": False}))
+    add("11a", "nearNzChi2=95.05 rejected (point 41)", True, False, check_test11a_harness({"worstDot": 0.0, "worstComp": 0.0, "worstChi2": 30.0, "nearNzChi2": 95.05}))
+    add("11a", "omitting near_nz_chi2 in summary rejected (point 41)", True, False, check_test11a_summary(0.0, 0.0, 30.0))
 
     # --- Test 11b: Direction engine (200k tilted 30 deg to x) ---
     d30 = (0.5, 0.0, math.sqrt(3.0) / 2.0)

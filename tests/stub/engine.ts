@@ -31,6 +31,7 @@ export type StubVariant =
   | "second_uniform_buffer"
   | "mapped_uniform_buffer"
   | "indirect_dispatch"
+  | "submit_empty"
   | "missing_energy_check"
   | "missing_nan_check"
   | "square_only_x"
@@ -420,7 +421,12 @@ export async function runWithVariant(
       pass.dispatchWorkgroups(wgs, wgy, 1);
     }
     pass.end();
-    device.queue.submit([enc.finish()]);
+    if (variant === "submit_empty") {
+      enc.finish();
+      device.queue.submit([]);
+    } else {
+      device.queue.submit([enc.finish()]);
+    }
     await popScopes("submit");
   }
 

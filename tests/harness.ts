@@ -1683,9 +1683,13 @@ async function verifyShaderText(
   }
 }
 
-async function assertFinalShaderText(plan: HarnessPlan): Promise<void> {
-  const expFinalShader = layoutConsts(plan.layout) + plan.functions_wgsl + (plan.engine_wgsl ?? "");
-  const stChk = await verifyShaderText(RealEngine.shaderText, expFinalShader);
+async function assertFinalShaderText(
+  plan: HarnessPlan,
+  shaderTextFn: () => Promise<string> = RealEngine.shaderText,
+  expectedShaderOverride?: string
+): Promise<void> {
+  const expFinalShader = expectedShaderOverride ?? (layoutConsts(plan.layout) + plan.functions_wgsl + (plan.engine_wgsl ?? ""));
+  const stChk = await verifyShaderText(shaderTextFn, expFinalShader);
   if (!stChk.ok) {
     throw new Error(stChk.error ?? "shaderText() verification failed");
   }
@@ -1907,6 +1911,7 @@ async function runStubTest17Checks(
   await runCase("second uniform buffer created", "second_uniform_buffer", false);
   await runCase("mappedAtCreation uniform buffer", "mapped_uniform_buffer", false);
   await runCase("dispatchWorkgroupsIndirect used", "indirect_dispatch", false);
+  await runCase("dispatches encoded but submit([]) called", "submit_empty", false);
 
   return results;
 }
@@ -1915,7 +1920,8 @@ async function runEngineJob(
   device: GPUDevice,
   plan: HarnessPlan,
   spec: NonNullable<HarnessPlan["engine_runs"]>[number],
-  uncapturedErrors: string[]
+  uncapturedErrors: string[],
+  engineRunFn: (d: GPUDevice, t: Float32Array, s: Settings) => Promise<{ result: GPUBuffer; record: GPUBuffer }> = RealEngine.run
 ): Promise<Record<string, unknown>> {
   const tableArr = new Float32Array(spec.custom_table ?? plan.table);
   // Point 7: fresh browser-drawn runNumber for EVERY call of run() and every direct start
@@ -1989,7 +1995,7 @@ async function runEngineJob(
   }
   const w = wrapDevice(device);
   const runSettings: Settings = { ...spec.settings, runNumber: reqRunNumber };
-  const { result, record } = await RealEngine.run(w.wrapped, tableArr, runSettings);
+  const { result, record } = await engineRunFn(w.wrapped, tableArr, runSettings);
   await w.flushShaders();
   let rRes: { data: Uint32Array; fillerFound: boolean; deviceLost: boolean; scopeErrors: string[] };
   let rRec: { data: Uint32Array; fillerFound: boolean; deviceLost: boolean; scopeErrors: string[] } | null = null;
@@ -2016,7 +2022,6 @@ async function runEngineJob(
   const lost = await isDeviceLost(device);
   const allScopeErrs = [...w.observedScopeErrors, ...rRes.scopeErrors, ...(rRec ? rRec.scopeErrors : recScopeErrors)];
   if (recReadErr !== null) {
-    const recErrOrig = recReadErr instanceof ScopedError ? recReadErr.original : recReadErr;
     return {
       id: spec.id,
       requested_run_number: reqRunNumber,
@@ -2027,7 +2032,6 @@ async function runEngineJob(
       scopeError: allScopeErrs.length > 0 ? allScopeErrs.join("\n---\n") : null,
       uncapturedError: uncapturedErrors.length > 0 ? uncapturedErrors.join("\n---\n") : null,
       recorderError: w.recorderError(),
-      recordReadError: recErrOrig instanceof Error ? recErrOrig.message : String(recErrOrig),
       shaders: w.shaders.map((s) => s.sha256),
       actual_settings: w.actualSettings(),
       jobs: w.jobs,
@@ -2048,6 +2052,199 @@ async function runEngineJob(
     actual_settings: w.actualSettings(),
     jobs: w.jobs,
   };
+}
+
+async function runJobTimeMode(
+  device: GPUDevice,
+  plan: HarnessPlan,
+  tableArr: Float32Array,
+  uncapturedErrors: string[],
+  harnessScopeErrors: string[],
+  engine: {
+    run: (d: GPUDevice, t: Float32Array, s: Settings) => Promise<{ result: GPUBuffer; record: GPUBuffer }>;
+    shaderText: () => Promise<string>;
+  } = RealEngine,
+  expectedShaderOverride?: string
+): Promise<{ ok: boolean; job_time: Record<string, unknown> }> {
+  // Gap 25 (section 9.1): verify shaderText() gives the exact final shader BEFORE run() is called
+  await assertFinalShaderText(plan, engine.shaderText, expectedShaderOverride);
+  // Point 9: job_time is an engine run; time 1 job first, then read back and check 9.2 + meta + counters_text
+  const j = plan.photons_per_job ?? 200_000;
+  const jtBase = plan.job_time_spec?.settings ?? {
+    seed: 2000900,
+    runNumber: 0,
+    photons: j,
+    photonsPerJob: j,
+    startEnergy: 510.99891,
+    cutoff: 10,
+    beamSize: 10,
+    face: [0, 0, 0] as [number, number, number],
+    direction: [0, 0, 1] as [number, number, number],
+  };
+  const reqRunNumber = randomRunNumber();
+  const w = wrapDevice(device, { trackJobTiming: true });
+  setStatus(`Timing 1 job of ${j} photons...`);
+  const { result, record } = await engine.run(w.wrapped, tableArr, {
+    ...jtBase,
+    runNumber: reqRunNumber,
+  });
+  const startMs = w.jobSubmitStartMs();
+  const doneP = w.jobDonePromise();
+  let elapsedS = Number.NaN;
+  if (startMs !== null && doneP !== null) {
+    const endMs = await doneP;
+    elapsedS = (endMs - startMs) / 1000;
+  }
+  await w.flushShaders();
+  // Read back AFTER timing finished
+  const rRes = await readBufferWithFiller(device, result, RESULT_WORDS);
+  const rRec = await readBufferWithFiller(device, record, RECORD_WORDS);
+  result.destroy();
+  record.destroy();
+  const lost = await isDeviceLost(device);
+  const allScopeErrs = [...w.observedScopeErrors, ...rRes.scopeErrors, ...rRec.scopeErrors];
+  harnessScopeErrors.push(...allScopeErrs);
+  return {
+    ok: lost === null && !rRes.deviceLost && !rRec.deviceLost && allScopeErrs.length === 0 && Number.isFinite(elapsedS),
+    job_time: {
+      job_time_s: elapsedS,
+      photons_per_job: j,
+      requested_run_number: reqRunNumber,
+      result_b64: u32ToBase64(rRes.data),
+      record_b64: u32ToBase64(rRec.data),
+      counters_text: decodeCountersBigInt(rRes.data),
+      fillerFound: rRes.fillerFound || rRec.fillerFound,
+      deviceLost: lost !== null || rRes.deviceLost || rRec.deviceLost,
+      scopeError: allScopeErrs.length > 0 ? allScopeErrs.join("\n---\n") : null,
+      uncapturedError: uncapturedErrors.length > 0 ? uncapturedErrors.join("\n---\n") : null,
+      recorderError: w.recorderError(),
+      shaders: w.shaders.map((s) => s.sha256),
+      actual_settings: w.actualSettings(),
+      jobs: w.jobs,
+    },
+  };
+}
+
+async function runStubRecordReadErrorCases(
+  device: GPUDevice,
+  plan: HarnessPlan,
+  uncapturedErrors: string[]
+): Promise<Array<Record<string, unknown>>> {
+  const out: Array<Record<string, unknown>> = [];
+  for (const [name, withFiller] of [
+    ["record read error without filler", false],
+    ["record read error with filler", true],
+  ] as const) {
+    const spec: NonNullable<HarnessPlan["engine_runs"]>[number] = {
+      id: withFiller ? "stub_rec_err_filler" : "stub_rec_err_clean",
+      settings: {
+        seed: 2000900,
+        runNumber: 0,
+        photons: 1_000,
+        photonsPerJob: 1_000,
+        startEnergy: 510.99891,
+        cutoff: 10,
+        beamSize: 10,
+        face: [0, 0, 0],
+        direction: [0, 0, 1],
+      },
+    };
+    const origCreateBuf = device.createBuffer.bind(device);
+    const origCreateEnc = device.createCommandEncoder.bind(device);
+    const devProxy = new Proxy(device, {
+      get(target, prop) {
+        if (prop === "createBuffer") {
+          return (desc: GPUBufferDescriptor) => {
+            const buf = origCreateBuf(desc);
+            if ((desc.usage & GPUBufferUsage.MAP_READ) !== 0 && desc.size === RECORD_WORDS * 4) {
+              const origMap = buf.mapAsync.bind(buf);
+              buf.mapAsync = async () => {
+                // Keep real error scope capture after submit, then fail readback
+                void origMap;
+                throw new Error("simulated record mapAsync error");
+              };
+            }
+            return buf;
+          };
+        }
+        if (prop === "createCommandEncoder") {
+          return (desc?: GPUCommandEncoderDescriptor) => {
+            const enc = origCreateEnc(desc);
+            if (withFiller) {
+              const origCopy = enc.copyBufferToBuffer.bind(enc);
+              enc.copyBufferToBuffer = ((...args: unknown[]) => {
+                if (args.length === 5 && args[4] === RESULT_WORDS * 4) {
+                  return (origCopy as (...a: unknown[]) => void)(args[0], args[1], args[2], args[3], RESULT_WORDS * 4 - 4);
+                }
+                return (origCopy as (...a: unknown[]) => void)(...args);
+              }) as typeof enc.copyBufferToBuffer;
+            }
+            return enc;
+          };
+        }
+        const val = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const res = await runEngineJob(devProxy, plan, spec, uncapturedErrors, async (d, t, s) => {
+      const r = await StubEngine.run(d, t, s);
+      // Destroy record before readback so Chrome emits a real validation error in the readback scope
+      r.record.destroy();
+      return r;
+    });
+    out.push({ name, ...res });
+  }
+  return out;
+}
+
+async function runStubJobTimeShaderTextChecks(
+  device: GPUDevice,
+  plan: HarnessPlan,
+  tableArr: Float32Array,
+  uncapturedErrors: string[],
+  stubEngText: string
+): Promise<Array<Record<string, unknown>>> {
+  const cases: Array<{ name: string; shaderText: () => Promise<string> }> = [
+    { name: "RIGHT job_time shaderText", shaderText: async () => stubEngText },
+    { name: "job_time shaderText with extra LF", shaderText: async () => stubEngText + "\n" },
+    { name: "job_time shaderText throws", shaderText: async () => { throw new Error("stub shaderText failed"); } },
+  ];
+  const out: Array<Record<string, unknown>> = [];
+  for (const c of cases) {
+    let runCalls = 0;
+    const localScopeErrs: string[] = [];
+    try {
+      const jtRes = await runJobTimeMode(
+        device,
+        plan,
+        tableArr,
+        uncapturedErrors,
+        localScopeErrs,
+        {
+          shaderText: c.shaderText,
+          run: async (d, t, s) => {
+            runCalls++;
+            return StubEngine.run(d, t, s);
+          },
+        },
+        stubEngText
+      );
+      out.push({
+        name: c.name,
+        ok: jtRes.ok && localScopeErrs.length === 0,
+        error: localScopeErrs.length > 0 ? localScopeErrs.join("; ") : null,
+        run_calls: runCalls,
+      });
+    } catch (err) {
+      out.push({
+        name: c.name,
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+        run_calls: runCalls,
+      });
+    }
+  }
+  return out;
 }
 
 async function runDeviceTestWithHashes(device: GPUDevice): Promise<{
@@ -2168,6 +2365,10 @@ async function main(): Promise<void> {
         { name: "shaderText with extra LF", ...(await verifyShaderText(async () => stubEngText + "\n", stubEngText)) },
         { name: "shaderText throws", ...(await verifyShaderText(async () => { throw new Error("stub shaderText failed"); }, stubEngText)) },
       ];
+      setStatus("Checking job_time shaderText() (gap 25)...");
+      payload.job_time_shader_text_checks = await runStubJobTimeShaderTextChecks(device, plan, tableArr, uncapturedErrors, stubEngText);
+      setStatus("Checking record read error handling (point 2)...");
+      payload.record_read_error_checks = await runStubRecordReadErrorCases(device, plan, uncapturedErrors);
       setStatus("Running Test 3 (right)...");
       const t3w = await runDeviceTestWithHashes(device);
       payload.t3_right = { ...t3w.result, deviceLost: t3w.deviceLost, scopeErrors: t3w.scopeErrors };
@@ -2273,61 +2474,9 @@ async function main(): Promise<void> {
       payload.small = await runSmallTests(device, plan, harnessScopeErrors);
       payload.ok = true;
     } else if (plan.mode === "job_time") {
-      // Gap 25 (section 9.1): verify shaderText() gives the exact final shader BEFORE run() is called
-      await assertFinalShaderText(plan);
-      // Point 9: job_time is an engine run; time 1 job first, then read back and check 9.2 + meta + counters_text
-      const j = plan.photons_per_job ?? 200_000;
-      const jtBase = plan.job_time_spec?.settings ?? {
-        seed: 2000900,
-        runNumber: 0,
-        photons: j,
-        photonsPerJob: j,
-        startEnergy: 510.99891,
-        cutoff: 10,
-        beamSize: 10,
-        face: [0, 0, 0] as [number, number, number],
-        direction: [0, 0, 1] as [number, number, number],
-      };
-      const reqRunNumber = randomRunNumber();
-      const w = wrapDevice(device, { trackJobTiming: true });
-      setStatus(`Timing 1 job of ${j} photons...`);
-      const { result, record } = await RealEngine.run(w.wrapped, tableArr, {
-        ...jtBase,
-        runNumber: reqRunNumber,
-      });
-      const startMs = w.jobSubmitStartMs();
-      const doneP = w.jobDonePromise();
-      let elapsedS = Number.NaN;
-      if (startMs !== null && doneP !== null) {
-        const endMs = await doneP;
-        elapsedS = (endMs - startMs) / 1000;
-      }
-      await w.flushShaders();
-      // Read back AFTER timing finished
-      const rRes = await readBufferWithFiller(device, result, RESULT_WORDS);
-      const rRec = await readBufferWithFiller(device, record, RECORD_WORDS);
-      result.destroy();
-      record.destroy();
-      const lost = await isDeviceLost(device);
-      const allScopeErrs = [...w.observedScopeErrors, ...rRes.scopeErrors, ...rRec.scopeErrors];
-      harnessScopeErrors.push(...allScopeErrs);
-      payload.job_time = {
-        job_time_s: elapsedS,
-        photons_per_job: j,
-        requested_run_number: reqRunNumber,
-        result_b64: u32ToBase64(rRes.data),
-        record_b64: u32ToBase64(rRec.data),
-        counters_text: decodeCountersBigInt(rRes.data),
-        fillerFound: rRes.fillerFound || rRec.fillerFound,
-        deviceLost: lost !== null || rRes.deviceLost || rRec.deviceLost,
-        scopeError: allScopeErrs.length > 0 ? allScopeErrs.join("\n---\n") : null,
-        uncapturedError: uncapturedErrors.length > 0 ? uncapturedErrors.join("\n---\n") : null,
-        recorderError: w.recorderError(),
-        shaders: w.shaders.map((s) => s.sha256),
-        actual_settings: w.actualSettings(),
-        jobs: w.jobs,
-      };
-      payload.ok = lost === null && !rRes.deviceLost && !rRec.deviceLost && allScopeErrs.length === 0 && Number.isFinite(elapsedS);
+      const jtRes = await runJobTimeMode(device, plan, tableArr, uncapturedErrors, harnessScopeErrors);
+      payload.job_time = jtRes.job_time;
+      payload.ok = jtRes.ok;
     } else if (plan.mode === "engine") {
       // Gap 25 (section 9.1): verify shaderText() gives the exact final shader BEFORE the first run starts
       await assertFinalShaderText(plan);

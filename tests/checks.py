@@ -1905,39 +1905,56 @@ def check_test10_scatter(
     return check_test10_summary(energy_stats)
 
 
+_MISSING = object()
+
+
 def check_test11a_summary(
     worst_dot: Any,
     worst_comp: Any,
     worst_chi2: Any,
     *,
-    near_nz_chi2: Any = None,
+    near_nz_chi2: Any = _MISSING,
+    allow_no_near_nz: bool = False,
 ) -> CheckResult:
+    limit_str = f"dot<={TEST11_DOT_LIMIT}; comp<={TEST11_COMP_LIMIT}; chi2<{TEST11_PHI_CHI2_LIMIT}"
     wd = _as_float(worst_dot)
     wc = _as_float(worst_comp)
     wchi = _as_float(worst_chi2)
     details: dict[str, Any] = {}
-    nz_ok = True
     nz_txt = ""
-    if near_nz_chi2 is not None:
+    if near_nz_chi2 is _MISSING:
+        if not allow_no_near_nz:
+            return CheckResult("11a", "Direction (small)", False, limit_str, "missing nearNzChi2", "finite")
+    elif near_nz_chi2 is None:
+        if not allow_no_near_nz:
+            return CheckResult("11a", "Direction (small)", False, limit_str, "null/missing nearNzChi2", "finite")
+    else:
         nz = _as_float(near_nz_chi2)
         if not math.isfinite(nz):
-            return CheckResult("11a", "Direction (small)", False, f"dot<={TEST11_DOT_LIMIT}; comp<={TEST11_COMP_LIMIT}; chi2<{TEST11_PHI_CHI2_LIMIT}", "NaN/Inf (nearNzChi2)", "finite")
+            return CheckResult("11a", "Direction (small)", False, limit_str, "NaN/Inf/invalid (nearNzChi2)", "finite")
         details["near_nz_chi2"] = nz
         wchi = max(wchi, nz)
-        nz_ok = nz < TEST11_PHI_CHI2_LIMIT
         nz_txt = f", near_nz_chi2={nz:.2f}"
     if not (math.isfinite(wd) and math.isfinite(wc) and math.isfinite(wchi)):
-        return CheckResult("11a", "Direction (small)", False, f"dot<={TEST11_DOT_LIMIT}; comp<={TEST11_COMP_LIMIT}; chi2<{TEST11_PHI_CHI2_LIMIT}", "NaN/Inf", "finite")
-    ok = wd <= TEST11_DOT_LIMIT and wc <= TEST11_COMP_LIMIT and wchi < TEST11_PHI_CHI2_LIMIT and nz_ok
+        return CheckResult("11a", "Direction (small)", False, limit_str, "NaN/Inf", "finite")
+    ok = wd <= TEST11_DOT_LIMIT and wc <= TEST11_COMP_LIMIT and wchi < TEST11_PHI_CHI2_LIMIT
     return CheckResult(
         test="11a",
         name="Direction (small)",
         passed=ok,
-        limit=f"dot<={TEST11_DOT_LIMIT}; comp<={TEST11_COMP_LIMIT}; chi2<{TEST11_PHI_CHI2_LIMIT}",
+        limit=limit_str,
         measured=f"dot={wd:.6f}, comp={wc:.6f}, chi2={wchi:.2f}{nz_txt}",
         expected="all within limits",
         details=details if details else None,
     )
+
+
+def check_test11a_harness(t11: Any) -> CheckResult:
+    """Validate a harness Test 11a answer dict, requiring a valid numeric nearNzChi2."""
+    if not isinstance(t11, dict):
+        return check_test11a_summary(float("nan"), float("nan"), float("nan"), near_nz_chi2=_MISSING)
+    nz = t11["nearNzChi2"] if "nearNzChi2" in t11 else _MISSING
+    return check_test11a_summary(t11.get("worstDot"), t11.get("worstComp"), t11.get("worstChi2"), near_nz_chi2=nz)
 
 
 def check_test11a_turn(
@@ -1945,6 +1962,8 @@ def check_test11a_turn(
     cos_list: list[np.ndarray],
     phi_list: list[np.ndarray],
     got_list: list[tuple[np.ndarray, np.ndarray, np.ndarray]],
+    *,
+    allow_no_near_nz: bool = False,
 ) -> CheckResult:
     worst_dot = 0.0
     worst_comp = 0.0
@@ -2011,7 +2030,13 @@ def check_test11a_turn(
             worst_chi2 = max(worst_chi2, chi2)
             if not is_const:
                 near_nz_chi2 = chi2
-    return check_test11a_summary(worst_dot, worst_comp, worst_chi2, near_nz_chi2=near_nz_chi2)
+    return check_test11a_summary(
+        worst_dot,
+        worst_comp,
+        worst_chi2,
+        near_nz_chi2=near_nz_chi2,
+        allow_no_near_nz=allow_no_near_nz,
+    )
 
 
 def check_test11b_engine(out: RunOutput, direction: tuple[float, float, float]) -> CheckResult:
@@ -2666,6 +2691,10 @@ STUB_T17_CASE_SPECS: dict[str, dict[str, Any]] = {
             "job[0] dispatch/workgroups mismatch",
         ),
     },
+    "dispatches encoded but submit([]) called": {
+        "expect_pass": False, "reverse": False,
+        "expected_errors": ("job[0] missing or invalid dispatches=[]",),
+    },
 }
 
 STUB_T22_RIGHT_CASES: tuple[str, ...] = (
@@ -2807,6 +2836,98 @@ def judge_stub_shader_text_checks(entries: Any, expected_stub_sha: str) -> tuple
     r_th = by_name["shaderText throws"]
     if r_th.get("ok") is not False or "threw" not in str(r_th.get("error") or "").lower():
         errs.append("throwing_shader_text_not_refused_properly")
+    return len(errs) == 0, errs
+
+
+STUB_RECORD_READ_ERROR_CASES: tuple[str, ...] = (
+    "record read error without filler",
+    "record read error with filler",
+)
+
+
+def judge_stub_record_read_error_checks(entries: Any) -> tuple[bool, list[str]]:
+    """Point 2: validate Chrome stub runs where result is readable and record read throws."""
+    if not isinstance(entries, list):
+        return False, ["missing_record_read_error_checks"]
+    got_names = [str(e.get("name", "")) for e in entries if isinstance(e, dict)]
+    errs = verify_expected_case_names(got_names, STUB_RECORD_READ_ERROR_CASES)
+    if errs:
+        return False, errs
+    by_name = {str(e["name"]): e for e in entries}
+    for cname in STUB_RECORD_READ_ERROR_CASES:
+        e = by_name[cname]
+        res_b64 = e.get("result_b64")
+        if "result_b64" not in e or not isinstance(res_b64, str) or not res_b64:
+            errs.append(f"{cname}:missing_or_invalid_result_b64")
+        else:
+            try:
+                decode_result_only_b64(res_b64, filler_found=(e.get("fillerFound") is True))
+            except Exception as exc:
+                errs.append(f"{cname}:invalid_result_b64({type(exc).__name__})")
+        ct = e.get("counters_text")
+        if "counters_text" not in e or not isinstance(ct, list) or len(ct) != 1112 or not all(isinstance(x, str) for x in ct):
+            errs.append(f"{cname}:missing_or_invalid_counters_text")
+        if "record_b64" in e:
+            errs.append(f"{cname}:unexpected_record_b64")
+        if "recordReadError" in e:
+            errs.append(f"{cname}:unexpected_recordReadError")
+        if "scopeError" not in e or not isinstance(e["scopeError"], str) or "readback[validation]:" not in e["scopeError"]:
+            errs.append(f"{cname}:missing_or_invalid_scopeError")
+        if "deviceLost" not in e or e["deviceLost"] is not False:
+            errs.append(f"{cname}:missing_or_invalid_deviceLost")
+        if "uncapturedError" not in e or e["uncapturedError"] is not None:
+            errs.append(f"{cname}:missing_or_invalid_uncapturedError")
+        if "recorderError" not in e or e["recorderError"] is not None:
+            errs.append(f"{cname}:missing_or_invalid_recorderError")
+        if "fillerFound" not in e:
+            errs.append(f"{cname}:missing_fillerFound")
+        elif cname == "record read error without filler" and e["fillerFound"] is not None:
+            errs.append(f"{cname}:expected_fillerFound_null")
+        elif cname == "record read error with filler" and e["fillerFound"] is not True:
+            errs.append(f"{cname}:expected_fillerFound_true")
+    return len(errs) == 0, errs
+
+
+STUB_JOB_TIME_SHADER_TEXT_CASES: tuple[str, ...] = (
+    "RIGHT job_time shaderText",
+    "job_time shaderText with extra LF",
+    "job_time shaderText throws",
+)
+
+
+def judge_stub_job_time_shader_text_checks(entries: Any) -> tuple[bool, list[str]]:
+    """Gap 25: validate Chrome stub runs of the job_time path checking shaderText() before run()."""
+    if not isinstance(entries, list):
+        return False, ["missing_job_time_shader_text_checks"]
+    got_names = [str(e.get("name", "")) for e in entries if isinstance(e, dict)]
+    errs = verify_expected_case_names(got_names, STUB_JOB_TIME_SHADER_TEXT_CASES)
+    if errs:
+        return False, errs
+    by_name = {str(e["name"]): e for e in entries}
+    expected = {
+        "RIGHT job_time shaderText": (True, 1, None),
+        "job_time shaderText with extra LF": (False, 0, "match"),
+        "job_time shaderText throws": (False, 0, "threw"),
+    }
+    for cname, (exp_ok, exp_calls, err_needle) in expected.items():
+        e = by_name[cname]
+        if "ok" not in e or not isinstance(e["ok"], bool):
+            errs.append(f"{cname}:missing_or_invalid_ok")
+        elif e["ok"] is not exp_ok:
+            errs.append(f"{cname}:ok_mismatch(got={e['ok']}, exp={exp_ok})")
+        rc = e.get("run_calls")
+        if "run_calls" not in e or isinstance(rc, bool) or not isinstance(rc, int):
+            errs.append(f"{cname}:missing_or_invalid_run_calls")
+        elif rc != exp_calls:
+            errs.append(f"{cname}:run_calls_mismatch(got={rc}, exp={exp_calls})")
+        if "error" not in e or (e["error"] is not None and not isinstance(e["error"], str)):
+            errs.append(f"{cname}:missing_or_invalid_error")
+        elif err_needle is None:
+            if e["error"] is not None:
+                errs.append(f"{cname}:unexpected_error")
+        else:
+            if not isinstance(e["error"], str) or err_needle not in e["error"].lower():
+                errs.append(f"{cname}:error_mismatch")
     return len(errs) == 0, errs
 
 
@@ -3022,11 +3143,12 @@ def judge_stub_t10_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str]
 
 def judge_stub_t11a_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str], CheckResult]:
     if not isinstance(entry, dict) or not isinstance(entry.get("result"), dict):
-        return False, ["missing_result"], check_test11a_summary(None, None, None)
+        return False, ["missing_result"], check_test11a_summary(None, None, None, near_nz_chi2=_MISSING)
     name = str(entry.get("name", ""))
     spec = STUB_T11A_MUTANT_SPECS.get(name)
     res = entry["result"]
-    cr = check_test11a_summary(res.get("worstDot"), res.get("worstComp"), res.get("worstChi2"))
+    nz_arg = res["nearNzChi2"] if "nearNzChi2" in res else _MISSING
+    cr = check_test11a_summary(res.get("worstDot"), res.get("worstComp"), res.get("worstChi2"), near_nz_chi2=nz_arg)
     if spec is None:
         return False, [f"unknown_mutant:{name}"], cr
     errs = check_small_status_fields(res, require_filler=False)
