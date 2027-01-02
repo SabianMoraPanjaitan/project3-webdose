@@ -3031,7 +3031,7 @@ No real engine, page, B1, hidden case, driver shader cache inspection or continu
 - Files changed: LOG.md, AI_MISTAKES.md and the 55 new result files above. Temporary Git repo removed. No real lock or tag changed.
 - Failed on the way: No project command failed. The deliberate probes and unexpected acceptances are reported above. P834 warned about division by zero in the deliberately wrong test 18 distance model. My first multi-range sed lost its quoting and a first scratch Python launcher produced no output. Recovered with separate sed expressions, direct WSL execution and an argument-based script loader. A polling helper was unavailable in a separate tool call. Reconnected to the existing process without restarting it.
 - Questions: Sabian decides the proposed classifications and whether to return these findings to the tester before the first lock.
-- Time: 26 min · Usage: before used unknown, remaining unknown, after used unknown, remaining unknown, cost unknown
+- Time: 26 min · Usage: before used unknown, remaining unknown, after about 30% used and 70% remaining (Sabian estimated this after the reset), cost unknown
 - Next: Sabian pushes the review, then Orchestrator scores it with the usual model and effort. Hold step 3 pending Sabian's decision.
 
 Differences left: 2
