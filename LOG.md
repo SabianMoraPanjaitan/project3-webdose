@@ -2677,5 +2677,5 @@ No limit is looser.
   3. First quick `_eval_meta_checks` run hit `KeyError: 'result_b64'` (`good_data` lacks `result_b64`/`counters_text`; switched to `jt_res_b64`/`jt_ctext`) and built a 1-job list instead of 5 jobs for `t17_sub_empty_ok` (`job count 1 != 5`; switched to `good_jobs`); fixed before commit `e2717dd`, then 163/163 OK.
 - Not checked: real engine code (does not exist yet), real B1/hidden data, physical power loss, step 8 manual page checks, driver-side shader cache across fresh Chrome profiles, physical window visibility beyond Windows AC power check (`BatteryStatus=2, 100%`). Point 13 and gaps 4, 5, 26 intentionally unchanged.
 - Questions: none.
-- Time: 20 min · Usage: before used unknown%, remaining unknown%, after used unknown%, remaining unknown%, cost unknown
+- Time: 20 min · Usage: before used unknown%, remaining unknown%, after used 23%, remaining 77%, cost unknown
 - Next: Sabian pushes, then fourth check (and lock 1 after check passes).
