@@ -2539,3 +2539,86 @@ May stay: 1
 **Next:** the tester fixes them, then a fourth check that reads only what changed. A difference that still has to be fixed in a file of the first lock after that: stop, Sabian decides, and that part is written again in its simplest form (plan of 27 Dec). Three of the 16 (2, 10 and gap 25) are only in files of the second lock, so they don't hold up the first one.
 
 No limit is looser.
+
+## 2027-01-02 13:15 · Step 2, try 7 · tester, Gemini Helium, high
+- Prompt: step-02_v15
+- Result: PASS
+- Numbers:
+
+| What | Measured | Limit | Result file |
+|---|---|---|---|
+| `tsc -p .` | 0 diagnostics, exit 0 | 0 errors | terminal (commit `0f7b1e9`) |
+| `python tests/run.py selftest` | 463 checks, `slipped=0`, `b1_stats_wrong=0`, exit 0 | 0 escapes, 0 stats wrong (retains all 402 prior checks) | `results/tests/selftest_summary_20270102_131459.json` (+ 32 group files) |
+| `python tests/run.py stub` | 10/10 small PASS, 93/93 wrong versions caught (0 escapes, 0 judge errors), 37/37 T22 refusals, shaderText 3/3, exit 0 | all right PASS, all wrong versions caught (retains all 85 prior mutants) | 20 `results/tests/stub_*_20270102_125247.json` files |
+| GPU card (`stub`) | `nvidia` `ampere`, driver `610.91`, Chrome `159.0.8154.113`, `log_unit_ulp_out=3.33`, `log_energy_ulp=1.87`, `div_ulp=1.96`, `invsqrt_ulp=1.33` | 4, 4, 2.5, 2 | `stub_t3_20270102_125247.json` |
+| GPU `11a` near `-z` chi2 | `34.45` (GPU), `34.44` (Python RIGHT), `95.05` (Python biased, dot `0.000000`, comp `0.000998`) | `< 89.9` | `stub_t11a_20270102_125247.json`, `selftest_t11a_20270102_131459.json` |
+| Throwaway copy (`build/`) | 23/23 PASS | 0 failures | removed after run (see table below) |
+| Real Chrome probes (`build/`) | 6/6 PASS | 0 failures | removed after run (see table below) |
+
+### All 20 points from step-02_v15
+
+| Point | What changed (file:line) | Refusal / proof run (file or shortened output) |
+|---|---|---|
+| Gap 1 | `tests/checks.py:950–980` (`check_engine_constants`): reject missing or empty/whitespace-only core (5) and page (2) files | `selftest_tconstants_20270102_131459.json`: all 7 empty files + whitespace-only `engine.ts` FAIL (`empty_required`) |
+| Gap 2 | `tests/checks.py:982–1000`: track `parse_ok`; non-object JSON incl. `null` appends `layout.json:not_object` | `selftest_tconstants_20270102_131459.json`: `layout.json null fails (gap 2)` FAIL (`layout.json:not_object`) |
+| 38 | `tests/checks.py:1499` (`t3.get("pass") is True`), `323–342` (`check_harness_response_ok` requiring `ok is True` and 5 nullable fields `is None`), `1310` (`judge_job_time_result`); `tests/run.py:1222,1671,1977,2040,2200,2366,2479,2538,3202` | `selftest_t3`/`tmeta`: `"false"` rejected; each of 6 fields missing, `ok="true"`, `deviceLost=False` rejected; `b1`/`hidden` stay `NOT FINISHED` at `run.py:3202` |
+| 16 | `tests/checks.py:3117–3190` (`_t17_error_matches`, `judge_stub_t17_case` exact error/token matching); `judge_stub_t2/t3/t11a_mutant` require present JSON `null` for non-finite | `stub_t17_20270102_125247.json`: 2/2 right PASS, 14/14 mutants FAIL with exact error lists; `selftest_tmeta`: recorderError alone (no jobs/shader) rejected; `"oops"`, `[]`, `True`, `False`, missing field rejected for T2/T3/T11a |
+| E8 | `tests/run.py:507–570` (`COPY_ITEMS`, `_verify_lock_and_copy`): strict `commit:` + `commit_time:` header, exact SHA-256 lines, no duplicates/extras/missing files in `COPY_ITEMS` (excl. `__pycache__`/`*.pyc`) | Throwaway copy table below: copy OK (44 files), fresh PASS; empty, missing `commit_time`, missing file line, extra file in `engine/` all FAIL |
+| 39 | `tests/checks.py:309–321` (`check_record_finite` on float words 1–7, 10–13 only); called in `judge_job_time_result`, `tests/run.py:2011,2051,2509,2549`, and `3159` (`b1`/`hidden` complete result -> `failed`, `run {i}: record_non_finite`, no dose/energy/width number) | `selftest_tmeta`: NaN w4, NaN w10, +Inf w7 FAIL; NaN bits w14 PASS; `selftest_tjob_time`: NaN w4 FAIL; throwaway `b1`/`hidden` table below |
+| 40 | `tests/harness.ts:880–890` and `tests/checks.py:1877–1905` (`c < -1 \|\| c > 1 \|\| !isfinite(e_exp) \|\| e_exp <= 0` -> `badOk` before bins/division) | `selftest_t10_20270102_131459.json`: `cos=3, E=511` -> `bad_ok=1` FAIL; `cos=1.5` matching E -> `bad_ok=1` FAIL; `stub_t10_mutants_20270102_125247.json`: `cos=3, E=511, ok=true` -> `bad_ok=1` FAIL |
+| 41 | `tests/harness.ts:924–1058` and `tests/checks.py:1908–2015` (per-row float64 Duff basis, 36 bins, limit 89.9 on near `-z` batch, saved as `near_nz_chi2`); `tests/run.py` emits `near_nz_chi2` | `selftest_t11a_20270102_131459.json`: RIGHT `near_nz_chi2=34.44`, biased `dot=0.000000, comp=0.000998, near_nz_chi2=95.05` FAIL; `stub_t11a_20270102_125247.json`: `near_nz_chi2=34.45` PASS |
+| 42 | `tests/checks.py:2017–2019` (`check_test11b_engine` rounds `direction` to float32 once) | `selftest_t11b_20270102_131459.json`: row-42 boundary photon -> `max_err=0.000500` FAIL |
+| 43 | `tests/checks.py:2199–2230` (`check_test16a_axes` requires first hits + checks tails `max_x>5`, `min_y<-5`) | `selftest_t16a_20270102_131459.json`: all `(0,0)`, missing `x>5`, missing `y<-5`, no first hits (all w8=30) all FAIL |
+| New limit (16b/c) | `tests/checks.py:91,2245–2306` (`TEST16_NO_HIT_LIMIT = 130`, limit/measured saved); `tests/TESTS.csv` (16b & 16c text only) | `selftest_t16b`/`t16c_20270102_131459.json`: RIGHT `no_hit=74`/`60` PASS; all-escape `no_hit=1000000>130; 9.2=OK` FAIL; `130` PASS; `131` FAIL (`9.2=OK`) |
+| Gap 6 | `tests/checks.py:1769` (`test9_counters_status`); `tests/run.py:2163,2586` (both writers gate status on `r9.passed and inv9.passed`) | `selftest_t9_20270102_131459.json`: w2260=1 -> `r9=True, inv9=False, status=FAIL`; throwaway `page` table below |
+| 2 | `tests/harness.ts:152–195` (`ScopedError` preserves `scopeErrors` when `withErrorScopes` rethrows), `1995–2040` (`runEngineJob` returns readable `result_b64`, `counters_text`, `scopeError`, `fillerFound`=`true`/`null`, no `record_b64`) | Real Chrome probes 2b & 2c below (`has_res=True, has_rec=False, scopeError='readback[validation]: ...'`, `fillerFound=None`/`True`); throwaway `b1`/`hidden` table below |
+| 10 | `tests/harness.ts:278,365–395,470–545` (dispatches tracked per encoder, transferred to command buffer on `finish()`, counted only for submitted command buffers) | Real Chrome probe below: encoded dispatch + `submit([])` -> `dispatches: []`, `workgroups: -1`, rejected by `verify_engine_run_meta` |
+| Gap 25 | `tests/harness.ts:1686` (`assertFinalShaderText` shared by `job_time` and `engine` before `run()`) | Real Chrome probes below: right/extra LF/throwing `shaderText()` -> `run_calls=1, 0, 0`; `stub_shader_text_20270102_125247.json` 3/3 |
+| T22 text | `tests/harness.ts:2235` uses `${mSpecs.length + 1}` instead of hardcoded `28` | `stub_t22_20270102_125247.json`: all 46 mutants ran |
+| Gap 14 | `tests/wrong_versions.py`: `_clone_15b_balanced` balances energy for `699/301`, `951/49`, `700/300`, `950/50`; `822+177=999` leaves only `fin+w2266=999` | `selftest_t15b_20270102_131459.json`: `699` FAIL only `w2266=699`; `951` FAIL only `w2266=951`; `822+177` FAIL only `fin+w2266=999`; `700/300` and `950/50` PASS |
+| Gap 23 | `tests/b1_statistics.py:943–975`: uses run 3's own `slice_counts[0]` (`s3`) and asserts `int(bad_txt) == int(s3)` (also keeps run 1's own value in `eng_lz[1]`) | `selftest_summary_20270102_131459.json`: all 5 cases `same_val=True` and rejected on `missing_or_invalid_slice_counts` |
+| 44 | `tests/checks.py` (`STUB_T22_MUTANT_SPECS`), `tests/harness.ts` (`mSpecs`), `tests/stub/engine.ts` (7 single-failure cases; combined ones kept) | `stub_t22_20270102_125247.json`: `energy_9`, `beam10_face_n14_0_0`, `beam10_face_0_14_0`, `start_energy_nan`, `scope_validation_setup`, `scope_oom_setup`, `scope_internal_setup` each miss only their own case; 46/46 OK |
+| E9 | `tests/run.py:2520,2555` (`_run_single_engine_again` emits PASS `CheckResult` for every `meta_<id>` when meta, decode, finite record, and counters_text pass) | Throwaway copy table below: `meta_15b_e5`, `meta_15b_t5`, `meta_15b_d12` all exit 0, `status=PASS`, result file written |
+| E10 | `tests/run.py:1940,2340–2355,2640` (saves `inputs.suite`, replays with same `require_page_files`, writes both `page_ts_unsourced_numbers` and `index_html_unsourced_numbers`) | Throwaway copy table below: `full` without `page.ts` FAIL (`missing_required:page.ts`); `quick` without `page.ts` PASS; both lists present |
+
+### Throwaway copy (`build/v15_throwaway`, own `git init` & tags, nothing from `results/`, deleted afterwards)
+
+| Point | Case | Result | Output (shortened) |
+|---|---|---|---|
+| E8 | `run.py copy` | OK | `rc=0`, 44 files copied |
+| E8 | fresh clean copy | OK | passed `_verify_lock_and_copy()` |
+| E8 | empty `commit.txt` | OK | FAIL (`missing header lines`) |
+| E8 | missing `commit_time` line | OK | FAIL (`invalid commit_time header line`) |
+| E8 | one file line missing | OK | FAIL (`missing file entry: tsconfig.json`) |
+| E8 | extra file in `engine/` | OK | FAIL (`missing file entry: engine/extra_rogue.ts`) |
+| 2 | `b1` / `hidden`: broken 9.2, no record | OK | `failed`, `saved=0`, `failed.json=True`, `rule_92:finished_mismatch` (no dose/energy/width) |
+| 2 | `b1` / `hidden`: right result, no record | OK | `not_finished`, `saved=0`, `failed.json=False`, `decode_error` |
+| 39 | `b1` / `hidden`: right result, NaN in record w4 | OK | `failed`, `saved=0`, `failed.json=True`, `record_non_finite` (no dose/energy/width) |
+| 2 | `b1` / `hidden`: filler, no record, WebGPU error | OK | `not_finished`, `saved=0`, `failed.json=False`, `scope_error` |
+| 2 | `b1` / `hidden`: filler, no record, no WebGPU error | OK | `failed`, `saved=0`, `failed.json=True`, `rule_92:filler_left` |
+| Gap 6 | `page` with `test9_counters` FAIL / PASS | OK | `rc=1` / `rc=0` |
+| E9 | `again meta_15b_e5` / `t5` / `d12` | OK | all `rc=0`, `status=PASS`, result file written |
+| E10 | `again constants` (`full`, no `page.ts`) | OK | `rc=1`, `status=FAIL`, `missing_required:page.ts`, both lists present |
+| E10 | `again constants` (`quick`, no `page.ts`) | OK | `rc=0`, `status=PASS`, `0 error(s)`, both lists present |
+
+### Real Chrome probes (`build/v15_chrome_probe.py`, NVIDIA, deleted afterwards)
+
+| Point | Case | Result | Output (shortened) |
+|---|---|---|---|
+| 10 | encoded dispatch + `submit([])` | OK | `jobs=[{..., dispatches: [], workgroups: -1}]`, `meta_errs=['probe: job[0] missing or invalid dispatches=[]']` |
+| 2 | readable result (no filler) + destroyed record submitted + thrown read | OK | `has_res=True, has_rec=False, fillerFound=None, scopeError='readback[validation]: ...'` |
+| 2 | readable result (with `0xDEADBEEF`) + destroyed record submitted + thrown read | OK | `has_res=True, has_rec=False, fillerFound=True, scopeError='readback[validation]: ...'` |
+| Gap 25 | `job_time` right / extra LF / throwing `shaderText()` | OK | `run_calls=1 (ok=True)`, `0 (ok=False)`, `0 (ok=False)` |
+
+- Runtime note: the two new point-40 checks in `tests/wrong_versions.py` each run their own 4x4M scatter simulation instead of reusing `_eval_t10`'s arrays, so `selftest` took 24m33s (still passed cleanly, exit 0). Not changed after commit `0f7b1e9`.
+- Files changed: `tests/checks.py`, `tests/wrong_versions.py`, `tests/run.py`, `tests/b1_statistics.py`, `tests/harness.ts`, `tests/stub/engine.ts`, `tests/TESTS.csv` (16b/c only), 53 new result files in `results/tests/` (33 `selftest_*_20270102_131459.json` + 20 `stub_*_20270102_125247.json`), `LOG.md`, `AI_MISTAKES.md`.
+- Failed on the way:
+  1. First `selftest` run hit `UnboundLocalError: cannot access local variable 'good_t3_mut'` in `_eval_meta_checks` (inserted the new point-16 NaN-type block above `good_t3_mut` and `ctrl_sh`). Moved it below both and re-ran; also note the bash wrapper used there printed `SELFTEST_EXIT=0` despite the traceback, so subsequent commands ran `wsl -- ...` directly with no wrapper.
+  2. First point-41 selftest draft added an extra `abs(cand) <= 0.000989 / max(0.01, sin_th)` guard (`delta41 nonzero: 0`) and then tried `sgn` using neighbor-vs-neighbor (`chi2=55.30`); fixed to the checker's bin-half toward-fuller-neighbor rule with `0.000998` component cap (`chi2=95.05`, `dot=0.000000`, `comp=0.000998`).
+  3. Scratch script `build/v15_verify.py` first had a minimal stand-in `engine.ts` signature (`tsc` failed) and stand-in `constants.csv` missing 16 `engine.wgsl` literals (`gap6` PASS and `E10` quick failed). Fixed only the scratch fixture; re-ran 23/23 PASS.
+  4. Scratch script `build/v15_chrome_probe.py` first threw before `queue.submit([this.finish()])`, so WebGPU hadn't emitted the validation error yet (`scopeError=None`). Added `submit` before the throw; re-ran 6/6 PASS.
+  5. Stale-ref `grep` via `bash -lc` had PowerShell quote splitting; switched to direct `wsl -- grep` (0 matches).
+- Not checked: real engine code (does not exist yet), real B1/hidden data, physical power loss, step 8 manual page checks, driver-side shader cache across fresh Chrome profiles. Point 13 and gaps 4, 5, 26 intentionally unchanged.
+- Questions: none.
+- Time: 51 min · Usage: before used unknown%, remaining unknown%, after used unknown%, remaining unknown%, cost unknown
+- Next: Sabian pushes, then checker fourth check (reads only what changed since `be40f60`).
