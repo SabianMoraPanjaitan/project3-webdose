@@ -2824,3 +2824,28 @@ No real engine, B1 or hidden runs, physical interruption, step 8 page checks, co
 
 Differences left: 3
 May stay: 0
+
+## 2027-01-02 16:10 · Step 2, after the fourth check · decisions by Sabian, written down by Claude in the planning chat
+
+| Question | Sabian's answer |
+|---|---|
+| The fourth check found 3 differences that have to be fixed, all in files of the first lock (16, "New limit" and 45), and 2 outside sections 7, 9 and 11 (E11 and E12). What happens with them? | all five get fixed, each part written again in its simplest form (step-02_v19) |
+| What comes after that? | a short fifth check by the checker. It reads only the rewritten parts and what they touch |
+
+**Why:** this is the plan of 27 Dec: something that has to be fixed in a file of the first lock after the fourth check means stop, Sabian decides, and that part is written again in its simplest form. 16, "New limit" and 45 fall under "has to be fixed, limit 0" in section 10. E11 and E12 are in files of the first lock too, so after the lock they would be much harder to change.
+
+**Checked by Claude before writing this down,** on commit `d86c959`, without changing a file in the repo:
+
+| Point | What I did | Result |
+|---|---|---|
+| 16 | gave the judge of test 17 the case "ignore photonsPerJob" with `jobs` = `[{}]` and `[7]`. The check of the settings was replaced by one that always says yes | both count as caught, so it's real |
+| New limit | read `_make_16_nohit` in `wrong_versions.py` | the part for "every photon leaves" never sets the Compton hits or the record to "no hit", so it's real. I didn't count the 568,038 again |
+| 45 | ran `check_test10_summary` with `badOk` 1, -1, 0, 0 | passes. 1, 0, 0, 0 fails, as it should. Real |
+| E11 | ran `check_engine_constants` with `[1]` as `layout.json` | crashes with `TypeError`. `null` is refused correctly. Real. I didn't run `run.py` itself |
+| E12 | read the two result files of 15:01 | both say seed 0. In the file of the record errors, the runs say 2000900. Real |
+
+**The tester's tries 7 to 9, compared with the files of 31 Dec:** `selftest` went from 402 to 546 checks, `stub` from 85 to 94 wrong versions. No name of an old check is gone. In `TESTS.csv` only the new limit of 130 was added. Outside `results/tests/`, only files in `tests/`, `LOG.md` and `AI_MISTAKES.md` changed.
+
+**Next:** Sabian pushes, the tester does step-02_v19, then the fifth check. 0 differences left: step 3, Sabian's first lock.
+
+`METHODOLOGY.md` doesn't change. No limit is looser.
