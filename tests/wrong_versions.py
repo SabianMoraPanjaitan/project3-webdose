@@ -23,10 +23,13 @@ from checks import (
     STUB_T22_RIGHT_CASES,
     T15A_BITS,
     TEST10_REQUIRED_ENERGIES,
+    TEST16_NO_HIT_LIMIT,
     CheckResult,
     check_counters_text_match,
     check_engine_constants,
     check_engine_wgsl_checks,
+    check_harness_response_ok,
+    check_record_finite,
     check_run_invariants,
     check_settings_match_plan,
     check_small_status_fields,
@@ -40,6 +43,7 @@ from checks import (
     check_test7_start_square,
     check_test8_record,
     check_test9_no_hit,
+    test9_counters_status,
     check_test10_scatter,
     check_test10_summary,
     check_test11a_turn,
@@ -91,6 +95,7 @@ from reference import (
     SLICES,
     RunOutput,
     RunSettings,
+    counts_vec,
     draws_vec,
     in_range_vec,
     load_table,
@@ -724,6 +729,27 @@ def _eval_constants_checks() -> list[MutantOutcome]:
             outcomes.append(MutantOutcome("constants", f"missing {pg_fn} fails for page/full (gap 1)", True, False, r_p.passed, r_p.limit, r_p.measured, "FAIL"))
             (d / pg_fn).write_text(orig_txt, encoding="utf-8")
 
+        # Gap 1 (third check): each of the 7 required files empty, plus whitespace/newline only -> FAIL
+        for req_fn in ("engine.ts", "engine.wgsl", "functions.wgsl", "constants.csv", "make_table.py", "page.ts", "index.html"):
+            orig_txt = (d / req_fn).read_text(encoding="utf-8")
+            (d / req_fn).write_text("", encoding="utf-8")
+            r_emp = check_engine_constants(d, require_core_files=True, require_page_files=True)
+            outcomes.append(MutantOutcome("constants", f"empty {req_fn} fails (gap 1)", True, False, r_emp.passed, "empty_required", r_emp.measured, "FAIL"))
+            (d / req_fn).write_text(orig_txt, encoding="utf-8")
+        orig_eng_ts = (d / "engine.ts").read_text(encoding="utf-8")
+        (d / "engine.ts").write_text("\n", encoding="utf-8")
+        r_ws = check_engine_constants(d, require_core_files=True, require_page_files=False)
+        outcomes.append(MutantOutcome("constants", "whitespace-only engine.ts fails (gap 1)", True, False, r_ws.passed, "empty_required", r_ws.measured, "FAIL"))
+        (d / "engine.ts").write_text(orig_eng_ts, encoding="utf-8")
+
+        # Gap 2 (third check): layout.json containing only null -> FAIL
+        orig_lay = (d / "layout.json").read_text(encoding="utf-8")
+        (d / "layout.json").write_text("null", encoding="utf-8")
+        r_null = check_engine_constants(d)
+        null_caught = (not r_null.passed) and ("layout.json:not_object" in r_null.measured)
+        outcomes.append(MutantOutcome("constants", "layout.json null fails (gap 2)", True, False, not null_caught, "layout.json:not_object", r_null.measured, "FAIL"))
+        (d / "layout.json").write_text(orig_lay, encoding="utf-8")
+
         # Gap 2: constants.csv rows missing name, value, or source -> FAIL
         orig_csv = (d / "constants.csv").read_text(encoding="utf-8")
         for lbl_c, bad_row in (
@@ -1193,6 +1219,11 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     }
     jt_good_resp = {
         "ok": True,
+        "error": None,
+        "deviceLost": None,
+        "scopeError": None,
+        "uncapturedError": None,
+        "externalViolation": None,
         "job_time": {
             "job_time_s": 0.12,
             "photons_per_job": jt_n,
@@ -1286,6 +1317,73 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     r3_extra = check_test3_summary(t3_extra)
     outcomes.append(MutantOutcome("3", "unknown metric rejected", True, False, r3_extra.passed, r3_extra.limit, r3_extra.measured, "FAIL"))
 
+    t3_str_false = copy.deepcopy(good_t3); t3_str_false["pass"] = "false"
+    r3_sf = check_test3_summary(t3_str_false)
+    outcomes.append(MutantOutcome("3", "pass='false' string rejected (point 38)", True, False, r3_sf.passed, r3_sf.limit, r3_sf.measured, "FAIL"))
+
+    # Point 38: top-level harness response status envelope
+    good_hresp = {
+        "ok": True,
+        "error": None,
+        "deviceLost": None,
+        "scopeError": None,
+        "uncapturedError": None,
+        "externalViolation": None,
+    }
+    outcomes.append(MutantOutcome("meta", "RIGHT top-level harness status (point 38)", True, True, len(check_harness_response_ok(good_hresp)) == 0, "all 6 fields valid", "OK", "PASS"))
+    for hk in ("ok", "error", "deviceLost", "scopeError", "uncapturedError", "externalViolation"):
+        bad_h = dict(good_hresp); del bad_h[hk]
+        h_e = check_harness_response_ok(bad_h)
+        outcomes.append(MutantOutcome("meta", f"harness missing {hk} rejected (point 38)", True, False, len(h_e) == 0, "all 6 present", "; ".join(h_e), "FAIL"))
+    h_ok_str = {**good_hresp, "ok": "true"}
+    outcomes.append(MutantOutcome("meta", "harness ok='true' string rejected (point 38)", True, False, len(check_harness_response_ok(h_ok_str)) == 0, "ok is literal True", "; ".join(check_harness_response_ok(h_ok_str)), "FAIL"))
+    h_dl_false = {**good_hresp, "deviceLost": False}
+    outcomes.append(MutantOutcome("meta", "harness deviceLost=False rejected (point 38)", True, False, len(check_harness_response_ok(h_dl_false)) == 0, "deviceLost is None", "; ".join(check_harness_response_ok(h_dl_false)), "FAIL"))
+
+    # Point 16 (third check): recorder error alone without jobs/shader rejected in judge_stub_t17_case
+    t17_clear_alone = {
+        "name": "clearBuffer on uniform buffer",
+        "run": {
+            "deviceLost": False,
+            "fillerFound": False,
+            "scopeError": None,
+            "uncapturedError": None,
+            "recorderError": "clearBuffer_on_uniform_buffer",
+        },
+    }
+    ok_17a, je_17a, _ = judge_stub_t17_case(t17_clear_alone, sha)
+    outcomes.append(MutantOutcome("meta", "stub t17 recorderError alone (no jobs/shader) rejected (point 16)", True, False, ok_17a, "exact errors only", "; ".join(je_17a), "FAIL"))
+
+    # Point 39: check_record_finite rejects NaN/Inf in decimal words 1..7 and 10..13, ignores integer words (incl. 14)
+    good_rec = np.zeros((1000, 16), dtype=np.uint32)
+    outcomes.append(MutantOutcome("meta", "RIGHT check_record_finite all zeros (point 39)", True, True, len(check_record_finite(good_rec)) == 0, "0 errors", "OK", "PASS"))
+    for w_bad, bits_bad, lbl_r in (
+        (4, 0x7FC00000, "NaN in word 4"),
+        (10, 0x7FC00000, "NaN in word 10"),
+        (7, 0x7F800000, "+Inf in word 7"),
+    ):
+        bad_rec = good_rec.copy()
+        bad_rec[0, w_bad] = np.uint32(bits_bad)
+        rf_e = check_record_finite(bad_rec)
+        outcomes.append(MutantOutcome("meta", f"record {lbl_r} rejected (point 39)", True, False, len(rf_e) == 0, "record_non_finite", "; ".join(rf_e), "FAIL"))
+    int_nan_rec = good_rec.copy()
+    int_nan_rec[0, 14] = np.uint32(0x7FC00000)
+    rf_i14 = check_record_finite(int_nan_rec)
+    outcomes.append(MutantOutcome("meta", "RIGHT NaN bits in integer word 14 ignored (point 39)", True, True, len(rf_i14) == 0, "ignored", "OK" if not rf_i14 else "; ".join(rf_i14), "PASS"))
+
+    # Point 39: judge_job_time_result rejects NaN in record word 4
+    jt_nan_rec = jt_out.record.copy()
+    jt_nan_rec[0, 4] = np.uint32(0x7FC00000)
+    jt_nan_resp = {
+        **good_hresp,
+        "job_time": {
+            **jt_good_resp["job_time"],
+            "record_b64": base64.b64encode(jt_nan_rec.astype("<u4").tobytes()).decode("ascii"),
+        },
+    }
+    ok_jtn, je_jtn, _, _ = judge_job_time_result(jt_spec, jt_nan_resp, sha)
+    outcomes.append(MutantOutcome("job_time", "NaN in job_time record word 4 rejected (point 39)", True, False, ok_jtn, "record_non_finite", "; ".join(je_jtn), "FAIL"))
+
     r10_one = check_test10_summary([{"E": 511, "chi2": 50.0, "maxERel": 0.0, "badOk": 0}])
     outcomes.append(MutantOutcome("10", "only 511 keV in summary rejected", True, False, r10_one.passed, r10_one.limit, r10_one.measured, "FAIL"))
     r10_dup = check_test10_summary([
@@ -1347,6 +1445,47 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     outcomes.append(MutantOutcome("meta", "stub t3 mutant with unexpected NaN rejected (point 16)", True, False, ok_m, "finite metrics", "; ".join(je_m), "FAIL"))
 
     ctrl_sh = "a" * 64
+    # Point 16 (third check): text/list/bool/missing instead of JSON null rejected for tests 2, 3, 11a
+    good_t3_nan_mut = copy.deepcopy(good_t3_mut)
+    good_t3_nan_mut["name"] = "log returns non-finite (NaN)"
+    good_t3_nan_mut["worst"]["sin_abs"] = 1e-6
+    good_t3_nan_mut["worst"]["log_unit_abs_mid"] = None
+    good_t3_nan_mut["worst"]["log_unit_ulp_out"] = None
+    good_t3_nan_mut["worst"]["log_energy_ulp"] = None
+    for lbl_bad_nan, bad_val in (("string", "oops"), ("list", []), ("bool_true", True), ("bool_false", False)):
+        m3_b = copy.deepcopy(good_t3_nan_mut); m3_b["worst"]["log_unit_abs_mid"] = bad_val
+        ok_3b, je_3b, _ = judge_stub_t3_mutant(m3_b, exp_t3_comb, exp_t3_hashes)
+        outcomes.append(MutantOutcome("meta", f"stub t3 {lbl_bad_nan} instead of null rejected (point 16)", True, False, ok_3b, "null only", "; ".join(je_3b), "FAIL"))
+
+        m2_b = {
+            "name": "unit returns non-finite (NaN)",
+            "result": {
+                "deviceLost": False, "scopeErrors": [], "fillerFound": False,
+                "shader_sha256": "b" * 64, "u0": bad_val, "umax": None,
+            },
+        }
+        ok_2b, je_2b, _ = judge_stub_t2_mutant(m2_b, ctrl_sh)
+        outcomes.append(MutantOutcome("meta", f"stub t2 {lbl_bad_nan} instead of null rejected (point 16)", True, False, ok_2b, "null only", "; ".join(je_2b), "FAIL"))
+
+        m11_b = {
+            "name": "turn returns non-finite (NaN)",
+            "result": {
+                "deviceLost": False, "scopeErrors": [],
+                "shader_sha256": "b" * 64, "worstDot": bad_val, "worstComp": None, "worstChi2": 30.0,
+            },
+        }
+        ok_11b, je_11b, _ = judge_stub_t11a_mutant(m11_b, ctrl_sh)
+        outcomes.append(MutantOutcome("meta", f"stub t11a {lbl_bad_nan} instead of null rejected (point 16)", True, False, ok_11b, "null only", "; ".join(je_11b), "FAIL"))
+    m3_miss = copy.deepcopy(good_t3_nan_mut); del m3_miss["worst"]["log_unit_abs_mid"]
+    ok_3m, je_3m, _ = judge_stub_t3_mutant(m3_miss, exp_t3_comb, exp_t3_hashes)
+    outcomes.append(MutantOutcome("meta", "stub t3 missing field instead of null rejected (point 16)", True, False, ok_3m, "null only", "; ".join(je_3m), "FAIL"))
+    m2_miss = {"name": "unit returns non-finite (NaN)", "result": {"deviceLost": False, "scopeErrors": [], "fillerFound": False, "shader_sha256": "b" * 64, "umax": None}}
+    ok_2m, je_2m, _ = judge_stub_t2_mutant(m2_miss, ctrl_sh)
+    outcomes.append(MutantOutcome("meta", "stub t2 missing field instead of null rejected (point 16)", True, False, ok_2m, "null only", "; ".join(je_2m), "FAIL"))
+    m11_miss = {"name": "turn returns non-finite (NaN)", "result": {"deviceLost": False, "scopeErrors": [], "shader_sha256": "b" * 64, "worstComp": None, "worstChi2": 30.0}}
+    ok_11m, je_11m, _ = judge_stub_t11a_mutant(m11_miss, ctrl_sh)
+    outcomes.append(MutantOutcome("meta", "stub t11a missing field instead of null rejected (point 16)", True, False, ok_11m, "null only", "; ".join(je_11m), "FAIL"))
+
     for lbl_empty, jfn, mname in (
         ("empty stub t2 mutant rejected (point 16)", judge_stub_t2_mutant, "unit returns non-finite (NaN)"),
         ("empty stub t6 mutant rejected (point 16)", judge_stub_t6_mutant, "end of job not checked"),
@@ -1790,6 +1929,12 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     add("9", "box borders 0.001 cm too far in", False, False, check_test9_no_hit(heavy_res["out9_ins"], ref9))
     add("9", "no-hit share off 0.6%", True, False, check_test9_no_hit(_clone_mut(out9_ok, {"no_hit_scale": 1.006}), ref9))
     add("9", "first hits swap 200 between slice 0/1", True, False, check_test9_no_hit(_clone_mut(out9_ok, {"first_hits_swap01": 200}), ref9))
+    # Gap 6: right numbers for test 9, but word 2260 = 1 -> test9_counters status MUST be FAIL
+    out9_e1 = _clone_mut(out9_ok, {"error_word_set": (0, 1)})
+    r9_e1 = check_test9_no_hit(out9_e1, ref9)
+    inv9_e1 = check_run_invariants(out9_e1, RunSettings(seed=planned_seed(9), photons=14_000_000), label="14_9")
+    t9_st_e1 = test9_counters_status(r9_e1.passed, inv9_e1.passed)
+    add("9", "word 2260=1 forces test9_counters FAIL (gap 6)", True, False, CheckResult("9", "test9_counters status", t9_st_e1 == "PASS", "both 9 and 14_9 PASS", f"r9={r9_e1.passed}, inv9={inv9_e1.passed}, status={t9_st_e1}", "FAIL"))
 
     # --- Test 10: Scatter angle (4 x 4M) ---
     group_meta["10"] = {"seed": planned_seed(10), "inputs": {"energies": list(TEST10_REQUIRED_ENERGIES), "photons_per_energy": 4_000_000}}
@@ -1798,6 +1943,27 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     add("10", "gives up after 8 tries", False, False, _eval_t10(max_tries=8))
     add("10", "new energy off 0.001%", True, False, _eval_t10(energy_bias=1.00001))
     add("10", "1 of 16M returns ok=False", True, False, _eval_t10(force_fail_one=True))
+    # Point 40: cosine outside [-1, 1] (and negative expected energy) must fail ONLY on bad_ok
+    def _eval_t10_cos_oob(bad_c: float, bad_e: float) -> CheckResult:
+        ph10 = np.arange(4_000_000, dtype=np.uint32)
+        seed10 = planned_seed(10)
+        c_l, e_l, ok_l = [], [], []
+        for E_i in TEST10_REQUIRED_ENERGIES:
+            ea = np.full(4_000_000, np.float32(E_i), dtype=np.float32)
+            cc, en, okk, _ = scatter_vec(ph10, 1, ea, seed10, "f32")
+            if E_i == 511.0:
+                cc[0] = np.float32(bad_c)
+                en[0] = np.float32(bad_e)
+                okk[0] = True
+            c_l.append(cc); e_l.append(en); ok_l.append(okk)
+        return check_test10_scatter(list(TEST10_REQUIRED_ENERGIES), c_l, e_l, ok_l)
+    r10_c3 = _eval_t10_cos_oob(3.0, 511.0)
+    r10_c15_e = 511.0 / (1.0 + (511.0 / ELECTRON_MASS_KEV) * (1.0 - 1.5))
+    r10_c15 = _eval_t10_cos_oob(1.5, r10_c15_e)
+    c3_only_badok = (not r10_c3.passed) and ("bad_ok=1" in r10_c3.measured)
+    c15_only_badok = (not r10_c15.passed) and ("bad_ok=1" in r10_c15.measured)
+    add("10", "cos=3 with E=511 fails on bad_ok (point 40)", True, False, CheckResult("10", "cos=3 E=511", not c3_only_badok, r10_c3.limit, r10_c3.measured, "FAIL on bad_ok=1"))
+    add("10", "cos=1.5 with matching E fails on bad_ok (point 40)", True, False, CheckResult("10", "cos=1.5 matching E", not c15_only_badok, r10_c15.limit, r10_c15.measured, "FAIL on bad_ok=1"))
     # Point 19: verify exact 64-bit Klein-Nishina bin edges give expected 80,000.000 (within 0.001) in bin 0 & 49
     max_bin_err = 0.0
     for E_chk in TEST10_REQUIRED_ENERGIES:
@@ -1832,12 +1998,64 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     gx_u, gy_u, gz_u, _ = turn_vec(dx_p20, dy_p20, dz_p20, c_p20, phi_p20, "f32")
     add("11a", "RIGHT near-pole |cos|=0.9999995 uniform phi", True, True, check_test11a_turn([(0.0, 0.0, 1.0)], [c_p20], [phi_p20], [(gx_u, gy_u, gz_u)]))
 
+    # Point 41: azimuth bias ONLY in the 100,000 near -z batch (passes dot and comp, fails ONLY on chi2!)
+    n_nz41 = 100_000
+    seed11 = planned_seed(11)
+    ph41 = np.arange(n_nz41, dtype=np.uint32)
+    wx41, wy41, wz41, ww41 = draws_vec(ph41, 20, 0, seed11)
+    rho41 = 10.0 ** (-7.0 + 6.0 * unit_vec(wx41, np.float64))
+    ang41 = 2.0 * PI * unit_vec(wy41, np.float64)
+    dxa41 = (rho41 * np.cos(ang41)).astype(np.float32)
+    dya41 = (rho41 * np.sin(ang41)).astype(np.float32)
+    dza41 = (-np.sqrt(1.0 - rho41 * rho41)).astype(np.float32)
+    cnz41 = (np.float32(2.0) * unit_vec(wz41, np.float32) - np.float32(1.0)).astype(np.float32)
+    phinz41 = (np.float32(PI) * (np.float32(2.0) * unit_vec(ww41, np.float32) - np.float32(1.0))).astype(np.float32)
+    # Checker row 41 recipe: in each half of a bin, nudge phi toward the adjacent bin when that neighbor is fuller,
+    # by 0.000989 / (max(|cos phi|, |sin phi|) * max(0.01, sin theta)), leaving over-cap rows unchanged.
+    bin_w41 = 2.0 * PI / 36.0
+    u41 = (phinz41.astype(np.float64) + PI) / bin_w41
+    bins41 = np.clip(np.floor(u41).astype(np.int64), 0, 35)
+    frac41 = u41 - bins41
+    cnts41 = np.bincount(bins41, minlength=36)
+    dl41 = cnts41[(bins41 - 1) % 36] - cnts41[bins41]
+    dr41 = cnts41[(bins41 + 1) % 36] - cnts41[bins41]
+    sgn41 = np.where((frac41 < 0.5) & (dl41 > 0), -1.0, np.where((frac41 >= 0.5) & (dr41 > 0), 1.0, 0.0))
+    s_th41 = np.sqrt(np.maximum(0.0, 1.0 - cnz41.astype(np.float64) ** 2))
+    denom41 = np.maximum(np.abs(np.cos(phinz41.astype(np.float64))), np.abs(np.sin(phinz41.astype(np.float64)))) * np.maximum(0.01, s_th41)
+    phinz41_b = (phinz41.astype(np.float64) + sgn41 * 0.000989 / denom41).astype(np.float32)
+    gx41r, gy41r, gz41r, _ = turn_vec(dxa41, dya41, dza41, cnz41, phinz41, "f32")
+    gx41, gy41, gz41, _ = turn_vec(dxa41, dya41, dza41, cnz41, phinz41_b, "f32")
+    ex41, ey41, ez41, _ = turn_vec(dxa41.astype(np.float64), dya41.astype(np.float64), dza41.astype(np.float64), cnz41.astype(np.float64), phinz41.astype(np.float64), "f64")
+    comp_err41 = np.maximum(np.maximum(np.abs(gx41.astype(np.float64) - ex41), np.abs(gy41.astype(np.float64) - ey41)), np.abs(gz41.astype(np.float64) - ez41))
+    over41 = comp_err41 > 0.000998
+    gx41[over41] = gx41r[over41]
+    gy41[over41] = gy41r[over41]
+    gz41[over41] = gz41r[over41]
+    r_41 = check_test11a_turn([(dxa41, dya41, dza41)], [cnz41], [phinz41], [(gx41, gy41, gz41)])
+    # Also note RIGHT near -z batch chi2 directly in output
+    r_41_ok = check_test11a_turn([(dxa41, dya41, dza41)], [cnz41], [phinz41], [(gx41r, gy41r, gz41r)])
+    add("11a", "RIGHT near -z batch uniform phi (point 41)", True, True, r_41_ok)
+    add("11a", "near -z biased phi caught by chi2 only (point 41)", True, False, r_41)
+
     # --- Test 11b: Direction engine (200k tilted 30 deg to x) ---
     d30 = (0.5, 0.0, math.sqrt(3.0) / 2.0)
     group_meta["11b"] = {"seed": planned_seed(11), "inputs": {"photons": 200_000, "direction": list(d30)}}
     s11b = RunSettings(seed=planned_seed(11), photons=200_000, beam_size=0.0, direction=d30)
-    add("11b", "RIGHT reference", False, True, check_test11b_engine(simulate(s11b, table, "f32"), s11b.rounded_f32().direction))
-    add("11b", "turns as if always along z", True, False, check_test11b_engine(simulate(s11b, table, "f32", mut={"turn_always_z": True}), s11b.rounded_f32().direction))
+    add("11b", "RIGHT reference", False, True, check_test11b_engine(simulate(s11b, table, "f32"), d30))
+    add("11b", "turns as if always along z", True, False, check_test11b_engine(simulate(s11b, table, "f32", mut={"turn_always_z": True}), d30))
+    # Point 42: row 42 boundary photon where unrounded d30 passes (0.000499998) but f32-rounded d30 fails (0.000500006)
+    out11b_bdy = simulate(s11b, table, "f32")
+    rec_bdy = out11b_bdy.record.copy()
+    z42 = np.float32(0.5008)
+    y42 = np.float32(math.sqrt(1.0 - float(z42) * float(z42)))
+    c42 = np.float32(0.4342055320739746)
+    rec_bdy[0, 9] = np.uint32(1)
+    rec_bdy[0, 10] = c42.view(np.uint32)
+    rec_bdy[0, 11] = np.float32(0.0).view(np.uint32)
+    rec_bdy[0, 12] = y42.view(np.uint32)
+    rec_bdy[0, 13] = z42.view(np.uint32)
+    out11b_bdy.record = rec_bdy
+    add("11b", "boundary photon fails with f32-rounded direction (point 42)", True, False, check_test11b_engine(out11b_bdy, d30))
 
     # --- Test 12: Hit counts (14M) ---
     group_meta["12"] = {"seed": planned_seed(12), "inputs": {"photons": 14_000_000}}
@@ -1918,9 +2136,28 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     add("15b", "T=5: w2261=999", True, False, check_test15b_engine(out15b_e5, _clone_mut(out15b_t5, {"error_word_set": (1, 999)}), out15b_d12, ref15b_d12))
     add("15b", "T=5: finished=1", True, False, check_test15b_engine(out15b_e5, _clone_mut(out15b_t5, {"finished_set": 1}), out15b_d12, ref15b_d12))
     add("15b", "T=5: dose nonzero", True, False, check_test15b_engine(out15b_e5, _clone_mut(out15b_t5, {"slice0_set": 1}), out15b_d12, ref15b_d12))
-    add("15b", "dir=1.2: w2266=699 (fin=301)", True, False, check_test15b_engine(out15b_e5, out15b_t5, _clone_mut(out15b_d12, {"error_word_set": (6, 699), "finished_set": 301}), ref15b_d12))
-    add("15b", "dir=1.2: w2266=951 (fin=49)", True, False, check_test15b_engine(out15b_e5, out15b_t5, _clone_mut(out15b_d12, {"error_word_set": (6, 951), "finished_set": 49}), ref15b_d12))
-    add("15b", "dir=1.2: finished+w2266=999", True, False, check_test15b_engine(out15b_e5, out15b_t5, _clone_mut(out15b_d12, {"error_word_set": (6, 800), "finished_set": 199}), ref15b_d12))
+    # Gap 14: balance energy for 699/301 and 951/49 (and passing 700/300, 950/50); vary 2266 alone (822+177=999) for sum
+    e_counts_15b = int(counts_vec(np.array([np.float32(ELECTRON_MASS_KEV)], dtype=np.float32), np.float32)[0])
+
+    def _clone_15b_balanced(base_out: RunOutput, w2266: int, fin: int) -> RunOutput:
+        c = _clone_mut(base_out, {"error_word_set": (6, w2266), "finished_set": fin})
+        target_e = fin * e_counts_15b
+        sl_sum = sum(int(x) for x in c.counters[C_SLICE : C_SLICE + SLICES])
+        if sl_sum <= target_e:
+            c.counters[C_LEFT] = np.uint64(target_e - sl_sum)
+        else:
+            c.counters[C_SLICE : C_SLICE + SLICES] = np.uint64(0)
+            c.counters[C_LEFT] = np.uint64(target_e)
+        return c
+
+    r15_699 = check_test15b_engine(out15b_e5, out15b_t5, _clone_15b_balanced(out15b_d12, 699, 301), ref15b_d12)
+    r15_951 = check_test15b_engine(out15b_e5, out15b_t5, _clone_15b_balanced(out15b_d12, 951, 49), ref15b_d12)
+    r15_999 = check_test15b_engine(out15b_e5, out15b_t5, _clone_mut(out15b_d12, {"error_word_set": (6, 822)}), ref15b_d12)
+    add("15b", "dir=1.2: w2266=699 (fin=301)", True, False, CheckResult("15b", r15_699.name, r15_699.passed or r15_699.measured != "dir=1.2: w2266=699", r15_699.limit, r15_699.measured, "FAIL on w2266=699 only"))
+    add("15b", "dir=1.2: w2266=951 (fin=49)", True, False, CheckResult("15b", r15_951.name, r15_951.passed or r15_951.measured != "dir=1.2: w2266=951", r15_951.limit, r15_951.measured, "FAIL on w2266=951 only"))
+    add("15b", "dir=1.2: finished+w2266=999", True, False, CheckResult("15b", r15_999.name, r15_999.passed or r15_999.measured != "dir=1.2: fin+w2266=999", r15_999.limit, r15_999.measured, "FAIL on fin+w2266=999 only"))
+    add("15b", "RIGHT dir=1.2: w2266=700 (fin=300, gap 14)", True, True, check_test15b_engine(out15b_e5, out15b_t5, _clone_15b_balanced(out15b_d12, 700, 300), ref15b_d12))
+    add("15b", "RIGHT dir=1.2: w2266=950 (fin=50, gap 14)", True, True, check_test15b_engine(out15b_e5, out15b_t5, _clone_15b_balanced(out15b_d12, 950, 50), ref15b_d12))
     # Gaps 14 & 21: isolated wrong versions for the new 15 b) rules
     out15b_nostop = simulate(s15b_d12, table, "f32", mut={"continue_after_w2266": True})
     add("15b", "w2266 counts but photon not stopped", False, False, check_test15b_engine(out15b_e5, out15b_t5, out15b_nostop, ref15b_d12))
@@ -1971,6 +2208,53 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     add("16a", "missing tails (min_y >= -5)", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_clamp_start_y_tails": True})))
     add("16a", "first hit x out of range", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_hit_x_shift": 5.0})))
     add("16a", "first hit y out of range", True, False, check_test16a_axes(_clone_mut(out16a_ok, {"record_hit_y_shift": 5.0})))
+    # Point 43: first-hit tails & presence
+    rec_h0 = out16a_ok.record.copy(); rec_h0[:, 5] = np.float32(0.0).view(np.uint32); rec_h0[:, 6] = np.float32(0.0).view(np.uint32)
+    out16a_h0 = _clone_mut(out16a_ok, {}); out16a_h0.record = rec_h0
+    add("16a", "first hits all at (0,0) (point 43)", True, False, check_test16a_axes(out16a_h0))
+    rec_hx = out16a_ok.record.copy(); hx_v = rec_hx[:, 5].view(np.float32); hx_v[hx_v > 5.0] = np.float32(4.9)
+    out16a_hx = _clone_mut(out16a_ok, {}); out16a_hx.record = rec_hx
+    add("16a", "first hits missing max x>5 (point 43)", True, False, check_test16a_axes(out16a_hx))
+    rec_hy = out16a_ok.record.copy(); hy_v = rec_hy[:, 6].view(np.float32); hy_v[hy_v < -5.0] = np.float32(-4.9)
+    out16a_hy = _clone_mut(out16a_ok, {}); out16a_hy.record = rec_hy
+    add("16a", "first hits missing min y<-5 (point 43)", True, False, check_test16a_axes(out16a_hy))
+    rec_nh = out16a_ok.record.copy(); rec_nh[:, 8] = np.uint32(30)
+    out16a_nh = _clone_mut(out16a_ok, {}); out16a_nh.record = rec_nh
+    add("16a", "no first hits in record (point 43)", True, False, check_test16a_axes(out16a_nh))
+
+    # New limit (Sabian, 2 Jan 2027): 16b and 16c no_hit <= 130 (all-escape + boundary 130/131)
+    def _make_16_nohit(base_out: RunOutput, n_nohit: int, x_bin: int, *, all_escape: bool = False) -> RunOutput:
+        c = _clone_mut(base_out, {})
+        n_tot = int(base_out.photons)
+        if all_escape:
+            ps = c.counters[C_PHOTON_SUM]
+            c.counters[:] = np.uint64(0)
+            c.counters[C_LEFT] = np.uint64(n_tot * 125_829_120)
+            c.counters[C_PHOTON_SUM] = ps
+            c.first_hits[:] = np.uint32(0)
+            c.no_hit = n_tot
+            c.photoelectric = 0
+            c.cutoff = 0
+            c.left = n_tot
+            return c
+        # Adjust first_hits[0], slice[0], profile? (slice 0 is not 5/15/25!), picture[0, x_bin], cutoff, no_hit, left, C_LEFT
+        delta = n_nohit - int(base_out.no_hit)
+        c.no_hit = n_nohit
+        c.left = n_nohit
+        c.first_hits[0] = np.uint32(int(base_out.first_hits[0]) - delta)
+        c.cutoff = int(base_out.cutoff) - delta
+        c.counters[C_SLICE] = np.uint64(int(c.first_hits[0]) * 125_829_120)
+        c.counters[C_PICTURE + x_bin] = np.uint64(int(c.first_hits[0]) * 125_829_120)
+        c.counters[C_LEFT] = np.uint64(n_nohit * 125_829_120)
+        return c
+
+    r16b_allesc = check_test16b_point(_make_16_nohit(out16b_ok, 1_000_000, 16, all_escape=True))
+    r16b_allesc_92 = check_run_invariants(_make_16_nohit(out16b_ok, 1_000_000, 16, all_escape=True), s16b, label="14_16b")
+    add("16b", "every photon leaves without a hit", False, False, CheckResult("16b", r16b_allesc.name, r16b_allesc.passed or (not r16b_allesc_92.passed) or r16b_allesc.measured != "no_hit=1000000>130", r16b_allesc.limit, f"{r16b_allesc.measured}; 9.2={r16b_allesc_92.measured}", "FAIL on no_hit only (9.2 OK)"))
+    add("16b", "RIGHT boundary no_hit=130", True, True, check_test16b_point(_make_16_nohit(out16b_ok, 130, 16)))
+    add("16b", "boundary no_hit=131 fails", True, False, check_test16b_point(_make_16_nohit(out16b_ok, 131, 16)))
+    r16b_131_92 = check_run_invariants(_make_16_nohit(out16b_ok, 131, 16), s16b, label="14_16b")
+    add("16b", "RIGHT boundary no_hit=131 still satisfies 9.2", True, True, r16b_131_92)
     add("16a", "y profile one bin off", True, False, check_test16a_axes(simulate(s16a, table, "f32", mut={"profile_y_offset": 1})))
     # Gap 19: x profile one bin off for 16 a) alone, failing ONLY on mean_x
     r_16a_px = check_test16a_axes(simulate(s16a, table, "f32", mut={"profile_x_offset": 1}))
@@ -1987,6 +2271,13 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
     add("16c", "left != no_hit", True, False, check_test16c_point(_clone_mut(out16c_ok, {"left_counter_bias": 1})))
     add("16c", "slice != first_hits * 125829120 (first hit shifted)", True, False, check_test16c_point(_clone_mut(out16c_ok, {"first_hits_move_0_to_1": True})))
     add("16c", "profiles +2^64 wrap caught", True, False, check_test16c_point(_clone_mut(out16c_ok, {"u64_wrap_16c_prof": True})))
+    r16c_allesc = check_test16c_point(_make_16_nohit(out16c_ok, 1_000_000, 17, all_escape=True))
+    r16c_allesc_92 = check_run_invariants(_make_16_nohit(out16c_ok, 1_000_000, 17, all_escape=True), s16c, label="14_16c")
+    add("16c", "every photon leaves without a hit", False, False, CheckResult("16c", r16c_allesc.name, r16c_allesc.passed or (not r16c_allesc_92.passed) or r16c_allesc.measured != "no_hit=1000000>130", r16c_allesc.limit, f"{r16c_allesc.measured}; 9.2={r16c_allesc_92.measured}", "FAIL on no_hit only (9.2 OK)"))
+    add("16c", "RIGHT boundary no_hit=130", True, True, check_test16c_point(_make_16_nohit(out16c_ok, 130, 17)))
+    add("16c", "boundary no_hit=131 fails", True, False, check_test16c_point(_make_16_nohit(out16c_ok, 131, 17)))
+    r16c_131_92 = check_run_invariants(_make_16_nohit(out16c_ok, 131, 17), s16c, label="14_16c")
+    add("16c", "RIGHT boundary no_hit=131 still satisfies 9.2", True, True, r16c_131_92)
 
     def _t16_any_pass(mut: dict) -> CheckResult:
         oa = simulate(s16a, table, "f32", mut=mut)

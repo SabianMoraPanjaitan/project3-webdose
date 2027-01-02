@@ -941,12 +941,13 @@ def run_selftest() -> tuple[int, list[dict[str, Any]]]:
     # Point 36 / Gap 23: canonical decimal integer strings only (reject leading zeros, plain ints, signs, spaces, underscores, Unicode digits)
     # Every test keeps the EXACT same numeric value so it fails specifically with missing_or_invalid_slice_counts.
     s0 = eng_eq[0]["slice_counts"][0]
-    u_s0 = s0[:-1] + chr(0x0660 + int(s0[-1]))
-    us_s0 = s0[:1] + "_" + s0[1:] if len(s0) >= 2 else "0_0"
+    s3 = eng_eq[3]["slice_counts"][0]
+    u_s3 = s3[:-1] + chr(0x0660 + int(s3[-1]))
+    us_s3 = s3[:1] + "_" + s3[1:] if len(s3) >= 2 else "0_0"
 
     eng_lz = copy.deepcopy(eng_eq)
-    eng_lz[1]["slice_counts"] = ["0" + s for s in eng_lz[0]["slice_counts"]]
-    eng_lz[1]["slice_keV"] = list(eng_lz[0]["slice_keV"])
+    eng_lz[1]["slice_counts"] = ["0" + s for s in eng_lz[1]["slice_counts"]]
+    eng_lz[1]["slice_keV"] = list(eng_eq[1]["slice_keV"])
     r_lz = compare_b1(eng_lz, g4)
     lz_errs = r_lz.get("pre_errors", [])
     record("slice_counts_leading_zero_rejected", True, (not bool(r_lz["pass"])) and any("missing_or_invalid_slice_counts" in str(e) for e in lz_errs), str(lz_errs))
@@ -958,12 +959,13 @@ def run_selftest() -> tuple[int, list[dict[str, Any]]]:
     record("slice_counts_plain_int_rejected", True, (not bool(r_int_sc["pass"])) and any("missing_or_invalid_slice_counts" in str(e) for e in int_errs), str(int_errs))
 
     for bad_lbl, bad_txt in (
-        ("plus_sign", "+" + s0),
-        ("space_padded", " " + s0),
-        ("underscore", us_s0),
-        ("unicode_digit", u_s0),
-        ("trailing_newline", s0 + "\n"),
+        ("plus_sign", "+" + s3),
+        ("space_padded", " " + s3),
+        ("underscore", us_s3),
+        ("unicode_digit", u_s3),
+        ("trailing_newline", s3 + "\n"),
     ):
+        same_val = int(bad_txt) == int(s3)
         eng_bad_fmt = copy.deepcopy(eng_eq)
         eng_bad_fmt[3]["slice_counts"][0] = bad_txt
         r_bf = compare_b1(eng_bad_fmt, g4)
@@ -971,8 +973,8 @@ def run_selftest() -> tuple[int, list[dict[str, Any]]]:
         record(
             f"slice_counts_{bad_lbl}_rejected",
             True,
-            (not bool(r_bf["pass"])) and any("missing_or_invalid_slice_counts" in str(e) for e in bf_errs),
-            str(bf_errs),
+            same_val and (not bool(r_bf["pass"])) and any("missing_or_invalid_slice_counts" in str(e) for e in bf_errs),
+            f"same_val={same_val} errs={bf_errs}",
         )
 
     # Zero itself ("0") is canonical; "00" is not

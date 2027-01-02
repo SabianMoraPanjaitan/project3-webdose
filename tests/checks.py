@@ -88,6 +88,7 @@ TEST12_LEFT_REL_LIMIT = 0.0011  # 0.11%
 TEST13_CUTOFF_SHARE_EXP = 0.306993
 TEST13_CUTOFF_REL_LIMIT = 0.008  # 0.8%
 TEST15C_SLICE_L1_LIMIT = 0.005  # 0.5%
+TEST16_NO_HIT_LIMIT = 130  # Sabian, 2 Jan 2027 (9.3, 9.4)
 TEST16D_SLICE_L1_LIMIT = 0.001  # 0.1%
 TEST16D_PROFILE_L1_LIMIT = 0.005  # 0.5%
 TEST16D_PICTURE_L1_LIMIT = 0.005  # 0.5%
@@ -293,6 +294,45 @@ def decode_record_b64(rec_b64: str) -> np.ndarray:
     if len(raw_rec) != RECORD_PHOTONS * RECORD_WORDS * 4:
         raise ValueError(f"Expected {RECORD_PHOTONS * RECORD_WORDS * 4} record bytes, got {len(raw_rec)}")
     return np.frombuffer(raw_rec, dtype="<u4").copy().reshape(RECORD_PHOTONS, RECORD_WORDS)
+
+
+RECORD_FLOAT_WORDS: tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13)
+HARNESS_STATUS_NULL_FIELDS: tuple[str, ...] = (
+    "error",
+    "deviceLost",
+    "scopeError",
+    "uncapturedError",
+    "externalViolation",
+)
+
+
+def check_record_finite(record: np.ndarray) -> list[str]:
+    """Section 9.1 / 11.1 (point 39): verify decimal words 1..7 and 10..13 of all 1,000 record rows are finite.
+    Never interprets integer words (0, 8, 9, 14, 15) as decimals."""
+    if not isinstance(record, np.ndarray) or record.shape != (RECORD_PHOTONS, RECORD_WORDS) or record.dtype != np.uint32:
+        return ["record_invalid_shape"]
+    bad_words: list[int] = []
+    for w in RECORD_FLOAT_WORDS:
+        if not bool(np.all(np.isfinite(record[:, w].view(np.float32)))):
+            bad_words.append(w)
+    if bad_words:
+        return [f"record_non_finite_words:{bad_words}"]
+    return []
+
+
+def check_harness_response_ok(resp: Any) -> list[str]:
+    """Point 38 (§9.1): require literal ok===True and all five nullable top-level status fields present and None."""
+    if not isinstance(resp, dict):
+        return ["missing_harness_response"]
+    errs: list[str] = []
+    if "ok" not in resp or resp["ok"] is not True:
+        errs.append("harness_ok_not_true")
+    for k in HARNESS_STATUS_NULL_FIELDS:
+        if k not in resp:
+            errs.append(f"missing_harness_{k}")
+        elif resp[k] is not None:
+            errs.append(f"harness_{k}:{resp[k]}")
+    return errs
 
 
 def decode_run_output_b64(res_b64: str, rec_b64: str, filler_found: bool) -> RunOutput:
@@ -924,12 +964,18 @@ def check_engine_constants(
 
     if require_core_files:
         for req in CORE_ENGINE_FILES:
-            if not (engine_dir / req).is_file():
+            p_req = engine_dir / req
+            if not p_req.is_file():
                 bad.append(f"missing_required:{req}")
+            elif not p_req.read_text(encoding="utf-8").strip():
+                bad.append(f"empty_required:{req}")
     if require_page_files:
         for req in PAGE_ENGINE_FILES:
-            if not (engine_dir / req).is_file():
+            p_req = engine_dir / req
+            if not p_req.is_file():
                 bad.append(f"missing_required:{req}")
+            elif not p_req.read_text(encoding="utf-8").strip():
+                bad.append(f"empty_required:{req}")
 
     if not constants_csv.is_file() or not layout_json.is_file():
         if not layout_json.is_file():
@@ -945,8 +991,10 @@ def check_engine_constants(
 
     allowed: set[int | float] = {0, 1, 2}
     # Gap 2: layout.json must match section 7.6 EXACTLY (same names, same int values, same order, no duplicates)
+    parse_ok = False
     try:
         raw_pairs = json.loads(layout_json.read_text(encoding="utf-8"), object_pairs_hook=list)
+        parse_ok = True
     except Exception as exc:
         bad.append(f"layout.json:parse_error:{type(exc).__name__}")
         raw_pairs = None
@@ -960,7 +1008,7 @@ def check_engine_constants(
         for _, v in raw_pairs:
             if isinstance(v, int) and not isinstance(v, bool):
                 allowed.add(v)
-    elif raw_pairs is not None:
+    elif parse_ok:
         bad.append("layout.json:not_object")
 
     # Gap 2: every row in constants.csv must have non-empty name, value, and source
@@ -1268,17 +1316,13 @@ def judge_job_time_result(
     jt_errs: list[str] = []
     jt_s = float("nan")
     inv_res: CheckResult | None = None
-    if jt_resp.get("externalViolation"):
-        jt_errs.append(f"external request: {jt_resp.get('externalViolation')}")
-    if jt_resp.get("uncapturedError"):
-        jt_errs.append(f"uncapturedError: {jt_resp.get('uncapturedError')}")
-    if jt_resp.get("scopeError"):
-        jt_errs.append(f"scopeError: {jt_resp.get('scopeError')}")
-    if jt_resp.get("deviceLost"):
-        jt_errs.append(f"deviceLost: {jt_resp.get('deviceLost')}")
-    jt = jt_resp.get("job_time") if jt_resp.get("ok") else None
+    h_errs = check_harness_response_ok(jt_resp)
+    if h_errs:
+        jt_errs.extend(h_errs)
+        return False, jt_errs, jt_s, None
+    jt = jt_resp.get("job_time")
     if not isinstance(jt, dict):
-        jt_errs.append(f"job_time run failed: {jt_resp.get('error')}")
+        jt_errs.append(f"job_time run failed: missing job_time object")
         return False, jt_errs, jt_s, None
 
     raw_jt = jt.get("job_time_s")
@@ -1304,6 +1348,10 @@ def judge_job_time_result(
     except Exception as exc:
         jt_errs.append(f"decode_error: {type(exc).__name__}")
         return False, jt_errs, jt_s, None
+
+    rf_errs = check_record_finite(ro.record)
+    if rf_errs:
+        jt_errs.extend(rf_errs)
 
     ct_errs = check_counters_text_match(jt.get("counters_text"), ro.counters)
     jt_errs.extend(ct_errs)
@@ -1474,7 +1522,7 @@ def check_test3_summary(t3: dict[str, Any] | None) -> CheckResult:
                 within_limits = False
     if extra:
         parts.append(f"extra={','.join(extra)}")
-    passed = bool(t3.get("pass")) and not missing and not extra and all_finite and within_limits
+    passed = (t3.get("pass") is True) and not missing and not extra and all_finite and within_limits
     return CheckResult("3", "Math of the card", passed, "device_test.ts limits (all 8 metrics)", ", ".join(parts), "pass=true")
 
 
@@ -1718,6 +1766,11 @@ def check_test8_record(
     )
 
 
+def test9_counters_status(r9_passed: bool, inv9_passed: bool) -> str:
+    """Gap 6 (§9.2, §7.5): test9_counters is only PASS if BOTH test 9 and its 9.2 check (14_9) passed."""
+    return "PASS" if (r9_passed and inv9_passed) else "FAIL"
+
+
 def check_test9_no_hit(out: RunOutput, ref64: RunOutput) -> CheckResult:
     if out.photons <= 0:
         return CheckResult("9", "Photons without a hit", False, f"chi2<{TEST9_CHI2_LIMIT}; share_rel<={TEST9_NO_HIT_REL_LIMIT*100:.2f}%; bin_diff<={TEST9_BIN_PHOTON_LIMIT}", f"photons={out.photons}", "photons>0 and all within limits")
@@ -1832,33 +1885,58 @@ def check_test10_scatter(
         cf = np.asarray(c, dtype=np.float64)
         ef = np.asarray(en, dtype=np.float64)
         okf = np.asarray(ok, dtype=bool)
-        bad_ok = int(np.sum(~okf))
         if not (np.all(np.isfinite(cf)) and np.all(np.isfinite(ef))):
             return CheckResult("10", "Scatter angle", False, f"chi2<{TEST10_CHI2_LIMIT}; e_rel<={TEST10_ENERGY_REL_LIMIT*100:.4f}%; bad_ok=0", "NaN/Inf", "finite")
-        edges = kn_cdf_edges(float(E), 50)
-        hist, _ = np.histogram(cf, bins=edges)
-        exp = cf.size / 50.0
-        chi2 = float(np.sum((hist - exp) ** 2 / exp))
-        e_exp = E / (1.0 + (E / 510.99891) * (1.0 - cf))
-        rel = float(np.max(np.abs(ef - e_exp) / e_exp))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            e_exp = E / (1.0 + (E / ELECTRON_MASS_KEV) * (1.0 - cf))
+        bad_dom = (cf < -1.0) | (cf > 1.0) | (~np.isfinite(e_exp)) | (e_exp <= 0.0)
+        bad_ok = int(np.sum((~okf) | bad_dom))
+        valid = ~bad_dom
+        if np.any(valid):
+            edges = kn_cdf_edges(float(E), 50)
+            hist, _ = np.histogram(cf[valid], bins=edges)
+            exp = cf.size / 50.0
+            chi2 = float(np.sum((hist - exp) ** 2 / exp))
+            rel = float(np.max(np.abs(ef[valid] - e_exp[valid]) / e_exp[valid]))
+        else:
+            chi2 = float("nan")
+            rel = float("nan")
         energy_stats.append({"E": E, "chi2": chi2, "maxERel": rel, "badOk": bad_ok})
     return check_test10_summary(energy_stats)
 
 
-def check_test11a_summary(worst_dot: Any, worst_comp: Any, worst_chi2: Any) -> CheckResult:
+def check_test11a_summary(
+    worst_dot: Any,
+    worst_comp: Any,
+    worst_chi2: Any,
+    *,
+    near_nz_chi2: Any = None,
+) -> CheckResult:
     wd = _as_float(worst_dot)
     wc = _as_float(worst_comp)
     wchi = _as_float(worst_chi2)
+    details: dict[str, Any] = {}
+    nz_ok = True
+    nz_txt = ""
+    if near_nz_chi2 is not None:
+        nz = _as_float(near_nz_chi2)
+        if not math.isfinite(nz):
+            return CheckResult("11a", "Direction (small)", False, f"dot<={TEST11_DOT_LIMIT}; comp<={TEST11_COMP_LIMIT}; chi2<{TEST11_PHI_CHI2_LIMIT}", "NaN/Inf (nearNzChi2)", "finite")
+        details["near_nz_chi2"] = nz
+        wchi = max(wchi, nz)
+        nz_ok = nz < TEST11_PHI_CHI2_LIMIT
+        nz_txt = f", near_nz_chi2={nz:.2f}"
     if not (math.isfinite(wd) and math.isfinite(wc) and math.isfinite(wchi)):
         return CheckResult("11a", "Direction (small)", False, f"dot<={TEST11_DOT_LIMIT}; comp<={TEST11_COMP_LIMIT}; chi2<{TEST11_PHI_CHI2_LIMIT}", "NaN/Inf", "finite")
-    ok = wd <= TEST11_DOT_LIMIT and wc <= TEST11_COMP_LIMIT and wchi < TEST11_PHI_CHI2_LIMIT
+    ok = wd <= TEST11_DOT_LIMIT and wc <= TEST11_COMP_LIMIT and wchi < TEST11_PHI_CHI2_LIMIT and nz_ok
     return CheckResult(
         test="11a",
         name="Direction (small)",
         passed=ok,
         limit=f"dot<={TEST11_DOT_LIMIT}; comp<={TEST11_COMP_LIMIT}; chi2<{TEST11_PHI_CHI2_LIMIT}",
-        measured=f"dot={wd:.6f}, comp={wc:.6f}, chi2={wchi:.2f}",
+        measured=f"dot={wd:.6f}, comp={wc:.6f}, chi2={wchi:.2f}{nz_txt}",
         expected="all within limits",
+        details=details if details else None,
     )
 
 
@@ -1871,6 +1949,7 @@ def check_test11a_turn(
     worst_dot = 0.0
     worst_comp = 0.0
     worst_chi2 = 0.0
+    near_nz_chi2: float | None = None
     for d_item, cos_a, phi_a, (gx, gy, gz) in zip(d_list, cos_list, phi_list, got_list):
         c64 = np.asarray(cos_a, np.float64)
         p64 = np.asarray(phi_a, np.float64)
@@ -1898,27 +1977,45 @@ def check_test11a_turn(
             float(np.max(np.abs(gyf - ey))),
             float(np.max(np.abs(gzf - ez))),
         )
-        # Reconstruct azimuth angle around old direction using Duff basis (point 20: exclude only exact +-1)
+        # Reconstruct azimuth angle around old direction using Duff basis (point 20: exclude only exact +-1; point 41: also near -z batch)
         mid = np.abs(c64) < 1.0
-        if is_const and np.sum(mid) >= 10000:
-            dx, dy, dz = float(dxa[0]), float(dya[0]), float(dza[0])
-            g = 1.0 if dz >= 0.0 else -1.0
-            a = -1.0 / (g + dz)
-            b = dx * dy * a
-            t1 = (1.0 + g * dx * dx * a, g * b, -g * dx)
-            t2 = (b, g + dy * dy * a, -dy)
-            p1 = gxf[mid] * t1[0] + gyf[mid] * t1[1] + gzf[mid] * t1[2]
-            p2 = gxf[mid] * t2[0] + gyf[mid] * t2[1] + gzf[mid] * t2[2]
+        if np.sum(mid) >= 10000:
+            if is_const:
+                dx0, dy0, dz0 = float(dxa[0]), float(dya[0]), float(dza[0])
+                g0 = 1.0 if dz0 >= 0.0 else -1.0
+                a0 = -1.0 / (g0 + dz0)
+                b0 = dx0 * dy0 * a0
+                t1x = 1.0 + g0 * dx0 * dx0 * a0
+                t1y = g0 * b0
+                t1z = -g0 * dx0
+                t2x = b0
+                t2y = g0 + dy0 * dy0 * a0
+                t2z = -dy0
+            else:
+                dxm, dym, dzm = dxa[mid], dya[mid], dza[mid]
+                gm = np.where(dzm >= 0.0, 1.0, -1.0)
+                am = -1.0 / (gm + dzm)
+                bm = dxm * dym * am
+                t1x = 1.0 + gm * dxm * dxm * am
+                t1y = gm * bm
+                t1z = -gm * dxm
+                t2x = bm
+                t2y = gm + dym * dym * am
+                t2z = -dym
+            p1 = gxf[mid] * t1x + gyf[mid] * t1y + gzf[mid] * t1z
+            p2 = gxf[mid] * t2x + gyf[mid] * t2y + gzf[mid] * t2z
             ang = np.arctan2(p2, p1)
             hist, _ = np.histogram(ang, bins=36, range=[-math.pi, math.pi])
             exp = ang.size / 36.0
             chi2 = float(np.sum((hist - exp) ** 2 / exp))
             worst_chi2 = max(worst_chi2, chi2)
-    return check_test11a_summary(worst_dot, worst_comp, worst_chi2)
+            if not is_const:
+                near_nz_chi2 = chi2
+    return check_test11a_summary(worst_dot, worst_comp, worst_chi2, near_nz_chi2=near_nz_chi2)
 
 
 def check_test11b_engine(out: RunOutput, direction: tuple[float, float, float]) -> CheckResult:
-    dx, dy, dz = direction
+    dx, dy, dz = (float(np.float32(v)) for v in direction)
     m = out.record[:, 9] == 1
     if not np.any(m):
         return CheckResult("11b", "Direction (engine)", False, f"dot<={TEST11_DOT_LIMIT}", "no scattered photons", "scattered>0")
@@ -2112,13 +2209,18 @@ def check_test16a_axes(out: RunOutput) -> CheckResult:
 
     # First hits in record (where hit occurred)
     hit_m = out.record[:, 8] < 30
-    hx = out.record[hit_m, 5].view(np.float32)
-    hy = out.record[hit_m, 6].view(np.float32)
-    # Note: scattered first hits can spread outside the beam; check range per 9.3 16a literally
-    if not (np.all(np.isfinite(hx)) and np.all(np.isfinite(hy))):
-        errs.append("first hit contains NaN or Inf")
-    elif np.any((hx < -3.0) | (hx > 7.0)) or np.any((hy < -6.0) | (hy > 4.0)):
-        errs.append(f"first hit out of range x=[{hx.min():.2f},{hx.max():.2f}] y=[{hy.min():.2f},{hy.max():.2f}]")
+    if not np.any(hit_m):
+        errs.append("no first hits in record")
+    else:
+        hx = out.record[hit_m, 5].view(np.float32)
+        hy = out.record[hit_m, 6].view(np.float32)
+        # Note: scattered first hits can spread outside the beam; check range per 9.3 16a literally
+        if not (np.all(np.isfinite(hx)) and np.all(np.isfinite(hy))):
+            errs.append("first hit contains NaN or Inf")
+        elif np.any((hx < -3.0) | (hx > 7.0)) or np.any((hy < -6.0) | (hy > 4.0)):
+            errs.append(f"first hit out of range x=[{hx.min():.2f},{hx.max():.2f}] y=[{hy.min():.2f},{hy.max():.2f}]")
+        if np.all(np.isfinite(hx)) and np.all(np.isfinite(hy)) and not (float(np.max(hx)) > 5.0 and float(np.min(hy)) < -5.0):
+            errs.append(f"first hit missing tails max_x={hx.max():.2f} min_y={hy.min():.2f}")
 
     centers = np.arange(BINS, dtype=np.float64) - 14.5
     for p_idx, z_cm in enumerate((5, 15, 25)):
@@ -2142,6 +2244,8 @@ def check_test16a_axes(out: RunOutput) -> CheckResult:
 
 def check_test16b_point(out: RunOutput) -> CheckResult:
     errs = []
+    if out.no_hit > TEST16_NO_HIT_LIMIT:
+        errs.append(f"no_hit={out.no_hit}>{TEST16_NO_HIT_LIMIT}")
     fh_sum = sum(int(x) for x in out.first_hits)
     if out.photoelectric + out.cutoff != fh_sum:
         errs.append("pe+cutoff != sum(first_hits)")
@@ -2167,14 +2271,17 @@ def check_test16b_point(out: RunOutput) -> CheckResult:
         test="16b",
         name="Axes (30 keV point 1.9, -1.9)",
         passed=len(errs) == 0,
-        limit="exact sums, x bin 16, y bin 13",
-        measured="OK" if not errs else "; ".join(errs),
+        limit=f"exact sums, x bin 16, y bin 13, no_hit<={TEST16_NO_HIT_LIMIT}",
+        measured=f"no_hit={out.no_hit}" if not errs else "; ".join(errs),
         expected="all exact",
+        details={"no_hit": int(out.no_hit), "no_hit_limit": TEST16_NO_HIT_LIMIT},
     )
 
 
 def check_test16c_point(out: RunOutput) -> CheckResult:
     errs = []
+    if out.no_hit > TEST16_NO_HIT_LIMIT:
+        errs.append(f"no_hit={out.no_hit}>{TEST16_NO_HIT_LIMIT}")
     # [Sabian] point 21: also check 16 b) endings, left, and slice == first_hits * 125,829,120
     fh_sum = sum(int(x) for x in out.first_hits)
     if out.photoelectric + out.cutoff != fh_sum:
@@ -2193,9 +2300,10 @@ def check_test16c_point(out: RunOutput) -> CheckResult:
         test="16c",
         name="Axes (30 keV point 2.1, -2.1)",
         passed=len(errs) == 0,
-        limit="exact sums; profiles=0; picture in x bin 17",
-        measured="OK" if not errs else "; ".join(errs),
+        limit=f"exact sums; profiles=0; picture in x bin 17; no_hit<={TEST16_NO_HIT_LIMIT}",
+        measured=f"no_hit={out.no_hit}" if not errs else "; ".join(errs),
         expected="all exact",
+        details={"no_hit": int(out.no_hit), "no_hit_limit": TEST16_NO_HIT_LIMIT},
     )
 
 
@@ -2453,6 +2561,7 @@ STUB_T10_MUTANT_SPECS: dict[str, dict[str, Any]] = {
     "gives up after 8 tries": {"expect_chi2_fail": None, "expect_erel_fail": False, "expect_badok_gt0": True, "shader_differs": True},
     "new energy off 0.001%": {"expect_chi2_fail": False, "expect_erel_fail": True, "expect_badok_gt0": False, "shader_differs": True},
     "1 of 16M returns ok=false": {"expect_chi2_fail": False, "expect_erel_fail": False, "expect_badok_gt0": True, "shader_differs": True},
+    "1 of 16M returns cos=3, E=511, ok=true": {"expect_chi2_fail": False, "expect_erel_fail": False, "expect_badok_gt0": True, "shader_differs": True},
 }
 
 STUB_T11A_MUTANT_SPECS: dict[str, dict[str, Any]] = {
@@ -2494,20 +2603,69 @@ STUB_HARNESS_MUTANT_SPECS: dict[str, dict[str, Any]] = {
 STUB_T17_CASE_SPECS: dict[str, dict[str, Any]] = {
     "RIGHT stub forward": {"expect_pass": True, "reverse": False},
     "RIGHT stub reverse": {"expect_pass": True, "reverse": True},
-    "ignore photonsPerJob": {"expect_pass": False, "reverse": False, "must_contain": "job count"},
-    "ignore reverseJobs": {"expect_pass": False, "reverse": True, "must_contain": "first_photon mismatch"},
-    "wrong workgroups count": {"expect_pass": False, "reverse": False, "must_contain": "dispatch/workgroups mismatch"},
-    "wrong workgroups y dimension": {"expect_pass": False, "reverse": False, "must_contain": "dispatch/workgroups mismatch"},
-    "wrong photons per job count": {"expect_pass": False, "reverse": False, "must_contain": "job_photons mismatch"},
-    "wrong settings in later job": {"expect_pass": False, "reverse": False, "must_contain": "settings mismatch"},
-    "partial 4-byte uniform write changes beam width": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:partial_or_offset_uniform_write(offset=24, size=4)"},
-    "non-zero offset uniform write": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:partial_or_offset_uniform_write(offset=16, size=64)"},
-    "copyBufferToBuffer into uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:copyBufferToBuffer_into_uniform_buffer"},
-    "copyTextureToBuffer into uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:copyTextureToBuffer_into_uniform_buffer"},
-    "clearBuffer on uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:clearBuffer_on_uniform_buffer"},
-    "second uniform buffer created": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:second_uniform_settings_buffer_created"},
-    "mappedAtCreation uniform buffer": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:uniform_buffer_mappedAtCreation"},
-    "dispatchWorkgroupsIndirect used": {"expect_pass": False, "reverse": False, "must_contain": "recorder_error:dispatchWorkgroupsIndirect_forbidden"},
+    "ignore photonsPerJob": {"expect_pass": False, "reverse": False, "expected_errors": ("job count",)},
+    "ignore reverseJobs": {"expect_pass": False, "reverse": True, "expected_errors": ("job[0] first_photon mismatch",)},
+    "wrong workgroups count": {"expect_pass": False, "reverse": False, "expected_errors": ("job[0] dispatch/workgroups mismatch",)},
+    "wrong workgroups y dimension": {"expect_pass": False, "reverse": False, "expected_errors": ("job[1] dispatch/workgroups mismatch",)},
+    "wrong photons per job count": {"expect_pass": False, "reverse": False, "expected_errors": ("job[0] job_photons mismatch",)},
+    "wrong settings in later job": {"expect_pass": False, "reverse": False, "expected_errors": ("job[1] settings mismatch",)},
+    "partial 4-byte uniform write changes beam width": {
+        "expect_pass": False, "reverse": False,
+        "expected_errors": ("recorder_error:partial_or_offset_uniform_write(offset=24, size=4)",),
+    },
+    "non-zero offset uniform write": {
+        "expect_pass": False, "reverse": False,
+        "expected_errors": (
+            {
+                "primary": "partial_or_offset_uniform_write(offset=16, size=64)",
+                "allowed": (
+                    "uniform_buffer_size_not_64(size=80)",
+                    "partial_or_offset_uniform_write(offset=16, size=64)",
+                    "uniform_binding_offset_or_size_invalid",
+                    "dispatch_bound_settings_buffer_mismatch_or_unwritten",
+                ),
+            },
+            "job[0] first_photon mismatch",
+            "missing_actual_settings",
+        ),
+    },
+    "copyBufferToBuffer into uniform buffer": {
+        "expect_pass": False, "reverse": False,
+        "expected_errors": (
+            {
+                "primary": "copyBufferToBuffer_into_uniform_buffer",
+                "allowed": (
+                    "copyBufferToBuffer_into_uniform_buffer",
+                    "dispatch_bound_settings_buffer_mismatch_or_unwritten",
+                ),
+            },
+            "job[0] first_photon mismatch",
+            "missing_actual_settings",
+        ),
+    },
+    "copyTextureToBuffer into uniform buffer": {
+        "expect_pass": False, "reverse": False,
+        "expected_errors": ("recorder_error:copyTextureToBuffer_into_uniform_buffer",),
+    },
+    "clearBuffer on uniform buffer": {
+        "expect_pass": False, "reverse": False,
+        "expected_errors": ("recorder_error:clearBuffer_on_uniform_buffer",),
+    },
+    "second uniform buffer created": {
+        "expect_pass": False, "reverse": False,
+        "expected_errors": ("recorder_error:second_uniform_settings_buffer_created",),
+    },
+    "mappedAtCreation uniform buffer": {
+        "expect_pass": False, "reverse": False,
+        "expected_errors": ("recorder_error:uniform_buffer_mappedAtCreation",),
+    },
+    "dispatchWorkgroupsIndirect used": {
+        "expect_pass": False, "reverse": False,
+        "expected_errors": (
+            "recorder_error:dispatchWorkgroupsIndirect_forbidden",
+            "job[0] dispatch/workgroups mismatch",
+        ),
+    },
 }
 
 STUB_T22_RIGHT_CASES: tuple[str, ...] = (
@@ -2552,6 +2710,7 @@ STUB_T22_RIGHT_CASES: tuple[str, ...] = (
 
 STUB_T22_MUTANT_SPECS: dict[str, tuple[str, ...]] = {
     "missing energy refusal": ("energy_9", "energy_513"),
+    "missing energy_9 refusal": ("energy_9",),
     "missing energy_513 refusal": ("energy_513",),
     "missing cutoff_9 refusal": ("cutoff_9",),
     "missing photons_999 refusal": ("photons_999",),
@@ -2564,7 +2723,9 @@ STUB_T22_MUTANT_SPECS: dict[str, tuple[str, ...]] = {
     "missing beam_neg1 refusal": ("beam_neg1",),
     "missing beam10_face_14_0_0 refusal": ("beam10_face_14_0_0",),
     "square checked only on + side": ("beam10_face_n14_0_0", "beam10_face_0_n14_0"),
+    "missing beam10_face_n14_0_0 refusal": ("beam10_face_n14_0_0",),
     "square checked only along x": ("beam10_face_0_14_0", "beam10_face_0_n14_0"),
+    "missing beam10_face_0_14_0 refusal": ("beam10_face_0_14_0",),
     "missing beam10_face_0_n14_0 refusal": ("beam10_face_0_n14_0",),
     "missing grazing_dir refusal": ("grazing_dir",),
     "missing dir_len_1001 refusal": ("dir_len_1001",),
@@ -2572,6 +2733,7 @@ STUB_T22_MUTANT_SPECS: dict[str, tuple[str, ...]] = {
     "missing workgroups_65536 refusal": ("workgroups_65536",),
     "missing face_15_dir_001 refusal": ("face_15_dir_001",),
     "missing NaN refusal": ("start_energy_nan", "cutoff_nan", "beam_size_nan", "dir_nan"),
+    "missing start_energy_nan refusal": ("start_energy_nan",),
     "missing photons_1000_5 refusal": ("photons_1000_5",),
     "missing cutoff_nan refusal": ("cutoff_nan",),
     "missing cutoff_inf refusal": ("cutoff_inf",),
@@ -2589,6 +2751,9 @@ STUB_T22_MUTANT_SPECS: dict[str, tuple[str, ...]] = {
         "scope_oom_after_submit",
         "scope_internal_after_submit",
     ),
+    "missing validation scope setup": ("scope_validation_setup",),
+    "missing oom scope setup": ("scope_oom_setup",),
+    "missing internal scope setup": ("scope_internal_setup",),
     "missing out-of-memory scope": ("scope_oom_setup", "scope_oom_after_submit"),
     "missing internal scope": ("scope_internal_setup", "scope_internal_after_submit"),
     "missing scope_validation_after_submit refusal": ("scope_validation_after_submit",),
@@ -2704,10 +2869,13 @@ def judge_stub_t3_mutant(
     got_nan: set[str] = set()
     for k, lim in TEST3_WORST_LIMITS.items():
         raw_v = worst[k]
-        fv = _as_float(raw_v)
-        if not math.isfinite(fv):
+        if raw_v is None:
             got_nan.add(k)
-        elif fv > lim:
+        elif isinstance(raw_v, bool) or not isinstance(raw_v, (int, float)):
+            errs.append(f"invalid_metric_type:{k}")
+        elif not math.isfinite(float(raw_v)):
+            errs.append(f"non_null_non_finite_metric:{k}")
+        elif float(raw_v) > lim:
             got_failed.add(k)
     if got_nan != exp_nan:
         errs.append(f"nan_metrics_mismatch(got={sorted(got_nan)}, exp={sorted(exp_nan)})")
@@ -2733,8 +2901,8 @@ def judge_stub_t2_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str],
         if k not in res:
             errs.append(f"missing_field:{k}")
     for k in spec["non_finite"]:
-        if k in res and math.isfinite(_as_float(res[k])):
-            errs.append(f"expected_non_finite:{k}")
+        if k in res and res[k] is not None:
+            errs.append(f"expected_null_non_finite:{k}")
     for k in spec["finite"]:
         if k in res and not math.isfinite(_as_float(res[k])):
             errs.append(f"unexpected_non_finite:{k}")
@@ -2869,12 +3037,12 @@ def judge_stub_t11a_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str
         if k not in res:
             errs.append(f"missing_field:{k}")
             continue
-        fv = _as_float(res[k])
-        vals[k] = fv
         if k in nan_fields:
-            if math.isfinite(fv):
-                errs.append(f"expected_non_finite:{k}")
+            if res[k] is not None:
+                errs.append(f"expected_null_non_finite:{k}")
         else:
+            fv = _as_float(res[k])
+            vals[k] = fv
             if not math.isfinite(fv):
                 errs.append(f"unexpected_non_finite:{k}")
     if not nan_fields and len(vals) == 3 and all(math.isfinite(v) for v in vals.values()):
@@ -2946,6 +3114,35 @@ def judge_stub_harness_mutant(entry: Any, committed_t3_hashes: list[str]) -> tup
     return len(errs) == 0, errs
 
 
+def _t17_error_matches(err_str: str, exp_item: Any) -> bool:
+    """Match one meta_error string from verify_engine_run_meta('17_stub', ...) against an exact allowed spec."""
+    prefix = "17_stub: "
+    if not err_str.startswith(prefix):
+        return False
+    body = err_str[len(prefix):]
+    if isinstance(exp_item, dict):
+        rec_pfx = "recorder_error ("
+        if not (body.startswith(rec_pfx) and body.endswith(")")):
+            return False
+        inner = body[len(rec_pfx):-1]
+        tokens = [t.strip() for t in inner.split("; ") if t.strip()]
+        if not tokens:
+            return False
+        allowed = set(exp_item["allowed"])
+        primary = str(exp_item["primary"])
+        return primary in tokens and all(t in allowed for t in tokens)
+    exp_s = str(exp_item)
+    if exp_s.startswith("recorder_error:"):
+        needle = exp_s.split(":", 1)[1]
+        rec_pfx = "recorder_error ("
+        if not (body.startswith(rec_pfx) and body.endswith(")")):
+            return False
+        inner = body[len(rec_pfx):-1]
+        tokens = [t.strip() for t in inner.split("; ") if t.strip()]
+        return bool(tokens) and all(t == needle for t in tokens)
+    return body.startswith(exp_s)
+
+
 def judge_stub_t17_case(entry: Any, stub_engine_shader_sha: str) -> tuple[bool, list[str], list[str]]:
     """Point 10 & 16: judge each Test 17 stub case using Python verify_engine_run_meta on real recorded data."""
     if not isinstance(entry, dict):
@@ -2978,13 +3175,19 @@ def judge_stub_t17_case(entry: Any, stub_engine_shader_sha: str) -> tuple[bool, 
         if got_pass:
             judge_errs.append("mutant_passed_verify_engine_run_meta")
         else:
-            must_sub = str(spec_meta["must_contain"])
-            if must_sub.startswith("recorder_error:"):
-                needle = must_sub.split(":", 1)[1]
-                if not any("recorder_error" in e and needle in e for e in meta_errs):
-                    judge_errs.append(f"wrong_failure_reason(expected '{must_sub}', got {meta_errs})")
-            elif not any(must_sub in e for e in meta_errs):
-                judge_errs.append(f"wrong_failure_reason(expected '{must_sub}', got {meta_errs})")
+            exp_list = list(spec_meta["expected_errors"])
+            unmatched_got = list(meta_errs)
+            missing_exp: list[Any] = []
+            for exp_item in exp_list:
+                hit_idx = next((i for i, m in enumerate(unmatched_got) if _t17_error_matches(m, exp_item)), None)
+                if hit_idx is None:
+                    missing_exp.append(exp_item)
+                else:
+                    unmatched_got.pop(hit_idx)
+            if missing_exp or unmatched_got:
+                judge_errs.append(
+                    f"unexpected_errors(missing={missing_exp}, extra={unmatched_got}, got={meta_errs})"
+                )
     return len(judge_errs) == 0, judge_errs, meta_errs
 
 

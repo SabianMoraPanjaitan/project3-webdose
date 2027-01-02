@@ -70,6 +70,8 @@ from checks import (
     check_counters_text_match,
     check_engine_constants,
     check_engine_wgsl_checks,
+    check_harness_response_ok,
+    check_record_finite,
     check_run_invariants,
     check_small_status_fields,
     check_test1_philox,
@@ -82,6 +84,7 @@ from checks import (
     check_test7_summary,
     check_test8_record,
     check_test9_no_hit,
+    test9_counters_status,
     check_test10_summary,
     check_test11a_summary,
     check_test11b_engine,
@@ -501,6 +504,14 @@ def _newest_attempt_tag(attempt: int) -> str | None:
     return matched[-1][1]
 
 
+COPY_ITEMS: tuple[str, ...] = (
+    "engine", "tests", "geant4-reference/tables/water.csv",
+    "environment.yml", "package.json", "package-lock.json",
+    "tsconfig.json", ".gitattributes", "node_modules",
+    "B1_TEST.md", "METHODOLOGY.md",
+)
+
+
 def _verify_lock_and_copy() -> None:
     """Verify LOCK.csv (and commit.txt if inside clean copy, or newest lock tag if in git repo)."""
     locked = _read_lock_csv()
@@ -520,13 +531,44 @@ def _verify_lock_and_copy() -> None:
         if not COMMIT_TXT.exists():
             raise RuntimeError("Clean copy is missing commit.txt")
         lines = COMMIT_TXT.read_text(encoding="utf-8").splitlines()
-        for line in lines[1:]:
-            if not line.strip() or line.startswith("commit_time:"):
-                continue
-            exp_sha, rel = line.split("  ", 1)
+        if len(lines) < 2:
+            raise RuntimeError("commit.txt missing header lines (commit and commit_time)")
+        if not re.fullmatch(r"commit:[0-9a-fA-F]{4,40}", lines[0]):
+            raise RuntimeError("commit.txt invalid commit header line")
+        if not re.fullmatch(r"commit_time:[0-9]+", lines[1]):
+            raise RuntimeError("commit.txt invalid commit_time header line")
+        manifest: dict[str, str] = {}
+        line_re = re.compile(r"([0-9a-f]{64})  (.+)")
+        for idx, line in enumerate(lines[2:], start=3):
+            m = line_re.fullmatch(line)
+            if not m:
+                raise RuntimeError(f"commit.txt malformed line {idx}")
+            exp_sha, rel = m.group(1), m.group(2)
+            if rel in manifest:
+                raise RuntimeError(f"commit.txt duplicate entry: {rel}")
+            manifest[rel] = exp_sha
+        for rel, exp_sha in manifest.items():
             p = REPO_ROOT / rel
-            if not p.exists() or sha256_file(p) != exp_sha:
+            if not p.is_file() or sha256_file(p) != exp_sha:
                 raise RuntimeError(f"commit.txt mismatch: {rel}")
+        # Verify every copied file (except __pycache__ / *.pyc) is in commit.txt, and no extra files exist in engine/ or tests/
+        expected_rels: set[str] = set()
+        for item in COPY_ITEMS:
+            src = REPO_ROOT / item
+            if not src.exists():
+                raise RuntimeError(f"commit.txt missing copied item on disk: {item}")
+            if src.is_dir():
+                for p in src.rglob("*"):
+                    if p.is_file() and "__pycache__" not in p.parts and not p.name.endswith(".pyc"):
+                        expected_rels.add(p.relative_to(REPO_ROOT).as_posix())
+            else:
+                expected_rels.add(src.relative_to(REPO_ROOT).as_posix())
+        missing_in_manifest = sorted(expected_rels - set(manifest.keys()))
+        if missing_in_manifest:
+            raise RuntimeError(f"commit.txt missing file entry: {missing_in_manifest[0]}")
+        extra_in_manifest = sorted(set(manifest.keys()) - expected_rels)
+        if extra_in_manifest:
+            raise RuntimeError(f"commit.txt unexpected file entry: {extra_in_manifest[0]}")
         return
 
     # In git repo: MUST have a lock tag and LOCK.csv must equal it (section 10)
@@ -981,7 +1023,12 @@ def _verify_small_results(
             out.append(check_test11a_summary(float("nan"), float("nan"), float("nan")))
         else:
             t11 = sm["t11a"]
-            out.append(_apply_small_guards("11a", t11, check_test11a_summary(t11.get("worstDot"), t11.get("worstComp"), t11.get("worstChi2"))))
+            nz_raw = t11.get("nearNzChi2")
+            if "nearNzChi2" not in t11:
+                cr11 = CheckResult("11a", "Direction (small)", False, "dot<=0.0005; comp<=0.001; chi2<89.9", "missing nearNzChi2", "all within limits")
+            else:
+                cr11 = check_test11a_summary(t11.get("worstDot"), t11.get("worstComp"), t11.get("worstChi2"), near_nz_chi2=nz_raw)
+            out.append(_apply_small_guards("11a", t11, cr11))
 
     if want("15a"):
         if "t15a" not in sm or not isinstance(sm["t15a"], dict):
@@ -1172,14 +1219,15 @@ def cmd_stub() -> int:
     plan, bin_routes = _build_small_plan("stub", fn_wgsl, table)
     resp = _run_in_chrome(plan, timeout_s=600, binary_routes=bin_routes)
     chrome = resp.get("chrome")
-    if not resp.get("ok") or not validate_chrome_version(chrome):
+    h_errs = check_harness_response_ok(resp)
+    if h_errs or not validate_chrome_version(chrome):
         _emit_and_save("stub_ERROR", {
             "counts_as_pass": False,
             "note": "STUB RUN - NEVER COUNTS AS A PASS",
             "commit": commit,
             "driver": driver,
             "engine_js_sha256": eng_js_sha,
-            "error": resp.get("error") or ("invalid/shortened Chrome version" if not validate_chrome_version(chrome) else None),
+            "error": resp.get("error") or ("; ".join(h_errs) if h_errs else "invalid/shortened Chrome version"),
             "uncapturedError": resp.get("uncapturedError"),
             "scopeError": resp.get("scopeError"),
             "deviceLost": resp.get("deviceLost"),
@@ -1373,6 +1421,8 @@ def cmd_stub() -> int:
         if r.test == "1":
             seed_val = int(plan["t1_secret_seed"])
             extra["inputs"] = {"t1_secret_seed": int(plan["t1_secret_seed"])}
+        if r.test == "11a" and isinstance(r.details, dict) and "near_nz_chi2" in r.details:
+            extra["near_nz_chi2"] = r.details["near_nz_chi2"]
         _emit_and_save(f"stub_t{r.test}", {
             **meta,
             "test": r.test,
@@ -1551,12 +1601,7 @@ def cmd_lock(level: str) -> int:
 def cmd_copy(dest_str: str) -> int:
     _verify_lock_and_copy()
     dest = Path(dest_str).resolve()
-    items = [
-        "engine", "tests", "geant4-reference/tables/water.csv",
-        "environment.yml", "package.json", "package-lock.json",
-        "tsconfig.json", ".gitattributes", "node_modules",
-        "B1_TEST.md", "METHODOLOGY.md",
-    ]
+    items = list(COPY_ITEMS)
     if (REPO_ROOT / ".git").exists():
         check_paths = [i for i in items if i != "node_modules" and (REPO_ROOT / i).exists()]
         r = _git("status", "--porcelain", "--", *check_paths)
@@ -1623,12 +1668,13 @@ def _run_small_suite(*, prefix: str = "small", only: list[str] | None = None, t1
     plan, bin_routes = _build_small_plan(mode, fn_wgsl, gpu_table, t1_seed_override=t1_seed_override, small_only=only)
     resp = _run_in_chrome(plan, timeout_s=600, binary_routes=bin_routes)
     chrome = resp.get("chrome")
-    if not resp.get("ok") or not validate_chrome_version(chrome):
+    h_errs = check_harness_response_ok(resp)
+    if h_errs or not validate_chrome_version(chrome):
         _emit_and_save(f"{prefix}_ERROR", {
             "command": prefix, "commit": commit, "driver": driver,
             "engine_js_sha256": eng_js_sha, "gpu": resp.get("gpu"),
             "chrome": chrome,
-            "error": resp.get("error") or ("invalid/shortened Chrome version" if not validate_chrome_version(chrome) else None),
+            "error": resp.get("error") or ("; ".join(h_errs) if h_errs else "invalid/shortened Chrome version"),
             "uncapturedError": resp.get("uncapturedError"),
             "scopeError": resp.get("scopeError"),
             "deviceLost": resp.get("deviceLost"),
@@ -1654,6 +1700,8 @@ def _run_small_suite(*, prefix: str = "small", only: list[str] | None = None, t1
         inputs: dict[str, Any] = {}
         if r.test == "1":
             inputs["t1_secret_seed"] = int(plan["t1_secret_seed"])
+        if r.test == "11a" and isinstance(r.details, dict) and "near_nz_chi2" in r.details:
+            extra["near_nz_chi2"] = r.details["near_nz_chi2"]
         _emit_and_save(f"{prefix}_t{r.test}", {
             "command": prefix, "test": r.test, "name": r.name,
             "seed": seed_val, "shader_sha256": sh_hash,
@@ -1883,9 +1931,9 @@ def _run_engine_suite(tests_to_run: str) -> int:
     j_size = _read_photons_per_job()
 
     results: list[tuple[CheckResult, int, dict[str, Any]]] = []  # (CheckResult, seed, inputs)
-    # Static checks (Gap 1: full also requires page.ts and index.html)
+    # Static checks (Gap 1: full also requires page.ts and index.html; E10: save suite in inputs)
     results.append((check_engine_wgsl_checks(eng_wgsl), 0, {}))
-    results.append((check_engine_constants(REPO_ROOT / "engine", require_core_files=True, require_page_files=(tests_to_run == "full")), 0, {}))
+    results.append((check_engine_constants(REPO_ROOT / "engine", require_core_files=True, require_page_files=(tests_to_run == "full")), 0, {"suite": tests_to_run}))
 
     if tests_to_run in ("quick", "full"):
         rc_small, t3_passed = _run_small_suite(prefix="small")
@@ -1926,12 +1974,13 @@ def _run_engine_suite(tests_to_run: str) -> int:
     }
     resp = _run_in_chrome(plan, timeout_s=_compute_timeout_s(specs, j_size, min_s=600))
     chrome = resp.get("chrome")
-    if not resp.get("ok") or not validate_chrome_version(chrome):
+    h_errs = check_harness_response_ok(resp)
+    if h_errs or not validate_chrome_version(chrome):
         _emit_and_save(f"{tests_to_run}_ERROR", {
             "command": tests_to_run, "commit": commit, "driver": driver,
             "engine_js_sha256": eng_js_sha, "shader_sha256": exp_shader_sha,
             "gpu": resp.get("gpu"), "chrome": chrome,
-            "error": resp.get("error") or ("invalid/shortened Chrome version" if not validate_chrome_version(chrome) else None),
+            "error": resp.get("error") or ("; ".join(h_errs) if h_errs else "invalid/shortened Chrome version"),
             "uncapturedError": resp.get("uncapturedError"),
             "scopeError": resp.get("scopeError"),
             "deviceLost": resp.get("deviceLost"),
@@ -1942,6 +1991,7 @@ def _run_engine_suite(tests_to_run: str) -> int:
 
     eng = resp.get("engine", {})
     decoded: dict[str, RunOutput] = {}
+    inv_passed: dict[str, bool] = {}
     spec_map = {sp["id"]: sp for sp in specs}
 
     # Section 9.1: check presence, shader hash, jobs/workgroups, and settings BEFORE any dose is read!
@@ -1957,6 +2007,11 @@ def _run_engine_suite(tests_to_run: str) -> int:
         except Exception as exc:
             results.append((CheckResult(f"meta_{sid}", f"run decode ({sid})", False, "valid buffers", f"decode_error:{type(exc).__name__}", "valid"), int(sp["settings"]["seed"]), {"settings": sp["settings"], "suite": tests_to_run}))
             continue
+        # Point 39: check decimal words 1..7 and 10..13 of record for NaN/Inf
+        rf_errs = check_record_finite(ro.record)
+        if rf_errs:
+            results.append((CheckResult(f"meta_{sid}", f"record finite ({sid})", False, "finite float32 words 1..7, 10..13", "; ".join(rf_errs), "0 errors"), int(sp["settings"]["seed"]), {"settings": sp["settings"], "suite": tests_to_run}))
+            continue
         # Point 31: verify BigInt counters_text from harness matches raw words
         ct_errs = check_counters_text_match(data.get("counters_text"), ro.counters)
         if ct_errs:
@@ -1965,7 +2020,9 @@ def _run_engine_suite(tests_to_run: str) -> int:
         decoded[sid] = ro
         if sid not in ("15b_e5", "15b_t5", "15b_d12"):
             rs = spec_to_run_settings(sp, run_number_override=int(data["requested_run_number"]))
-            results.append((check_run_invariants(ro, rs, label=f"14_{sid}"), rs.seed, {"settings": sp["settings"], "suite": tests_to_run}))
+            inv_r = check_run_invariants(ro, rs, label=f"14_{sid}")
+            inv_passed[sid] = inv_r.passed
+            results.append((inv_r, rs.seed, {"settings": sp["settings"], "suite": tests_to_run}))
 
     # Section 9.3 Test 17 full: fresh Chrome start with a new profile
     if fresh_spec is not None:
@@ -1980,8 +2037,9 @@ def _run_engine_suite(tests_to_run: str) -> int:
             "engine_runs": [fresh_spec],
         }
         fresh_resp = _run_in_chrome(fresh_plan, timeout_s=_compute_timeout_s([fresh_spec], j_size, min_s=600))
-        if not fresh_resp.get("ok") or not validate_chrome_version(fresh_resp.get("chrome")):
-            results.append((CheckResult("14_17_fresh", "fresh Chrome profile run", False, "ok", str(fresh_resp.get("error") or fresh_resp.get("scopeError") or fresh_resp.get("externalViolation") or "invalid Chrome version"), "ok"), planned_seed(17), {"settings": fresh_spec["settings"], "suite": "full"}))
+        fh_errs = check_harness_response_ok(fresh_resp)
+        if fh_errs or not validate_chrome_version(fresh_resp.get("chrome")):
+            results.append((CheckResult("14_17_fresh", "fresh Chrome profile run", False, "ok", str(fresh_resp.get("error") or ("; ".join(fh_errs) if fh_errs else "invalid Chrome version")), "ok"), planned_seed(17), {"settings": fresh_spec["settings"], "suite": "full"}))
         else:
             fd = fresh_resp.get("engine", {}).get("17_fresh")
             fm_errs = verify_engine_run_meta(fresh_spec, fd, exp_shader_sha)
@@ -1990,15 +2048,17 @@ def _run_engine_suite(tests_to_run: str) -> int:
             else:
                 try:
                     fro = decode_run_output_b64(fd["result_b64"], fd["record_b64"], bool(fd.get("fillerFound")))
-                    fct_errs = check_counters_text_match(fd.get("counters_text"), fro.counters)
+                    fct_errs = check_record_finite(fro.record) + check_counters_text_match(fd.get("counters_text"), fro.counters)
                 except Exception as exc:
                     fro = None
                     fct_errs = [f"decode_error:{type(exc).__name__}"]
                 if fro is None or fct_errs:
-                    results.append((CheckResult("meta_17_fresh", "counters text (17_fresh)", False, "valid buffers and 1112 BigInt text counters", "; ".join(fct_errs), "0 errors"), planned_seed(17), {"settings": fresh_spec["settings"], "suite": "full"}))
+                    results.append((CheckResult("meta_17_fresh", "counters text (17_fresh)", False, "valid buffers, finite record, and 1112 BigInt text counters", "; ".join(fct_errs), "0 errors"), planned_seed(17), {"settings": fresh_spec["settings"], "suite": "full"}))
                 else:
                     decoded["17_fresh"] = fro
-                    results.append((check_run_invariants(fro, spec_to_run_settings(fresh_spec, run_number_override=int(fd["requested_run_number"])), label="14_17_fresh"), planned_seed(17), {"settings": fresh_spec["settings"], "suite": "full"}))
+                    inv_f = check_run_invariants(fro, spec_to_run_settings(fresh_spec, run_number_override=int(fd["requested_run_number"])), label="14_17_fresh")
+                    inv_passed["17_fresh"] = inv_f.passed
+                    results.append((inv_f, planned_seed(17), {"settings": fresh_spec["settings"], "suite": "full"}))
 
     # Evaluate planned tests (missing -> FAIL, never silently skipped!)
     if tests_to_run in ("quick", "full"):
@@ -2100,7 +2160,7 @@ def _run_engine_suite(tests_to_run: str) -> int:
                 "gpu": resp.get("gpu"), "chrome": resp.get("chrome"),
                 "engine_js_sha256": eng_js_sha,
                 "counters": [str(int(c)) for c in decoded["9"].counters],
-                "status": "PASS" if r9.passed else "FAIL",
+                "status": test9_counters_status(r9.passed, inv_passed.get("9", False)),
             })
 
         if "12" not in decoded:
@@ -2137,13 +2197,14 @@ def _run_engine_suite(tests_to_run: str) -> int:
             "shaders": {},
         }
         t22_resp = _run_in_chrome(t22_plan, timeout_s=300)
+        t22_h_errs = check_harness_response_ok(t22_resp)
         t22r = t22_resp.get("t22_right", {})
         t22_r_ok, t22_r_errs = verify_test22_right_result(t22r)
-        t22_ok = bool(t22_resp.get("ok")) and t22_r_ok and validate_chrome_version(t22_resp.get("chrome"))
+        t22_ok = (not t22_h_errs) and t22_r_ok and validate_chrome_version(t22_resp.get("chrome"))
         results.append((CheckResult(
             "22", "Refusals", t22_ok,
             "all 37 refusals and 6 error scopes enforced",
-            "OK" if t22_ok else str(t22_r_errs or t22r.get("failures") or t22_resp.get("error") or t22_resp.get("scopeError") or "invalid Chrome version"),
+            "OK" if t22_ok else str(t22_h_errs or t22_r_errs or t22r.get("failures") or t22_resp.get("error") or t22_resp.get("scopeError") or "invalid Chrome version"),
             "0 failures",
         ), planned_seed(22), {}))
 
@@ -2260,12 +2321,16 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
         })
         return 0 if r.passed else 1
     if route == "constants":
-        r = check_engine_constants(REPO_ROOT / "engine")
+        orig_suite = str(inputs.get("suite") or "")
+        req_page = orig_suite in ("full", "page")
+        r = check_engine_constants(REPO_ROOT / "engine", require_core_files=True, require_page_files=req_page)
         _emit_and_save(f"{prefix}_t{test_id}", {
             "command": prefix, "test": test_id, "name": r.name, "seed": 0,
             "shader_sha256": exp_shader_sha, "commit": commit, "engine_js_sha256": eng_js_sha,
             "driver": driver, "limit": r.limit, "measured": r.measured,
+            "inputs": {"suite": orig_suite},
             "page_ts_unsourced_numbers": (r.details or {}).get("page_ts_unsourced_numbers", []),
+            "index_html_unsourced_numbers": (r.details or {}).get("index_html_unsourced_numbers", []),
             "status": "PASS" if r.passed else "FAIL",
         })
         return 0 if r.passed else 1
@@ -2298,15 +2363,16 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
             "mode": "t22", "table": gpu_table.tolist(), "table_sha256": table_sha256(gpu_table),
             "layout": layout, "functions_wgsl": fn_wgsl, "shaders": {},
         }, timeout_s=300)
+        t22_h_errs = check_harness_response_ok(t22_resp)
         t22r = t22_resp.get("t22_right", {})
         t22_r_ok, t22_r_errs = verify_test22_right_result(t22r)
-        ok = bool(t22_resp.get("ok")) and t22_r_ok and validate_chrome_version(t22_resp.get("chrome"))
+        ok = (not t22_h_errs) and t22_r_ok and validate_chrome_version(t22_resp.get("chrome"))
         _emit_and_save(f"{prefix}_t22", {
             "command": prefix, "test": "22", "name": "Refusals", "seed": seed,
             "shader_sha256": exp_shader_sha, "commit": commit, "engine_js_sha256": eng_js_sha,
             "gpu": t22_resp.get("gpu"), "driver": driver, "chrome": t22_resp.get("chrome"),
             "limit": "all 37 refusals and 6 error scopes enforced",
-            "measured": "OK" if ok else str(t22_r_errs or t22r.get("failures") or t22_resp.get("error") or t22_resp.get("scopeError") or t22_resp.get("externalViolation") or "invalid Chrome version"),
+            "measured": "OK" if ok else str(t22_h_errs or t22_r_errs or t22r.get("failures") or t22_resp.get("error") or t22_resp.get("scopeError") or t22_resp.get("externalViolation") or "invalid Chrome version"),
             "status": "PASS" if ok else "FAIL",
         })
         return 0 if ok else 1
@@ -2410,12 +2476,13 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
     }
     resp = _run_in_chrome(plan, timeout_s=_compute_timeout_s(specs, j_size, min_s=600))
     chrome = resp.get("chrome")
-    if not resp.get("ok") or not validate_chrome_version(chrome):
+    h_errs = check_harness_response_ok(resp)
+    if h_errs or not validate_chrome_version(chrome):
         _emit_and_save(f"{prefix}_t{test_id}_ERROR", {
             "command": prefix, "test": test_id, "seed": seed, "inputs": inputs,
             "shader_sha256": exp_shader_sha, "commit": commit, "engine_js_sha256": eng_js_sha,
             "gpu": resp.get("gpu"), "driver": driver, "chrome": chrome,
-            "error": resp.get("error") or ("invalid/shortened Chrome version" if not validate_chrome_version(chrome) else None),
+            "error": resp.get("error") or ("; ".join(h_errs) if h_errs else "invalid/shortened Chrome version"),
             "scopeError": resp.get("scopeError"),
             "externalViolation": resp.get("externalViolation"),
             "status": "FAIL",
@@ -2424,6 +2491,7 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
 
     eng = resp.get("engine", {})
     decoded: dict[str, RunOutput] = {}
+    inv_passed: dict[str, bool] = {}
     checks: list[CheckResult] = []
     for sp in specs:
         sid = sp["id"]
@@ -2437,13 +2505,22 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
         except Exception as exc:
             checks.append(CheckResult(test_id, f"decode ({sid})", False, "valid buffers", f"decode_error:{type(exc).__name__}", "valid"))
             continue
+        # Point 39: check decimal words 1..7 and 10..13 of record for NaN/Inf
+        rf_errs = check_record_finite(ro.record)
+        if rf_errs:
+            checks.append(CheckResult(test_id, f"record finite ({sid})", False, "finite float32 words 1..7, 10..13", "; ".join(rf_errs), "0 errors"))
+            continue
         ct_errs = check_counters_text_match(d.get("counters_text"), ro.counters)
         if ct_errs:
             checks.append(CheckResult(test_id, f"counters_text ({sid})", False, "1112 BigInt text counters match raw words", "; ".join(ct_errs), "0 errors"))
             continue
         decoded[sid] = ro
+        if test_id == f"meta_{sid}":
+            checks.append(CheckResult(test_id, f"run metadata ({sid})", True, "presence, shader hash, jobs, settings, finite record", "OK", "0 errors"))
         if sid not in ("15b_e5", "15b_t5", "15b_d12"):
-            checks.append(check_run_invariants(ro, spec_to_run_settings(sp, run_number_override=int(d["requested_run_number"])), label=f"14_{sid}"))
+            inv_r = check_run_invariants(ro, spec_to_run_settings(sp, run_number_override=int(d["requested_run_number"])), label=f"14_{sid}")
+            inv_passed[sid] = inv_r.passed
+            checks.append(inv_r)
 
     # 17f: also run fresh Chrome profile just like `full`
     if fresh_spec is not None:
@@ -2458,8 +2535,9 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
             "engine_runs": [fresh_spec],
         }
         fresh_resp = _run_in_chrome(fresh_plan, timeout_s=_compute_timeout_s([fresh_spec], j_size, min_s=600))
-        if not fresh_resp.get("ok") or not validate_chrome_version(fresh_resp.get("chrome")):
-            checks.append(CheckResult("14_17_fresh", "fresh Chrome profile run", False, "ok", str(fresh_resp.get("error") or fresh_resp.get("scopeError") or fresh_resp.get("externalViolation") or "invalid Chrome version"), "ok"))
+        fh_errs = check_harness_response_ok(fresh_resp)
+        if fh_errs or not validate_chrome_version(fresh_resp.get("chrome")):
+            checks.append(CheckResult("14_17_fresh", "fresh Chrome profile run", False, "ok", str(fresh_resp.get("error") or ("; ".join(fh_errs) if fh_errs else "invalid Chrome version")), "ok"))
         else:
             fd = fresh_resp.get("engine", {}).get("17_fresh")
             fm_errs = verify_engine_run_meta(fresh_spec, fd, exp_shader_sha)
@@ -2468,15 +2546,19 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
             else:
                 try:
                     fro = decode_run_output_b64(fd["result_b64"], fd["record_b64"], bool(fd.get("fillerFound")))
-                    fct_errs = check_counters_text_match(fd.get("counters_text"), fro.counters)
+                    fct_errs = check_record_finite(fro.record) + check_counters_text_match(fd.get("counters_text"), fro.counters)
                 except Exception as exc:
                     fro = None
                     fct_errs = [f"decode_error:{type(exc).__name__}"]
                 if fro is None or fct_errs:
-                    checks.append(CheckResult("meta_17_fresh", "counters text (17_fresh)", False, "valid buffers and 1112 BigInt text counters", "; ".join(fct_errs), "0 errors"))
+                    checks.append(CheckResult("meta_17_fresh", "counters text (17_fresh)", False, "valid buffers, finite record, and 1112 BigInt text counters", "; ".join(fct_errs), "0 errors"))
                 else:
                     decoded["17_fresh"] = fro
-                    checks.append(check_run_invariants(fro, spec_to_run_settings(fresh_spec, run_number_override=int(fd["requested_run_number"])), label="14_17_fresh"))
+                    if test_id == "meta_17_fresh":
+                        checks.append(CheckResult(test_id, "run metadata (17_fresh)", True, "presence, shader hash, jobs, settings, finite record", "OK", "0 errors"))
+                    inv_f = check_run_invariants(fro, spec_to_run_settings(fresh_spec, run_number_override=int(fd["requested_run_number"])), label="14_17_fresh")
+                    inv_passed["17_fresh"] = inv_f.passed
+                    checks.append(inv_f)
 
     req_ids = [sp["id"] for sp in specs] + ([fresh_spec["id"]] if fresh_spec is not None else [])
     if len(decoded) == len(req_ids):
@@ -2501,7 +2583,7 @@ def _run_single_engine_again(test_id: str, seed: int, inputs: dict[str, Any], *,
                 "gpu": resp.get("gpu"), "chrome": chrome,
                 "engine_js_sha256": eng_js_sha,
                 "counters": [str(int(c)) for c in decoded["9"].counters],
-                "status": "PASS" if r9.passed else "FAIL",
+                "status": test9_counters_status(r9.passed, inv_passed.get("9", False)),
             })
         elif test_id == "11b":
             checks.append(check_test11b_engine(decoded["11b"], tuple(specs[0]["settings"]["direction"])))
@@ -2588,6 +2670,8 @@ def cmd_again(result_file: str) -> int:
     seed = int(seed_raw)
     validate_seed_allowed(seed, "again")
     inputs = dict(data.get("inputs") or {})
+    if test_id == "constants" and "suite" not in inputs and data.get("command"):
+        inputs["suite"] = str(data.get("command"))
     if test_id in ("job_time", "14_job_time", "meta_job_time") and "photons_per_job" not in inputs and data.get("photons_per_job") is not None:
         inputs["photons_per_job"] = data.get("photons_per_job")
     print(f"again: re-running test {test_id} with saved seed={seed}")
@@ -3071,6 +3155,14 @@ def _run_missing_b1_or_hidden(
             state["rules"] = [_sanitize_meta_error_kind(m_errs)]
             return 409, {"stop": True, "reason": "meta_failed"}
 
+        # Section 11.1 (point 39, Sabian 2 Jan 2027): NaN or Inf in record decimal words of a complete result -> attempt failed (no numbers in rule text)
+        if check_record_finite(ro.record):
+            fail_tag = f"run {i}: record_non_finite"
+            _write_attempt_failed(eng_dir, i, [fail_tag])
+            state["outcome"] = "failed"
+            state["rules"] = [fail_tag]
+            return 422, {"stop": True, "reason": "record_non_finite"}
+
         obj = _run_output_to_b1_json(
             ro,
             photons=photons,
@@ -3107,7 +3199,7 @@ def _run_missing_b1_or_hidden(
         return "failed", commit, list(state["rules"])
     if state["outcome"] == "not_finished":
         return "not_finished", commit, list(state["rules"])
-    if not resp.get("ok"):
+    if check_harness_response_ok(resp):
         return "not_finished", commit, [_classify_error_kind(resp)]
 
     still_missing = [i for i in range(10) if not (eng_dir / f"run_{i}.json").exists()]

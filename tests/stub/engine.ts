@@ -226,19 +226,21 @@ export async function runWithVariant(
   }
   if (s.beamSize > 0 && entry.axis === 2) {
     const half = s.beamSize / 2;
-    if (variant === "square_only_x" || skipRefusal === "beam10_face_0_14_0") {
+    if (variant === "square_only_x") {
       if (Math.abs(s.face[0]) + half > 15) {
         throw new Error("beam square sticks out of x face");
       }
-      if (skipRefusal === "beam10_face_0_14_0" && s.face[1] - half < -15) {
-        throw new Error("beam square sticks out of -y side");
-      }
     } else if (variant === "square_only_plus" || skipRefusal === "beam10_face_n14_0_0") {
-      if (s.face[0] + half > 15 || s.face[1] + half > 15) {
+      if (skipRefusal === "beam10_face_n14_0_0") {
+        if (s.face[0] + half > 15 || Math.abs(s.face[1]) + half > 15) {
+          throw new Error("beam square sticks out of face");
+        }
+      } else if (s.face[0] + half > 15 || s.face[1] + half > 15) {
         throw new Error("beam square sticks out of + side");
       }
-      if (skipRefusal === "beam10_face_n14_0_0" && s.face[1] - half < -15) {
-        throw new Error("beam square sticks out of -y side");
+    } else if (skipRefusal === "beam10_face_0_14_0") {
+      if (Math.abs(s.face[0]) + half > 15 || s.face[1] - half < -15) {
+        throw new Error("beam square sticks out of face");
       }
     } else if (skipRefusal === "beam10_face_14_0_0") {
       if (s.face[0] - half < -15 || Math.abs(s.face[1]) + half > 15) {
@@ -271,6 +273,11 @@ export async function runWithVariant(
       const kind = scopes[i];
       const e = await device.popErrorScope();
       if (e) {
+        if (label === "setup") {
+          if (skipRefusal === "scope_validation_setup" && kind === "validation") continue;
+          if (skipRefusal === "scope_oom_setup" && kind === "out-of-memory") continue;
+          if (skipRefusal === "scope_internal_setup" && kind === "internal") continue;
+        }
         if (label === "submit") {
           if (variant === "ignore_scope_after_submit") continue;
           if (skipRefusal === "scope_validation_after_submit" && kind === "validation") continue;

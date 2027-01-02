@@ -149,6 +149,16 @@ async function isDeviceLost(device: GPUDevice): Promise<GPUDeviceLostInfo | null
   return Promise.race([device.lost, Promise.resolve(null)]);
 }
 
+class ScopedError extends Error {
+  scopeErrors: string[];
+  original: unknown;
+  constructor(original: unknown, scopeErrors: string[]) {
+    super(original instanceof Error ? original.message : String(original));
+    this.original = original;
+    this.scopeErrors = scopeErrors;
+  }
+}
+
 async function withErrorScopes<T>(
   device: GPUDevice,
   label: string,
@@ -173,7 +183,12 @@ async function withErrorScopes<T>(
       scopeErrors.push(`${label}[${ERROR_SCOPES[i]}]: popErrorScope failed: ${String(popErr)}`);
     }
   }
-  if (hasErr) throw caughtErr;
+  if (hasErr) {
+    if (scopeErrors.length > 0) {
+      throw new ScopedError(caughtErr, scopeErrors);
+    }
+    throw caughtErr;
+  }
   return { value: val, scopeErrors };
 }
 
@@ -260,7 +275,7 @@ function wrapDevice(
   const bindGroupBinding0 = new Map<GPUBindGroup, { buffer: GPUBuffer; offset: number; size?: number }>();
   let pendingSettings: RecordedSettings | null = null;
   let pendingWriteBuf: GPUBuffer | null = null;
-  let pendingDispatches: DispatchLog[] = [];
+  const cmdBufDispatches = new WeakMap<GPUCommandBuffer, DispatchLog[]>();
   let firstSettings: RecordedSettings | null = null;
   let forceErr = opts.forceErrorScope ?? null;
   let forceScopeInjected = false;
@@ -353,29 +368,34 @@ function wrapDevice(
       if (prop === "submit") {
         return (cmds: Iterable<GPUCommandBuffer>) => {
           submitCount++;
-          const isJob = pendingSettings !== null || pendingDispatches.length > 0;
+          const cmdList = Array.from(cmds);
+          const submittedDispatches: DispatchLog[] = [];
+          for (const cb of cmdList) {
+            const ds = cmdBufDispatches.get(cb);
+            if (ds) submittedDispatches.push(...ds);
+          }
+          const isJob = pendingSettings !== null || submittedDispatches.length > 0;
           if (isJob) {
-            const single = pendingDispatches.length === 1 ? pendingDispatches[0] : null;
+            const single = submittedDispatches.length === 1 ? submittedDispatches[0] : null;
             jobs.push({
               first_photon: pendingSettings ? pendingSettings.first_photon : -1,
               job_photons: pendingSettings ? pendingSettings.job_photons : -1,
               workgroups: single ? single.x : -1,
               workgroups_y: single ? single.y : -1,
               workgroups_z: single ? single.z : -1,
-              dispatches: pendingDispatches.slice(),
+              dispatches: submittedDispatches.slice(),
               settings: pendingSettings,
             });
             pendingSettings = null;
             pendingWriteBuf = null;
-            pendingDispatches = [];
           }
           if (opts.trackJobTiming && isJob && submitStartMs === null) {
             submitStartMs = performance.now();
-            const res = origSubmit(cmds);
+            const res = origSubmit(cmdList);
             submitDonePromise = origOnDone().then(() => performance.now());
             return res;
           }
-          return origSubmit(cmds);
+          return origSubmit(cmdList);
         };
       }
       const val = Reflect.get(target, prop, target);
@@ -449,6 +469,14 @@ function wrapDevice(
       if (prop === "createCommandEncoder") {
         return (desc?: GPUCommandEncoderDescriptor) => {
           const enc = origCreateCommandEncoder(desc);
+          const encDispatches: DispatchLog[] = [];
+          const origFinish = enc.finish.bind(enc);
+          enc.finish = (fdesc?: GPUCommandBufferDescriptor) => {
+            const cb = origFinish(fdesc);
+            cmdBufDispatches.set(cb, encDispatches.slice());
+            encDispatches.length = 0;
+            return cb;
+          };
           const origCopy = enc.copyBufferToBuffer.bind(enc);
           enc.copyBufferToBuffer = ((...args: unknown[]) => {
             // Handle both WebGPU overloads: (src, dst, size?) and (src, srcOff, dst, dstOff, size?)
@@ -520,7 +548,7 @@ function wrapDevice(
 
             const origDispatch = pass.dispatchWorkgroups.bind(pass);
             pass.dispatchWorkgroups = (x: number, y?: number, z?: number) => {
-              pendingDispatches.push({ x, y: y ?? 1, z: z ?? 1 });
+              encDispatches.push({ x, y: y ?? 1, z: z ?? 1 });
               if (uniformBuffers.size > 0 || pendingSettings !== null) {
                 if (!boundG0Ok || boundG0Buf === null || pendingWriteBuf === null || boundG0Buf !== pendingWriteBuf) {
                   recordViolation("dispatch_bound_settings_buffer_mismatch_or_unwritten");
@@ -532,7 +560,7 @@ function wrapDevice(
             const origDispatchIndirect = pass.dispatchWorkgroupsIndirect.bind(pass);
             pass.dispatchWorkgroupsIndirect = (indirectBuffer: GPUBuffer, indirectOffset: GPUSize64) => {
               recordViolation("dispatchWorkgroupsIndirect_forbidden");
-              pendingDispatches.push({ x: -1, y: -1, z: -1 });
+              encDispatches.push({ x: -1, y: -1, z: -1 });
               return origDispatchIndirect(indirectBuffer, indirectOffset);
             };
             return pass;
@@ -597,7 +625,6 @@ function wrapDevice(
       bindGroupBinding0.clear();
       pendingSettings = null;
       pendingWriteBuf = null;
-      pendingDispatches = [];
       firstSettings = null;
       submitCount = 0;
       forceScopeInjected = false;
@@ -861,8 +888,9 @@ async function runTest10(
         const c = fv[i * 4 + 0];
         const en = fv[i * 4 + 1];
         const ok = fv[i * 4 + 2];
-        if (ok !== 1 || !Number.isFinite(c) || !Number.isFinite(en)) { badOk++; continue; }
+        if (ok !== 1 || !Number.isFinite(c) || !Number.isFinite(en) || c < -1 || c > 1) { badOk++; continue; }
         const eExp = E / (1 + k * (1 - c));
+        if (!Number.isFinite(eExp) || eExp <= 0) { badOk++; continue; }
         const rel = Math.abs(en - eExp) / eExp;
         if (rel > maxERel) maxERel = rel;
         let lo = 0, hi = 49;
@@ -893,7 +921,7 @@ async function runTest11a(
   prefix: string,
   shaderBody: string,
   t11In: T11InputCache
-): Promise<{ worstDot: number; worstComp: number; worstChi2: number; deviceLost: boolean; scopeErrors: string[]; shader_sha256: string }> {
+): Promise<{ worstDot: number; worstComp: number; worstChi2: number; nearNzChi2: number; deviceLost: boolean; scopeErrors: string[]; shader_sha256: string }> {
   const { value, scopeErrors } = await withErrorScopes(device, "t11a", async () => {
     const code = prefix + shaderBody;
     const mod = device.createShaderModule({ code });
@@ -901,6 +929,7 @@ async function runTest11a(
     let worstDot = 0;
     let worstComp = 0;
     let worstChi2 = 0;
+    let nearNzChi2 = Number.NaN;
     let anyLost = false;
 
     const runTurnBatch = async (
@@ -968,10 +997,10 @@ async function runTest11a(
         const inv = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
         const ce = Math.max(Math.abs(gx - nx * inv), Math.abs(gy - ny * inv), Math.abs(gz - nz * inv));
         if (ce > worstComp) worstComp = ce;
-        // Point 20: exclude only exact -1 and 1 where azimuth is undefined
-        if (checkChi2 && constD && Math.abs(c) < 1) {
-          const p1 = gx * t1x + gy * t1y + gz * t1z;
-          const p2 = gx * t2x + gy * t2y + gz * t2z;
+        // Point 20: exclude only exact -1 and 1 where azimuth is undefined; point 41: also near -z batch with per-row basis
+        if (checkChi2 && Math.abs(c) < 1) {
+          const p1 = constD ? (gx * t1x + gy * t1y + gz * t1z) : (gx * r1x + gy * r1y + gz * r1z);
+          const p2 = constD ? (gx * t2x + gy * t2y + gz * t2z) : (gx * r2x + gy * r2y + gz * r2z);
           const ang = Math.atan2(p2, p1);
           const bin = Math.min(35, Math.max(0, Math.floor(((ang + Math.PI) / (2 * Math.PI)) * 36)));
           hist[bin]++;
@@ -987,6 +1016,7 @@ async function runTest11a(
           chi2 += (d * d) / exp;
         }
         if (chi2 > worstChi2) worstChi2 = chi2;
+        if (!constD) nearNzChi2 = chi2;
       }
     };
 
@@ -1014,7 +1044,7 @@ async function runTest11a(
         inF[i * 8 + 3] = t11In.nz[i * 5 + 3];
         inF[i * 8 + 4] = t11In.nz[i * 5 + 4];
       }
-    }, false);
+    }, true);
     const nEdge = t11In.edges.length / 5;
     await runTurnBatch(nEdge, (inF) => {
       for (let i = 0; i < nEdge; i++) {
@@ -1025,7 +1055,7 @@ async function runTest11a(
         inF[i * 8 + 4] = t11In.edges[i * 5 + 4];
       }
     }, false);
-    return { worstDot, worstComp, worstChi2, deviceLost: anyLost, shader_sha256: await sha256Hex(code) };
+    return { worstDot, worstComp, worstChi2, nearNzChi2, deviceLost: anyLost, shader_sha256: await sha256Hex(code) };
   });
   return { ...value, scopeErrors };
 }
@@ -1381,11 +1411,13 @@ async function runStubSmallMutants(
   const fn8Tries = mustReplace(plan.functions_wgsl, "block <= 128u", "block <= 8u", "t10_8_tries");
   const fnEOff = mustReplace(plan.functions_wgsl, "return Scatter(c, energy * q, true);", "return Scatter(c, energy * q * 1.00001, true);", "t10_e_off");
   const fnOkFalse = mustReplace(plan.functions_wgsl, "for (var block: u32 = 1u;", "if (photon == 100u && energy == 511.0) { return Scatter(1.0, energy, false); }\n  for (var block: u32 = 1u;", "t10_ok_false");
+  const fnCos3 = mustReplace(plan.functions_wgsl, "for (var block: u32 = 1u;", "if (photon == 100u && energy == 511.0) { return Scatter(3.0, 511.0, true); }\n  for (var block: u32 = 1u;", "t10_cos3");
   const t10: Array<Record<string, unknown>> = [
     { name: "u1 and u2 from same word", added: false, result: await runTest10(device, lc + fnSameU, plan.shaders.t10_scatter, s10, t10Edges) },
     { name: "gives up after 8 tries", added: false, result: await runTest10(device, lc + fn8Tries, plan.shaders.t10_scatter, s10, t10Edges) },
     { name: "new energy off 0.001%", added: true, result: await runTest10(device, lc + fnEOff, plan.shaders.t10_scatter, s10, t10Edges) },
     { name: "1 of 16M returns ok=false", added: true, result: await runTest10(device, lc + fnOkFalse, plan.shaders.t10_scatter, s10, t10Edges) },
+    { name: "1 of 16M returns cos=3, E=511, ok=true", added: true, result: await runTest10(device, lc + fnCos3, plan.shaders.t10_scatter, s10, t10Edges) },
   ];
 
   // Test 11a mutants (§9.4 row 11 + each single isolated limit)
@@ -1648,6 +1680,14 @@ async function verifyShaderText(
     return { ok: true, error: null, sha256: sha };
   } catch (err) {
     return { ok: false, error: `shaderText() threw: ${err instanceof Error ? err.message : String(err)}`, sha256: "" };
+  }
+}
+
+async function assertFinalShaderText(plan: HarnessPlan): Promise<void> {
+  const expFinalShader = layoutConsts(plan.layout) + plan.functions_wgsl + (plan.engine_wgsl ?? "");
+  const stChk = await verifyShaderText(RealEngine.shaderText, expFinalShader);
+  if (!stChk.ok) {
+    throw new Error(stChk.error ?? "shaderText() verification failed");
   }
 }
 
@@ -1951,20 +1991,56 @@ async function runEngineJob(
   const runSettings: Settings = { ...spec.settings, runNumber: reqRunNumber };
   const { result, record } = await RealEngine.run(w.wrapped, tableArr, runSettings);
   await w.flushShaders();
-  const rRes = await readBufferWithFiller(device, result, RESULT_WORDS);
-  const rRec = await readBufferWithFiller(device, record, RECORD_WORDS);
-  result.destroy();
-  record.destroy();
+  let rRes: { data: Uint32Array; fillerFound: boolean; deviceLost: boolean; scopeErrors: string[] };
+  let rRec: { data: Uint32Array; fillerFound: boolean; deviceLost: boolean; scopeErrors: string[] } | null = null;
+  let recReadErr: unknown = null;
+  let recScopeErrors: string[] = [];
+  try {
+    rRes = await readBufferWithFiller(device, result, RESULT_WORDS);
+  } catch (e) {
+    result.destroy();
+    record.destroy();
+    throw e;
+  }
+  try {
+    rRec = await readBufferWithFiller(device, record, RECORD_WORDS);
+  } catch (e) {
+    recReadErr = e;
+    if (e instanceof ScopedError) {
+      recScopeErrors = e.scopeErrors;
+    }
+  } finally {
+    result.destroy();
+    record.destroy();
+  }
   const lost = await isDeviceLost(device);
-  const allScopeErrs = [...w.observedScopeErrors, ...rRes.scopeErrors, ...rRec.scopeErrors];
+  const allScopeErrs = [...w.observedScopeErrors, ...rRes.scopeErrors, ...(rRec ? rRec.scopeErrors : recScopeErrors)];
+  if (recReadErr !== null) {
+    const recErrOrig = recReadErr instanceof ScopedError ? recReadErr.original : recReadErr;
+    return {
+      id: spec.id,
+      requested_run_number: reqRunNumber,
+      result_b64: u32ToBase64(rRes.data),
+      counters_text: decodeCountersBigInt(rRes.data),
+      fillerFound: rRes.fillerFound ? true : null,
+      deviceLost: lost !== null || rRes.deviceLost,
+      scopeError: allScopeErrs.length > 0 ? allScopeErrs.join("\n---\n") : null,
+      uncapturedError: uncapturedErrors.length > 0 ? uncapturedErrors.join("\n---\n") : null,
+      recorderError: w.recorderError(),
+      recordReadError: recErrOrig instanceof Error ? recErrOrig.message : String(recErrOrig),
+      shaders: w.shaders.map((s) => s.sha256),
+      actual_settings: w.actualSettings(),
+      jobs: w.jobs,
+    };
+  }
   return {
     id: spec.id,
     requested_run_number: reqRunNumber,
     result_b64: u32ToBase64(rRes.data),
-    record_b64: u32ToBase64(rRec.data),
+    record_b64: u32ToBase64(rRec!.data),
     counters_text: decodeCountersBigInt(rRes.data),
-    fillerFound: rRes.fillerFound || rRec.fillerFound,
-    deviceLost: lost !== null || rRes.deviceLost || rRec.deviceLost,
+    fillerFound: rRes.fillerFound || rRec!.fillerFound,
+    deviceLost: lost !== null || rRes.deviceLost || rRec!.deviceLost,
     scopeError: allScopeErrs.length > 0 ? allScopeErrs.join("\n---\n") : null,
     uncapturedError: uncapturedErrors.length > 0 ? uncapturedErrors.join("\n---\n") : null,
     recorderError: w.recorderError(),
@@ -2108,11 +2184,10 @@ async function main(): Promise<void> {
       payload.harness_mutants = await runStubHarnessScopeMutant(device);
       setStatus("Running Test 17 stub checks (incl. point 10 recorder)...");
       payload.t17_stub = await runStubTest17Checks(device, tableArr, uncapturedErrors);
-      setStatus("Running Test 22 (right + all 28 full-suite stub mutants)...");
-      payload.t22_right = await runTest22Suite(device, tableArr, StubEngine.run, "right");
       const t22Mutants: Array<Record<string, unknown>> = [];
       const mSpecs: Array<{ v: StubEngine.StubVariant; name: string; skip?: string }> = [
         { v: "missing_energy_check", name: "missing energy refusal" },
+        { v: "right", name: "missing energy_9 refusal", skip: "energy_9" },
         { v: "right", name: "missing energy_513 refusal", skip: "energy_513" },
         { v: "right", name: "missing cutoff_9 refusal", skip: "cutoff_9" },
         { v: "right", name: "missing photons_999 refusal", skip: "photons_999" },
@@ -2125,7 +2200,9 @@ async function main(): Promise<void> {
         { v: "right", name: "missing beam_neg1 refusal", skip: "beam_neg1" },
         { v: "right", name: "missing beam10_face_14_0_0 refusal", skip: "beam10_face_14_0_0" },
         { v: "square_only_plus", name: "square checked only on + side" },
+        { v: "right", name: "missing beam10_face_n14_0_0 refusal", skip: "beam10_face_n14_0_0" },
         { v: "square_only_x", name: "square checked only along x" },
+        { v: "right", name: "missing beam10_face_0_14_0 refusal", skip: "beam10_face_0_14_0" },
         { v: "right", name: "missing beam10_face_0_n14_0 refusal", skip: "beam10_face_0_n14_0" },
         { v: "right", name: "missing grazing_dir refusal", skip: "grazing_dir" },
         { v: "right", name: "missing dir_len_1001 refusal", skip: "dir_len_1001" },
@@ -2133,6 +2210,7 @@ async function main(): Promise<void> {
         { v: "right", name: "missing workgroups_65536 refusal", skip: "workgroups_65536" },
         { v: "right", name: "missing face_15_dir_001 refusal", skip: "face_15_dir_001" },
         { v: "missing_nan_check", name: "missing NaN refusal" },
+        { v: "right", name: "missing start_energy_nan refusal", skip: "start_energy_nan" },
         { v: "right", name: "missing photons_1000_5 refusal", skip: "photons_1000_5" },
         { v: "right", name: "missing cutoff_nan refusal", skip: "cutoff_nan" },
         { v: "right", name: "missing cutoff_inf refusal", skip: "cutoff_inf" },
@@ -2143,6 +2221,9 @@ async function main(): Promise<void> {
         { v: "right", name: "missing face_15_0_40 refusal", skip: "face_15_0_40" },
         { v: "missing_lost_check", name: "missing device-lost check" },
         { v: "ignore_error_scope", name: "error scope ignored" },
+        { v: "right", name: "missing validation scope setup", skip: "scope_validation_setup" },
+        { v: "right", name: "missing oom scope setup", skip: "scope_oom_setup" },
+        { v: "right", name: "missing internal scope setup", skip: "scope_internal_setup" },
         { v: "right", name: "missing out-of-memory scope", skip: "scope_oom" },
         { v: "right", name: "missing internal scope", skip: "scope_internal" },
         { v: "right", name: "missing scope_validation_after_submit refusal", skip: "scope_validation_after_submit" },
@@ -2151,6 +2232,8 @@ async function main(): Promise<void> {
         { v: "ignore_scope_after_submit", name: "ignores error scopes after submit" },
         { v: "resolve_empty_object", name: "run() resolves without buffers" },
       ];
+      setStatus(`Running Test 22 (right + all ${mSpecs.length + 1} full-suite stub mutants)...`);
+      payload.t22_right = await runTest22Suite(device, tableArr, StubEngine.run, "right");
       for (const ms of mSpecs) {
         const res = await runTest22Suite(
           device, tableArr,
@@ -2190,6 +2273,8 @@ async function main(): Promise<void> {
       payload.small = await runSmallTests(device, plan, harnessScopeErrors);
       payload.ok = true;
     } else if (plan.mode === "job_time") {
+      // Gap 25 (section 9.1): verify shaderText() gives the exact final shader BEFORE run() is called
+      await assertFinalShaderText(plan);
       // Point 9: job_time is an engine run; time 1 job first, then read back and check 9.2 + meta + counters_text
       const j = plan.photons_per_job ?? 200_000;
       const jtBase = plan.job_time_spec?.settings ?? {
@@ -2245,11 +2330,7 @@ async function main(): Promise<void> {
       payload.ok = lost === null && !rRes.deviceLost && !rRec.deviceLost && allScopeErrs.length === 0 && Number.isFinite(elapsedS);
     } else if (plan.mode === "engine") {
       // Gap 25 (section 9.1): verify shaderText() gives the exact final shader BEFORE the first run starts
-      const expFinalShader = layoutConsts(plan.layout) + plan.functions_wgsl + (plan.engine_wgsl ?? "");
-      const stChk = await verifyShaderText(RealEngine.shaderText, expFinalShader);
-      if (!stChk.ok) {
-        throw new Error(stChk.error ?? "shaderText() verification failed");
-      }
+      await assertFinalShaderText(plan);
       const engOut: Record<string, unknown> = {};
       let stoppedByServer = false;
       for (const spec of plan.engine_runs ?? []) {
