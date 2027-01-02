@@ -3269,3 +3269,18 @@ Read only, no test was run again.
 **Correction:** the heading of the builder's report says "low effort". The saved session says medium, for the whole step, as Sabian decided on 2 Jan.
 
 **What this shows, and what it doesn't:** the engine agrees with our own reference in Python, photon by photon for the first 1,000 photons of three beams, and in the dose of 200,000 photons (test 16 d). That doesn't show that it agrees with Geant4. That's B1. Not tested yet: runs of 14 million photons (step 6), jobs in reverse order and workgroups of 32 and 128 (step 8).
+
+## 2027-01-02 18:38 · Between step 5 and 5b · outside code review of the engine, decision by Sabian, written down by Claude in the planning chat
+
+Sabian ran a cloud review (`/code-review ultra`, several Claude agents) on a separate copy, in which the only change was `engine/` from commit `eda4cd0`. It had 2 findings. Claude looked up both in the code: both are real, and neither changes a dose.
+
+| # | Where | What | Effect | Sabian |
+|---|---|---|---|---|
+| 1 | `engine/engine.ts`, `checkTable` | the hash of the table is turned into text with `toHex()`, a newer function of JavaScript. The review says it needs Chrome 140, Firefox 133 or Safari 18.2 (we didn't check the versions) | in an older browser every `run()` stops with an error, so no dose. Our Chrome 159 has it, so no test could show it | fix |
+| 2 | `engine/engine.ts`, `run` and `shaderText` | `layout.json` is loaded twice in every run, and the two WGSL files one after the other | a bit more loading time | fix. Claude would have left it |
+
+**How:** the builder fixes both in the real repo, before the second lock. Only `engine/engine.ts` changes. `shaderText()` keeps its name, has no input and gives exactly the same text (sections 5 and 7.6), so the SHA-256 of the final shader has to stay `324d26cbf3694915b2a29b38bdc2ffdf92f920be97e55b72edc7d988dad729cf`. Then `quick` again.
+
+**Missed by Claude:** the check of step 5 only compared the engine with the methodology, and not with what older browsers can do.
+
+No limit changes, and no test changes.
