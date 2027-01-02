@@ -3484,3 +3484,13 @@ Read only, no test was run again.
 - Nobody has seen the page refuse a dose because of a broken rule of 9.2 or a failed test of the card. That's in step 8, by hand.
 
 **For Sabian's design round, not errors:** a visitor can't see what the page is about, big numbers have no separators, and an empty field gives the text "a setting is NaN or infinite".
+
+## 2027-01-02 19:37 · After step 7 · decision by Sabian: the design of the page comes later, written down by Claude in the planning chat
+
+**This changes the order in the entry "Before step 7".** Sabian designs the look when the app is done: after B1 and the hidden case. The plain page stays as it is until then.
+
+**Why after the hidden case too:** `b1` and the hidden case stop if a file in `engine/` changes after the tag, and the page is in `engine/` (section 11.1).
+
+**What it costs later:** a change of the page means step 8 again, before the new version gets a tag (section 10). The result of B1 stays valid, as long as the SHA-256 of the shader stays the same.
+
+**Next:** try the page in another browser, Sabian's second outside code review (with the page), then step 8.
