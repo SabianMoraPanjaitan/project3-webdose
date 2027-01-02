@@ -1,0 +1,41 @@
+{
+  "command": "full",
+  "test": "14_12",
+  "name": "section 9.2 invariants",
+  "seed": 2001200,
+  "shader_sha256": "324d26cbf3694915b2a29b38bdc2ffdf92f920be97e55b72edc7d988dad729cf",
+  "commit": "35c9045",
+  "engine_js_sha256": "90a29120b4f8bcaca93651dbb2647593f2b2df195d5d956d0caa171141c0fd7f",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "all 6 rules exact",
+  "measured": "OK",
+  "inputs": {
+    "settings": {
+      "seed": 2001200,
+      "photons": 14000000,
+      "photonsPerJob": 200000,
+      "startEnergy": 510.99891,
+      "cutoff": 10.0,
+      "beamSize": 10.0,
+      "face": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "reverseJobs": false
+    },
+    "suite": "full"
+  },
+  "status": "PASS"
+}

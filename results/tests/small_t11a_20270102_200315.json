@@ -1,0 +1,21 @@
+{
+  "command": "small",
+  "test": "11a",
+  "name": "Direction (small)",
+  "seed": 2001100,
+  "shader_sha256": "075e3cfd45444fc73e238d8f3ee0bff998b86128d711ec5a28036b38240b8b84",
+  "commit": "35c9045",
+  "engine_js_sha256": "90a29120b4f8bcaca93651dbb2647593f2b2df195d5d956d0caa171141c0fd7f",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+  "measured": "dot=0.000001, comp=0.000000, chi2=53.62, near_nz_chi2=34.45",
+  "inputs": {},
+  "status": "PASS",
+  "near_nz_chi2": 34.451359999999994
+}

@@ -1,0 +1,20 @@
+{
+  "command": "full",
+  "test": "13",
+  "name": "Cutoff",
+  "seed": 2001300,
+  "shader_sha256": "324d26cbf3694915b2a29b38bdc2ffdf92f920be97e55b72edc7d988dad729cf",
+  "commit": "35c9045",
+  "engine_js_sha256": "90a29120b4f8bcaca93651dbb2647593f2b2df195d5d956d0caa171141c0fd7f",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "within 0.8% of 0.306993",
+  "measured": "share=0.307172 (0.058%)",
+  "inputs": {},
+  "status": "PASS"
+}

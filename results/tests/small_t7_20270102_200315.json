@@ -1,0 +1,20 @@
+{
+  "command": "small",
+  "test": "7",
+  "name": "Start square",
+  "seed": 2000700,
+  "shader_sha256": "7dc1fc98a42667ee9beab55e1e8c0b8156c218d63747278d37906798734d480e",
+  "commit": "35c9045",
+  "engine_js_sha256": "90a29120b4f8bcaca93651dbb2647593f2b2df195d5d956d0caa171141c0fd7f",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "outside=0; chi2<180.8",
+  "measured": "outside=0, chi2=114.86",
+  "inputs": {},
+  "status": "PASS"
+}

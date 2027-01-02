@@ -1,0 +1,20 @@
+{
+  "command": "small",
+  "test": "5",
+  "name": "Dose counter",
+  "seed": 2000500,
+  "shader_sha256": "ee6ddcc9c3a36bbf339797fb7405c5f0a8cfdc35c08ac948844ccb3a35b6070c",
+  "commit": "35c9045",
+  "engine_js_sha256": "90a29120b4f8bcaca93651dbb2647593f2b2df195d5d956d0caa171141c0fd7f",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "all 6 sub-checks exact",
+  "measured": "all exact",
+  "inputs": {},
+  "status": "PASS"
+}

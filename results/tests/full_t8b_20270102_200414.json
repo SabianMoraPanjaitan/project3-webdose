@@ -1,0 +1,41 @@
+{
+  "command": "full",
+  "test": "8b",
+  "name": "Photon by photon",
+  "seed": 2617071906,
+  "shader_sha256": "324d26cbf3694915b2a29b38bdc2ffdf92f920be97e55b72edc7d988dad729cf",
+  "commit": "35c9045",
+  "engine_js_sha256": "90a29120b4f8bcaca93651dbb2647593f2b2df195d5d956d0caa171141c0fd7f",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters",
+  "measured": "life_diff=0, start=0.00e+00, path_r=0.015, place_r=0.015, cos=0.00e+00, dir=3.14e-07, slice_bad=0, type_bad=0",
+  "inputs": {
+    "secret8": 2617071906,
+    "settings": {
+      "seed": 2617071906,
+      "photons": 1000,
+      "photonsPerJob": 200000,
+      "startEnergy": 30.0,
+      "cutoff": 10.0,
+      "beamSize": 4.0,
+      "face": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "reverseJobs": false
+    }
+  },
+  "status": "PASS"
+}

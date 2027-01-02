@@ -3508,3 +3508,302 @@ Sabian ran his second cloud review (`/code-review ultra`, several Claude agents)
 Nothing in `engine/` or `tests/` changes now. Nobody has tried the page in another browser yet.
 
 **Next:** step 8, the checker.
+
+## 2027-01-02 20:27 · Step 8, try 1 · checker, GPT-6, effort unknown
+- Prompt: step-08_v2
+- Result: PASS for step 8. No section 7 differences. One reporting issue outside section 7 for Sabian before the tag.
+- Checked commit: `35c90452df5bc855890aa776a129e004625a266a`, clean. `git diff --stat c4a4ba2 HEAD -- engine tests` printed nothing.
+- Commands in the webdose environment, output shortened to omit personal paths. Both `python tests/run.py copy` calls printed `copied 45 files` and `(commit 35c9045)`, then 0. In clean, `python tests/run.py full` twice printed results including `"test": "22"`, `"measured": "OK"`, `"status": "PASS"`, then 0. Each run yielded 55 PASS and 1 INFO. `python tests/run.py page build/dose.json` after each full printed `"status": "PASS"`, `"errors": []`, then 0.
+- Files changed: 114 new results under `results/tests/`, LOG.md and AI_MISTAKES.md. No personal path matches in 114 files. Copied with cp -n, no collisions, 114 SHA-256 matches. All 45 inputs in clean still match commit.txt. Throwaway removed.
+- Failed on the way: no failed test. Shell quoting split two read commands, corrected with separate sed ranges and WSL --exec. A directory check before the first results were written found no results/tests yet. Chrome printed extension registry warnings and a missing favicon, with no effect on the checks. The first manual run lacked saved HTML, recovered below.
+- Time: 27 min · Usage before used unknown, remaining unknown, after used unknown, remaining unknown, cost unknown.
+- Questions: should the page comparison carry the section 10 metadata listed below?
+- Next: Sabian pushes and decides the reporting point before approving step 9. No tag or push made here.
+
+### Numbers
+
+All 112 full-command files reported 35c9045, nvidia ampere, fallback false, driver 610.91 and Chrome 159.0.8154.113. Each set had 10 small tests with their own shaders. All other results including page have shader `324d26cbf3694915b2a29b38bdc2ffdf92f920be97e55b72edc7d988dad729cf`. All 114 engine.js hashes match `90a29120b4f8bcaca93651dbb2647593f2b2df195d5d956d0caa171141c0fd7f`.
+
+One value means both runs reported that value. Every row passed in both runs except the informational workgroup comparison, which has no pass criterion. Numbers and limits below come from the files with test 3 limits expanded from 9.3. Test 12 ran twice, at 20:04:14 and 20:24:10 by file time, both PASS on the fixed seed.
+
+| Test | Measured in order of runs | Limit | Files in results/tests/ |
+|---|---|---|---|
+| full_t11b | max_err=0.000000 (949 photons) | dot<=0.0005 | `full_t11b_20270102_200414.json`, `full_t11b_20270102_202410.json` |
+| full_t12 | compton=4.29952 (0.020%), pe=0.11341 (0.014%), left=188.418 (0.019%) | compton<=0.12%; pe<=0.4%; left<=0.11% | `full_t12_20270102_200414.json`, `full_t12_20270102_202410.json` |
+| full_t13 | share=0.307172 (0.058%) | within 0.8% of 0.306993 | `full_t13_20270102_200414.json`, `full_t13_20270102_202410.json` |
+| full_t14_11b | OK | all 6 rules exact | `full_t14_11b_20270102_200414.json`, `full_t14_11b_20270102_202410.json` |
+| full_t14_12 | OK | all 6 rules exact | `full_t14_12_20270102_200414.json`, `full_t14_12_20270102_202410.json` |
+| full_t14_13 | OK | all 6 rules exact | `full_t14_13_20270102_200414.json`, `full_t14_13_20270102_202410.json` |
+| full_t14_15c | OK | all 6 rules exact | `full_t14_15c_20270102_200414.json`, `full_t14_15c_20270102_202410.json` |
+| full_t14_16a | OK | all 6 rules exact | `full_t14_16a_20270102_200414.json`, `full_t14_16a_20270102_202410.json` |
+| full_t14_16b | OK | all 6 rules exact | `full_t14_16b_20270102_200414.json`, `full_t14_16b_20270102_202410.json` |
+| full_t14_16c | OK | all 6 rules exact | `full_t14_16c_20270102_200414.json`, `full_t14_16c_20270102_202410.json` |
+| full_t14_17_65536 | OK | all 6 rules exact | `full_t14_17_65536_20270102_200414.json`, `full_t14_17_65536_20270102_202410.json` |
+| full_t14_17_J2 | OK | all 6 rules exact | `full_t14_17_J2_20270102_200414.json`, `full_t14_17_J2_20270102_202410.json` |
+| full_t14_17_J | OK | all 6 rules exact | `full_t14_17_J_20270102_200414.json`, `full_t14_17_J_20270102_202410.json` |
+| full_t14_17_fresh | OK | all 6 rules exact | `full_t14_17_fresh_20270102_200414.json`, `full_t14_17_fresh_20270102_202410.json` |
+| full_t14_17_rev | OK | all 6 rules exact | `full_t14_17_rev_20270102_200414.json`, `full_t14_17_rev_20270102_202410.json` |
+| full_t14_17_wg128 | OK | all 6 rules exact | `full_t14_17_wg128_20270102_200414.json`, `full_t14_17_wg128_20270102_202410.json` |
+| full_t14_17_wg32 | OK | all 6 rules exact | `full_t14_17_wg32_20270102_200414.json`, `full_t14_17_wg32_20270102_202410.json` |
+| full_t14_18 | OK | all 6 rules exact | `full_t14_18_20270102_200414.json`, `full_t14_18_20270102_202410.json` |
+| full_t14_20_nx | OK | all 6 rules exact | `full_t14_20_nx_20270102_200414.json`, `full_t14_20_nx_20270102_202410.json` |
+| full_t14_20_ny | OK | all 6 rules exact | `full_t14_20_ny_20270102_200414.json`, `full_t14_20_ny_20270102_202410.json` |
+| full_t14_20_nz | OK | all 6 rules exact | `full_t14_20_nz_20270102_200414.json`, `full_t14_20_nz_20270102_202410.json` |
+| full_t14_20_px | OK | all 6 rules exact | `full_t14_20_px_20270102_200414.json`, `full_t14_20_px_20270102_202410.json` |
+| full_t14_20_py | OK | all 6 rules exact | `full_t14_20_py_20270102_200414.json`, `full_t14_20_py_20270102_202410.json` |
+| full_t14_20_pz | OK | all 6 rules exact | `full_t14_20_pz_20270102_200414.json`, `full_t14_20_pz_20270102_202410.json` |
+| full_t14_8a | OK | all 6 rules exact | `full_t14_8a_20270102_200414.json`, `full_t14_8a_20270102_202410.json` |
+| full_t14_8b | OK | all 6 rules exact | `full_t14_8b_20270102_200414.json`, `full_t14_8b_20270102_202410.json` |
+| full_t14_8c | OK | all 6 rules exact | `full_t14_8c_20270102_200414.json`, `full_t14_8c_20270102_202410.json` |
+| full_t14_9 | OK | all 6 rules exact | `full_t14_9_20270102_200414.json`, `full_t14_9_20270102_202410.json` |
+| full_t15_static | 9/9 exact | each of 9 calls exactly once | `full_t15_static_20270102_200414.json`, `full_t15_static_20270102_202410.json` |
+| full_t15b | w2266=823, fin=177, life_diff=0 | E=5/T=5: w=1000, other errs/counters/2224..2259=0; dir=1.2: w2266 in 700..950, other errs=0, fin+w=1000, energy exact, life_diff<=20 | `full_t15b_20270102_200414.json`, `full_t15b_20270102_202410.json` |
+| full_t15c | 0.0000% | L1/sum <= 0.5% | `full_t15c_20270102_200414.json`, `full_t15c_20270102_202410.json` |
+| full_t16a | OK | starts/hits in [-3,7]x[-6,4]; mean x in [1,2.6] y in [-1.6,-0.3] | `full_t16a_20270102_200414.json`, `full_t16a_20270102_202410.json` |
+| full_t16b | no_hit=74 | exact sums, x bin 16, y bin 13, no_hit<=130 | `full_t16b_20270102_200414.json`, `full_t16b_20270102_202410.json` |
+| full_t16c | no_hit=60 | exact sums; profiles=0; picture in x bin 17; no_hit<=130 | `full_t16c_20270102_200414.json`, `full_t16c_20270102_202410.json` |
+| full_t16d | slices=0.0004%, profiles=0.0138%, picture=0.0016%, zero_prof_bad=0 | slices<=0.1%; profiles<=0.5%; picture<=0.5%; zero_prof_bad==0 | `full_t16d_20270102_200414.json`, `full_t16d_20270102_202410.json` |
+| full_t17_wg_info | 32 and 128 both identical | INFO only | `full_t17_wg_info_20270102_200323.json`, `full_t17_wg_info_20270102_202325.json` |
+| full_t17f | all identical | all counters and record identical (except run_number) | `full_t17f_20270102_200414.json`, `full_t17f_20270102_202410.json` |
+| full_t18 | unreachable=0, chi2=14.22 (df=16) / unreachable=0, chi2=1.68 (df=3) | unreachable=0; chi2<58.32 (df=16) / unreachable=0; chi2<30.66 (df=3) | `full_t18_20270102_200414.json`, `full_t18_20270102_202410.json` |
+| full_t20 | worst c=0.032%, p=0.057%, l=0.028% | compton<=0.17%; pe<=0.6%; left<=0.17% | `full_t20_20270102_200414.json`, `full_t20_20270102_202410.json` |
+| full_t22 | OK | all 37 refusals and 6 error scopes enforced | `full_t22_20270102_200414.json`, `full_t22_20270102_202410.json` |
+| full_t8a | life_diff=0, start=1.19e-07, path_r=0.051, place_r=0.051, cos=0.00e+00, dir=3.38e-07, slice_bad=0, type_bad=0 / life_diff=0, start=1.19e-07, path_r=0.041, place_r=0.041, cos=0.00e+00, dir=3.35e-07, slice_bad=0, type_bad=0 | start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters | `full_t8a_20270102_200414.json`, `full_t8a_20270102_202410.json` |
+| full_t8b | life_diff=0, start=0.00e+00, path_r=0.015, place_r=0.015, cos=0.00e+00, dir=3.14e-07, slice_bad=0, type_bad=0 / life_diff=0, start=0.00e+00, path_r=0.014, place_r=0.014, cos=0.00e+00, dir=3.03e-07, slice_bad=0, type_bad=0 | start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters | `full_t8b_20270102_200414.json`, `full_t8b_20270102_202410.json` |
+| full_t8c | life_diff=0, start=2.38e-07, path_r=0.051, place_r=0.044, cos=0.00e+00, dir=3.16e-07, slice_bad=0, type_bad=0 / life_diff=0, start=2.38e-07, path_r=0.041, place_r=0.042, cos=0.00e+00, dir=3.49e-07, slice_bad=0, type_bad=0 | start<=1e-5; path/place<=1; cos<=1e-5; dir<=1e-3; life<=20; exact counters | `full_t8c_20270102_200414.json`, `full_t8c_20270102_202410.json` |
+| full_t9 | chi2=31.92, share=0.055844 (0.041%), max_bin_diff=2 | chi2<82.0; share_rel<=0.55%; bin_diff<=100 | `full_t9_20270102_200414.json`, `full_t9_20270102_202410.json` |
+| full_tconstants | 0 error(s) | only 0, 1, 2, layout.json(§7.6), constants.csv (exact match, all rows sourced) | `full_tconstants_20270102_200414.json`, `full_tconstants_20270102_202410.json` |
+| small_t10 | chi2=58.52, e_rel=0.000018%, bad_ok=0 | energies 511/200/60/20 once each; chi2<111.1; e_rel<=0.0005%; bad_ok=0 | `small_t10_20270102_200315.json`, `small_t10_20270102_202318.json` |
+| small_t11a | dot=0.000001, comp=0.000000, chi2=53.62, near_nz_chi2=34.45 | dot<=0.0005; comp<=0.001; chi2<89.9 | `small_t11a_20270102_200315.json`, `small_t11a_20270102_202318.json` |
+| small_t15a | got=[22, 18, 6, 21, 2, 17, 21, 23, 2] | all 9 words exact | `small_t15a_20270102_200315.json`, `small_t15a_20270102_202318.json` |
+| small_t1 | official_bad=0, random_bad=0 | 0 mismatches (3 official + 4096 random) | `small_t1_20270102_200315.json`, `small_t1_20270102_202318.json` |
+| small_t2 | u(0)=5.96046448e-08, u(max)=0.99999994 | exact 2^-24 and 1 - 2^-24 | `small_t2_20270102_200315.json`, `small_t2_20270102_202318.json` |
+| small_t3 | log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33 | log mid ≤2^-21, outside ≤4 ULP, exp ratio ≤1, sin/cos ≤2^-11, div ≤2.5 ULP, invsqrt ≤2 ULP | `small_t3_20270102_200315.json`, `small_t3_20270102_202318.json` |
+| small_t4 | tab_bad=0, half=0.00032%, e10=0.00001%, e512=0.00013% | tab_bad=0; half<=0.002%; edges<=0.01% | `small_t4_20270102_200315.json`, `small_t4_20270102_202318.json` |
+| small_t5 | all exact | all 6 sub-checks exact | `small_t5_20270102_200315.json`, `small_t5_20270102_202318.json` |
+| small_t6 | size=4194304, bad=0 | every counter 0..4194303 == 1 | `small_t6_20270102_200315.json`, `small_t6_20270102_202318.json` |
+| small_t7 | outside=0, chi2=114.86 | outside=0; chi2<180.8 | `small_t7_20270102_200315.json`, `small_t7_20270102_202318.json` |
+| test9_counters | 1112 text counters, seed 2000900, 14000000 photons | 1112, tests 9 and 14 pass | `test9_counters_20270102_200412.json`, `test9_counters_20270102_202408.json` |
+
+Both `page_20270102_201623.json` and `page_20270102_202415.json` passed with no errors. Saved JSON hash `62ae1246e4c79a147ed127e89580c1c11439afed5e9e9232a8b54ee6bfa90925`. Independently compared all 1112 text counters to both test 9 files, 1112 equal in each. Recomputed 930 values by integer numerator divided by the combined denominator in Python. Maximum relative difference 0% for both arrays, limit 0.001%. The 19 page.ts numbers listed by page are drawing dimensions, positions and colours at P261–269,293–304,314,326,336,350–361. None in index.html.
+
+### Manual checks
+
+Sabian did the clicks. The clean copy had no `b1_status.json` and the server returned 404 for it. He reported “Finished.”, “Photons: 14000000. Seed: 2000900. Time: 0.42 s.” and “not checked on this graphics card”. He saved the JSON with the page button. For 1000000 he reported “No dose. refused: seeds 1000000 to 1999999 are only for B1.” and “it disappeared dw” when asked about both drawings. There was no engine request for the refused seed.
+
+The HTML had been missed on the first pass. He ran the defaults again to save it. The screenshot came after closing the live window and shows the repeat at 0.29 s. I used the original saved JSON and the repeat's HTML, with the same seed and photons. The server started at 20:04:26 local time. The JSON and HTML had modification times 20:11:55 and 20:13:21. On 2 Jan 2027 Sabian allowed read and copy of the named Downloads files only for step 8. I used wslpath, stat and cp -p for only the dose JSON and complete HTML in clean build/, verified unchanged bytes and timestamps, and viewed the screenshot in chat. No auxiliary folder was needed.
+
+I parsed the two saved SVGs independently. Both endpoints at each slice k had x = 80 + 520 × edge / 30 for edges k and k+1 and y = 320 − 300 × value / curve maximum. All 60 matched. For index 30k+b the 14 by 14 cell starts at (80+14k,426−14b). I rounded (240,246,252) minus the fraction of the picture maximum times (232,206,152). All 900 positions, sizes and RGB triples matched, as did the 60 scale strips sampled at their midpoints. The depth labels progress right from 0 to 30 cm and x upwards from −15 to 15 cm. I checked the tick values and locations on both drawings including the dose axis and scale. The screenshot shows those axes, the same dark central band fading to the right and the same descending steps. At slices 0,5,10,15,20,25,29 the predicted screenshot heights put the edges near pixel rows 283,308,349,387,419,443,460, consistent by eye. No dose data copied into the report.
+
+### Planted changes
+
+In the throwaway copy only, `tests/device_test.ts:4–5` had LOG_ABS_LIMIT and LOG_ULP_LIMIT set to 0. Sabian reported “This card gives no dose: the math of this card is not within the limits.” and “Yes, no dose, Run disabled, both drawings absent, window closed”. I stopped serve, restored that file from clean, then used a throwaway status with passed true, tag engine-v0.1-a0 and 64 zeroes for the hash. `diff -rq -x __pycache__` showed only page.ts under engine and nothing under tests. Only serve was used there.
+
+```diff
+--- clean/engine/page.ts
++++ throwaway/engine/page.ts
+@@ -205,0 +206 @@
++let pressCount = 0;
+@@ -206,0 +208 @@
++  const press = ++pressCount;
+@@ -220,0 +223,13 @@
++    switch (press) {
++      case 2: words[layout.W_ERRORS + 8]++; break;
++      case 3: words[layout.W_FINISHED]++; break;
++      case 4: words[2 * layout.C_PHOTON_SUM]++; break;
++      case 5: words[layout.W_CUTOFF]++; break;
++      case 6: words[layout.W_NO_HIT]++; break;
++      case 7: words[2 * layout.C_LEFT]++; break;
++      case 8: words[2 * layout.C_PICTURE]++; break;
++      case 9: words[layout.W_SEED]++; break;
++      case 10: words[layout.W_RUN_NUMBER]++; break;
++      case 11: words[layout.W_PHOTONS]++; break;
++      case 12: words[layout.W_COMPTON] = 0xDEADBEEF; break;
++    }
+@@ -248,0 +264,7 @@
++    const line = document.createElement("div");
++    line.textContent = press + " " + element("status").textContent
++      + " hidden=" + element("result").hidden
++      + " curve=" + element("curve").childElementCount
++      + " picture=" + element("picture").childElementCount
++      + " saveOff=" + element<HTMLButtonElement>("save").disabled;
++    document.body.append(line);
+```
+
+At 1000 photons and seed 2000900, Sabian described the first run as “ohh yeah it did run nromally”. His copied lines show both drawings cleared at press 2 and restored on 13. He also pressed through 22, with the same successful state on 14–22. The copied visible result said “not checked on this graphics card” with the wrong hash. That exact wording was captured on the last successful press, not separately in the press 1 trace. No reload or change of status file. The page blocked all 11 altered results, each naming only its own rule. The start counts check is independent of readback, verified below.
+
+| Press | Page status | Result hidden | Curve parts | Picture parts | Save off |
+|---|---|---|---|---|---|
+| 1 | Finished. | false | 29 | 999 | false |
+| 2 | No dose. this check failed: all nine error words are 0. | true | 0 | 0 | true |
+| 3 | No dose. this check failed: finished = photons. | true | 0 | 0 | true |
+| 4 | No dose. this check failed: sum of the photon numbers = n (n - 1) / 2. | true | 0 | 0 | true |
+| 5 | No dose. this check failed: photoelectric + cutoff + left = photons. | true | 0 | 0 | true |
+| 6 | No dose. this check failed: first hits + no hit = photons. | true | 0 | 0 | true |
+| 7 | No dose. this check failed: slices + energy that left = photons x counts of the start energy. | true | 0 | 0 | true |
+| 8 | No dose. this check failed: every column of the dose picture adds up to its slice. | true | 0 | 0 | true |
+| 9 | No dose. this check failed: the seed is the one that was asked for. | true | 0 | 0 | true |
+| 10 | No dose. this check failed: the run number is the one that was asked for. | true | 0 | 0 | true |
+| 11 | No dose. this check failed: the number of photons is the one that was asked for. | true | 0 | 0 | true |
+| 12 | No dose. this check failed: no filler is left. | true | 0 | 0 | true |
+| 13 | Finished. | false | 29 | 999 | false |
+
+### Section 7 checked in the clean copy
+
+Line numbers below are in `engine/`. F = `functions.wgsl`, G = `engine.wgsl`, T = `engine.ts`, P = `page.ts`, H = `index.html`, L = `layout.json`, C = `constants.csv`. I compared all ten text files in the copy byte for byte with what I read at 35c9045. I checked the table separately.
+
+| Rule | File and line | Evidence |
+|---|---|---|
+| 7.1 uniform | F4–19, T68–86,131,141–144 | Read and decoded 64 bytes from the compiled settingsBytes. Group 0 binding 0, little endian, 4 bytes per scalar. |
+| 0 seed | F5 T74 | u32 at 0, checked 2000900 |
+| 4 run_number | F6 T75 P110 | u32 at 4, new random word per click |
+| 8 first_photon | F7 T76,151–156 | u32 job offset, checked 200000 |
+| 12 job_photons | F8 T77,155 | u32 length, checked 200000 |
+| 16 start_energy | F9 T33,78 | f32, 10–512 inclusive |
+| 20 cutoff | F10 T34,79 | f32, at least 10 |
+| 24 beam_size | F11,78–81 T52–55,80 | f32, zero means point, otherwise x/y square on z side |
+| 28 gap | F12 T39–57,81 | f32 after division. Six inward components dz, −dz, dx, −dx, dy, −dy. Calculated 0.1 for straight in, 10 for 0.01. |
+| 32 face | F13 T82 P113 | f32 at 32,36,40. Default (0,0,0). |
+| 44 photons | F14 T83 | u32 total, checked 14000000 |
+| 48 direction | F15 T50,84 P113 | f32 at 48,52,56. Default (0,0,1). |
+| 60 unused | F16 T85 | u32 zero verified |
+| 7.2 settings | F19 T131,143 | binding 0 UNIFORM + COPY_DST |
+| table | F20 T118–119,132,136,143 | binding 1 read-only STORAGE + COPY_DST, 512 × 4 = 2048 bytes |
+| result | F21 T133,143 L5 | binding 2 read-write STORAGE + COPY_SRC, 2272 atomic u32 = 9088 bytes |
+| record | F22 T134–135,143 L5 | binding 3 read-write STORAGE + COPY_SRC, 1000 × 16 × 4 = 64000 bytes |
+| Reading and auto layout | P126 T137–144 G7,17,45–54,66 F93–94 | MAP_READ + COPY_DST. All four group 0 bindings used. Group 1 belongs to small tests only. |
+| Low and high | F150–153 P149–152 | Low at 2i, high 2i+1. Last pair 2222,2223. Test 5. |
+| 0–29 slices | G22,93,96 L2 | k from floor(z), tests 16b–d |
+| 30–209 profiles | G24–29 L2 | 30+30p+bin. Slice 5,15,25 selects p=0,2,4 for x and next p for y. Tests 16a–d. |
+| 210–1109 picture | G23 L1–2 | 210+30k+bx over all y. Last 210+870+29=1109. Tests 14,16. |
+| 1110 left energy | G88 L2 | counts(E) on exit, tests 12,14 |
+| 1111 photon sum | G36 L2 | only on finish, tests 14,15c |
+| 2224–2253 first hits | G98–100 L3 | 2224+k on step 1, test 9 |
+| 2254 no hit | G83–86 L3 | first exit, test 9 |
+| 2255 finished | G35 L3 | one per finish, tests 14,15b |
+| 2256,2257 Compton, photoelectric | G104,111 L3 | count_one adds 1 atomically at G16–18, test 12 |
+| 2258,2259 cutoff, left | G87,132 L4 | tests 13,14 |
+| 2260–2268 errors | F62–65 G64–141 L4 | base 2260 plus offsets below. Test 15a,15b and static check. |
+| 2269–2271 identity | G45–49 L4 | three atomicStore calls, test 14 |
+| Record ownership | G6–14,56–57 | No switch. Photon <1000 only. Last word 999×16+15=15999. Floats bitcast. Test 8. |
+| Record 0 | G56 | photon at start |
+| 1–3 | G57 | start xyz |
+| 4 | G73–74 | first path |
+| 5–7 | G75 | first place |
+| 8 | G85,100 | 30 on first exit or first k |
+| 9 | G105,112 | zero on no hit, 1 Compton, 2 photoelectric |
+| 10 | G121–122 | first cosine, otherwise zero |
+| 11–13 | G123 | first new direction, otherwise zero |
+| 14 | G37,58,97 | whole hit count |
+| 15 | G38,89,107,133 | 30 on any exit, last k otherwise. Both final words written only by finish. |
+| 7.3 mul_high | F25–32 | Read split and products. Middle sum at most 65534+65535+65535²=4294967294. Test 1. |
+| philox | F35–51 C8–12 | Both multipliers, crossed high halves, XOR and low halves in specified order. Keys advance before rounds 2–10. Test 1. |
+| draws | F53–55 | (photon,0,step,block), key (seed,0) |
+| unit | F58–60 | Shift 9, add 0.5, scale by 2^-23. Test 2, exact endpoints. |
+| check | F62–65 | adds 1 iff false and returns ok. Test 15a. |
+| in_job | F67–69 | strict id < job_photons, test 6 |
+| photon_number | F71–73 | integer first + id, tests 6,15c |
+| start_point | F76–83 | Independent x,y offsets, subtract and restore gap times direction. Tests 7,8,16. |
+| mu | F86–95 C17–19 | Recalculated ln 10 and 255/ln 51.2 as 2.302585092994046 and 64.79087295379853. Floor clamped 0–254, fraction clamped 0–1. Separate exponential interpolation, offsets 0 and 256, maximum index 511. Test 4 alone cannot prove both clamps. |
+| scatter | F97–116 | Scatter types and order match. Blocks 1 through 128, c=2u1−1, q capped at 1, strict u2 comparison to q²(q+1/q−1+c²)/2. Returns c,Eq,true or 1,E,false. Test 10. |
+| turn | F120–135 | select gives +1 also at z=0. Checked a,b and both basis vectors component by component. Square root only if product positive. Cosine and sine in order. Squared length returned, inverse square root only in [0.99,1.01], else zero xyz. Tests 11,15b. |
+| slice_of | F137–139 | floor then i32, tests 8,16 |
+| bin_of | F142–144 | floor then i32 then add 15, test 16 and search below |
+| counts | F146–148 | round E × 4194304 to u32, test 14 |
+| add64 | F150–153 | atomic low, one high increment on unsigned wrap, no lock. Test 5. |
+| in_range | F155–157 G64–120 | inclusive on both ends, before dependent operations. Test 15a. |
+| 7.4 entry | G3,41–44 T139,161 | main, global x, WG override 64. Pipeline and dispatch use the same size. For 200000 photons, 6250,3125,1563 groups at sizes 32,64,128. Other dimensions 1,1. Same shader throughout test 17. |
+| 1 | G44–50 | id 0 stores identity, padding returns |
+| 2 | G52–58 | photon, start, direction, energy, record and zero hits |
+| 3 | G60 | steps 1 through 200 inclusive |
+| 4 | G62 | block 0 of this photon and step |
+| 5 | G64 | 2260 if E outside [10,512], return before mu |
+| 6 | G66–67 | 2261 if sum outside [0.09,6], return before division |
+| 7 | G69–70 | max(−log(unit(x)),0)/sum. 2262 outside [0,1000], return before movement |
+| 8 | G72–76 | p+path d before first flight record |
+| 9 | G78–80 | z in [0,30), x and y in (−15,15). The z=0 asymmetry is as specified. |
+| 10 | G82–91 | no hit only on step 1, count left, add remaining energy and finish, return |
+| 11 | G93–101 | slice, x and y bins all 0–29 inclusive. 2263 otherwise, return before indexing. Count first hit only at step 1. |
+| 12 | G103–109 | strict y draw × sum < photoelectric coefficient. Count, deposit all, finish and return |
+| 13 | G111–114 | count Compton then scatter. 2264 on !s.ok, return before deposit |
+| 14 | G116 | 2265 outside [1,E], return before turn. Minimum physical energy 10/(1+20/510.99891) ≈9.62335 keV. |
+| 15 angle | G118 | pi × (2 unit(z)−1) |
+| 15 before | G119 | 2266 outside [0.99,1.01], return. Test 15b. |
+| 15 after | G120–124 | 2267 if squared norm outside [0.9999,1.0001], return before record of scatter and deposit |
+| 16 | G126–127 | at or below cutoff selects zero, else scattered energy |
+| 17 | G129 | subtract rounded counts, then deposit |
+| 18 | G131–135 | cutoff count, finish, return |
+| 19 | G137–138 | update E,d for survivors only |
+| 20 | G141–142 | 2268 once after 200 surviving steps. Function ends there. No finish or further deposit. |
+| deposit | G21–31 | slice then picture then profiles. Strict abs(y)<2 for x, abs(x)<2 for y. Tests 16b,c. |
+| finish | G34–39,89–90,107–108,133–134 | increments finished, adds photon, records end, caller returns |
+| error stop | F62–65 G64,67,70,96,114,116,119,120,141 | Independently counted each exact call once ignoring spaces. No path from a failed check to deposit or finish. Earlier successful steps already contributed under line 17, including before 2268. No rollback in the specified loop. Any error invalidates the entire dose at P171,227. Six internal errors verified by control flow. |
+| Record order | G56–57,73–76,85,100,105,112,121–124,37–38 | First flight details only on step 1. Final pair stays zero on error. Tests 8,15b. |
+| Random words | F53–55,77–80,105–108 G62,69,103,118 | (0,0) x,y start only. Steps 1–200 block 0 x path, y type, z azimuth. Blocks 1–128 x proposal, y acceptance. Disjoint step, block and component tuples for every photon. |
+| 7.5 interface | T1–4,115 | Settings fields, tuples, optional test controls and Promise of result,record match. |
+| Device | T115–169 P71–77 | caller makes it with default limits. No other device in run. Three storage bindings, largest 64000 bytes. |
+| Refuse nonfinite | T24–31,116 | Node evaluated the compiled checkSettings in memory. NaN and both infinities rejected for each of 14 numeric inputs including all vector components, 42/42. |
+| Refuse fractional | T17–19,30–32 | u32 round trip rejects fractional seed, photons, job size, run number and group size. Also enforces u32 bounds per 7.1. |
+| Energy and cutoff | T33–34 | 10,512 accepted, 9,513 rejected. Cutoff 10 accepted and 9.99 rejected. |
+| Photon limits | T35 | 1000 and 400000000 accepted, just outside rejected |
+| Job limits | T36–37 | 1 accepted, 0 rejected. 65535 × WG accepted, one extra refused for all three sizes. |
+| Table hash | T60–65,118–119,132,136 | private copy hashed before use every call. Test 22 changed byte refused. |
+| Face | T39–48 | six centres accepted, interior, edges and points outside rejected. Checked both transverse axes and signs per face. |
+| Inward direction and length | T42–50 | all six faces tested outward, zero and inward. Normal 0.009999 refused, 0.01 and 0.010001 accepted. Length tolerance inclusive 0.00001 by reading, exercised ±0.000009 and ±0.000011. |
+| Square | T52–56 | negative refused, positive refused on four side faces. Across both z faces and both x,y signs, width 10 with offset 10 accepted and 10.01 refused. At centre width 30 accepted, 31 refused. |
+| Lost device | T121 | specified race before allocation, test 22 |
+| Run number | P110 T75 G47 | crypto.getRandomValues at each call, identity checked at P169 |
+| Start | T115–148,167–173,177–187 | fresh settings, table, result and record via createBuffer. No retained job state, buffers or cached shader. New zeroed storage, test 17 repeatability. |
+| Each job | T139–144,154–164 | direct writeBuffer, createCommandEncoder, pipeline and bind group, ceil(job/WG), end and one submit. Resource shorthand { buffer } has the required property. |
+| Jobs | T150–165 | reversed only on request. No await between jobs. At 14 million, 70 jobs of 200000 or 140 of 100000 or 213 of 65536 plus 40832. Test 17 full. |
+| Job time | C61 P111 | exactly one whole photons_per_job, 200000, equals page. Timing gate is in big, not repeated by full. |
+| Errors setup and jobs | T6,89–113,130–147,154–172 | validation, out-of-memory and internal scopes around setup and each job. Rejected or non-null pops fail, throws propagate, buffers destroyed. Test 22. |
+| Errors caller | P42–66,77,82,120–145,223–227,243–249 | listens for uncaptured errors and loss, clears result, disables after loss. Checks after map and before drawing. Map or scope failure throws, finally destroys. |
+| Reading back | P118–146,167–170,218–220 | once after run. MAP_READ and COPY_DST, fill 0xDEADBEEF, copy, submit, map, clone. Reject remaining filler or wrong identity. |
+| 64-bit | P149–155,230–239 | high × 4294967296n + low in BigInt, String for JSON, Number only for final scaling |
+| Page card gate | H14–17,24–25 P68–90,364–365 | same runDeviceTest imported at P4. Run stays disabled unless test passes. Shows vendor and architecture, no vendor restriction for running. |
+| Inputs and display | H19–37 P103–115,217–242 | editable photons 14000000, seed 2000900. 510.99891 keV, 10 cutoff, 10 cm square, front centre along +z. Time in s, photons, seed, both drawings and confidence. |
+| Reserved seeds | P104–107 | inclusive 1000000–1999999 and 3000000–3999999, before run. Second group per Sabian. |
+| Confidence | P34–37,188–204,223,238 | fresh root status, nvidia AND ampere AND passed strictly true AND matching SHA-256 of shaderText. Exact specified sentences. Missing, unreadable or wrong hash falls back. |
+| No dose on failure | P96–101,206–210,224–229,243–249 | clears on entry and catch, checks before draw or save |
+| Save | P230–241,252–257 | dose.json has only seed, photons, counters as 1112 strings in order, curve and picture. Same arrays used for drawing. |
+| Dose units | P11–17,230–236,308–362 | divide by 2^22 then by photons times 900 g for 30 slices or 30 g for 900 cells, keV per gram per photon |
+| 9.2 errors | P171 | all words 2260 through 2268 exactly zero |
+| Finished and sum | P162–163,172–173 | exact n and n(n−1)/2 as BigInt. For 14 million, 97999993000000. |
+| End kinds | P174–175 | photoelectric + cutoff + left = n as BigInt |
+| First hits | P176–177 | 30 words converted to BigInt, plus no hit = n |
+| Energy | P12,165,178–180 | f32(510.99891)=510.9989013671875, ×4194304=2143284736. Explicit equality then BigInt slice sum + left = n × start counts. |
+| Picture | P181–184 | each contiguous set of 30 BigInt counters equals its slice |
+| Identity and filler | P167–170 | all 2272 words scanned, exact integer seed, run number and photons |
+| 7.6 layout | L1–5 | all 21 name/value pairs identical and in the order printed in 7.6, C indices for pairs, W for words |
+| Table names | table.json:1, make_table.py:9–30 | source_sha256 and table_sha256 both verified. Independent scalar log followed by little endian f32 matched 512/512 from the 256 grid rows, Compton first. |
+| Exports and loads | T1–4,10–14,60–65,115,177–187 | Settings, run, shaderText exported. Relative fetch via import.meta.url. Rebuilt shader independently from LF constant lines then both unchanged WGSL files. |
+
+Reverse review covered the same files including support code. The fetch, buffer, error, DOM and SVG helpers implement the rows above. `page.css` lines 1–14 only control presentation. P190 and T63 use radix 16 for hashes. Separate scope handling and the retained download URL are the previously accepted choices. No extra shader path or test switch found. In particular the interpolation clamps, use of WG in both places, and random word allocation are established by reading even where a passing test alone would be insufficient.
+
+### Searches in the clean copy
+
+I ran `LC_ALL=C grep -rnP '<pattern>' --include='*.ts' --include='*.wgsl' --include='*.html' --include='*.py' engine` for each pattern. Each line hit is accounted for below.
+
+1. `[^\x00-\x7F]` — No non-ASCII hits.
+2. `RegExp|\b(re|match|matchAll|replace|replaceAll|search|split|test|exec|compile|findall|sub|fullmatch)\b|/(?![/*]).*?/` — F110,111 arithmetic divisions. make_table.py:13 path joins. P4,35 import and URL paths, P33 build path comment, P79,80,81,84,88 card-test IDs and the local test result, P173 division and matching message, P353 scale arithmetic. T4,9 test and build comments, T11 URL path, T54 beam divisions. H8 module path, H16 card-test ID, H21,22 closing labels and inputs. No regular expressions. I also read every TypeScript slash and the Python imports.
+3. `floor\s*\(` — F88 floors t, F138 floors z, F141 warns against adding the offset inside floor in a comment, F143 adds 15 after flooring. P282,284 tick spacing, P338 row index. No offset inside floor.
+4. `}\s*/|for_await` — T4 only. The closing brace precedes a line comment on the test controls. No quoted divisor or for_await call.
+
+For 45,46,E10,E13,E14,E15 I checked the complete ordered layout against 7.6, both page files and the single integer in C61. No trigger found.
+
+### Differences with section 7 and manual checks
+
+None.
+
+### Outside section 7
+
+| File and line | Exact rule | Observation and calculation | Dose effect | Evidence | Smallest change for Sabian to consider |
+|---|---|---|---|---|---|
+| tests/run.py:2897–2911, both page JSON files | 10, METHODOLOGY.md:496 “test, seed, numbers, limits, PASS or FAIL, commit, shader hash, card, driver, Chrome version” | The offline page comparison stores the engine commit time and hashes but no commit ID, card, driver or Chrome version. These fields are present in 112/112 full files and 0/2 page files. The saved dose format has no device metadata. | None, affects provenance only | Checked by reading both outputs and counting keys | Clarify whether the offline page comparison is exempt or attach the commit and identify unavailable metadata explicitly. Do not attribute the harness card to a manual download without evidence. |
+
+### Not checked
+
+Sabian confirmed the power, workload and visibility conditions. I did not monitor Windows myself. Driver shader caching was not measured. No real device loss, GPU reset or physical card fault induced. The six internal error branches were verified by reading, not triggered by external inputs. No real passing B1 status was created. No B1 or hidden run, Geant4 slice comparison, or different browser or GPU.
+
+Differences left: 0

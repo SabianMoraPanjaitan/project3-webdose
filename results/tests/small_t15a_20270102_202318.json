@@ -1,0 +1,20 @@
+{
+  "command": "small",
+  "test": "15a",
+  "name": "Error counters (small)",
+  "seed": 2001500,
+  "shader_sha256": "836488a3a4fafdb7dc4db23e519ba680a6e2ec87fab8270e9d97cb56e90fc7b9",
+  "commit": "35c9045",
+  "engine_js_sha256": "90a29120b4f8bcaca93651dbb2647593f2b2df195d5d956d0caa171141c0fd7f",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "all 9 words exact",
+  "measured": "got=[22, 18, 6, 21, 2, 17, 21, 23, 2]",
+  "inputs": {},
+  "status": "PASS"
+}

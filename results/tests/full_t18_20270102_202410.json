@@ -1,0 +1,32 @@
+{
+  "command": "full",
+  "test": "18",
+  "name": "Random beam",
+  "seed": 2001800,
+  "shader_sha256": "324d26cbf3694915b2a29b38bdc2ffdf92f920be97e55b72edc7d988dad729cf",
+  "commit": "35c9045",
+  "engine_js_sha256": "90a29120b4f8bcaca93651dbb2647593f2b2df195d5d956d0caa171141c0fd7f",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "unreachable=0; chi2<30.66 (df=3)",
+  "measured": "unreachable=0, chi2=1.68 (df=3)",
+  "inputs": {
+    "startEnergy": 402.794215995,
+    "face": [
+      0.0,
+      15.0,
+      15.5
+    ],
+    "direction": [
+      0.6321981545436587,
+      -0.7678915805522092,
+      -0.103286078
+    ]
+  },
+  "status": "PASS"
+}
