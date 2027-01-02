@@ -563,7 +563,7 @@ The other corrected rows of the key points went in too. Those only make our clai
 - Also changed in `run_b1.sh`: if `git status` itself fails, the script now stops. Before, that looked the same as "everything is committed".
 - Not checked: `run_b1.sh` with the real `b1ref`. Two starts of the same attempt at the same time would write the same files, the script doesn't notice that.
 - Questions: the script has no highest attempt. Section 9.1 keeps seeds up to 1,999,999 for B1, so from attempt 10000 on the seeds would leave that range. Far away, so nothing was added.
-- Time: 3 min · Usage: before unknown, after unknown, cost unknown
+- Time: 3 min · Usage: before unknown, after used 41% (remaining 59%), cost about 3 to 4% (estimate by Sabian)
 - Next: Sabian pushes, Claude in the planning chat runs the "done when" checks, then the orchestrator writes the prompt for step 1 (tester).
 
 ## 2026-12-25 17:09 · Step 0, try 1 · gate 1, checked by Claude in the planning chat
@@ -3332,7 +3332,7 @@ No limit changes, and no test changes.
 - Failed on the way: nothing. No test failed.
 - Not checked: no older browser was tried, only Chrome 159. That each file is loaded exactly once follows from the code, the requests weren't counted. The graphics driver may keep its own shader cache. Before the first run the charger was in, the screen wasn't locked and the computer was quiet. I didn't see the Chrome window itself.
 - Questions: none
-- Time: 3 min · Usage: before unknown, after unknown, cost unknown
+- Time: 3 min · Usage: before unknown, after used 41% (remaining 59%), cost about 3 to 4% (estimate by Sabian)
 - Next: Sabian pushes, then the orchestrator scores this report. After a PASS: step 5b, the second lock (Sabian).
 
 ## 2027-01-02 18:49 · Step 5, try 2 · checked by Claude in the planning chat, before the push
