@@ -2849,3 +2849,57 @@ May stay: 0
 **Next:** Sabian pushes, the tester does step-02_v19, then the fifth check. 0 differences left: step 3, Sabian's first lock.
 
 `METHODOLOGY.md` doesn't change. No limit is looser.
+
+## 2027-01-02 16:43 · Step 2, try 10 · tester, Gemini Helium, high
+- Prompt: step-02_v19
+- Result: PASS
+- Commit tested: `979ad57` (not pushed). Base: `cf598ff` (clean on entry; no diff in `tests/` or `engine/` from `efb0496`).
+- `git diff --numstat cf598ff 979ad57`:
+  - `tests/checks.py`: +217 / -105 (322 changed)
+  - `tests/run.py`: +28 / -17 (45 changed)
+  - `tests/wrong_versions.py`: +262 / -29 (291 changed)
+  - Total: 3 files changed, 507 insertions(+), 151 deletions(-). Nothing in `engine/`, `tests/stub/`, `tests/harness.ts`, `METHODOLOGY.md`, `B1_TEST.md`, or `geant4-reference/`.
+
+### The five parts
+
+| Part | What changed (file and line) | Run where mistake was refused (with result file) |
+|---|---|---|
+| 1. Point 16 (`STUB_T17_CASE_SPECS`, `judge_stub_t17_case`) | `tests/checks.py`: replaced `STUB_T17_CASE_SPECS` (line 2672) with asked-for `reverse`, `actual_reverse` / `actual_photons_per_job` for the two ignore cases, and exact `(path, wrong_value, right_value)` tuples for all 5 jobs; removed `_t17_error_matches` and all `expected_errors`; rewrote `judge_stub_t17_case` (line 3400) with exact type/value checks and restore-then-`verify_engine_run_meta` using `_t17_exact_equal`, `_t17_get_path`, `_t17_set_path`, `_t17_restored_settings`, `_t17_run_spec`. Added 17 right-case checks, 17 full field-mutation sweeps (skipping only `actual_settings.first_photon` and `actual_settings.job_photons`), and the 8 explicit broken-answer checks in `tests/wrong_versions.py` (lines 1755–1835). Updated the existing `submit([])` selftest fixture to mark all 5 jobs empty. | `selftest_tmeta_20270102_164214.json`: all 17 right answers PASS; 7,865/7,865 field mutations rejected (`ok=0`); all 8 broken table answers rejected. Real Chrome `stub_t17_20270102_162937.json`: 17/17 `ok: true` under the stricter judge. |
+| 2. New limit (16 b/c `no_hit`) | `tests/wrong_versions.py`: removed `all_escape` branch from `_make_16_nohit` (line 2595); subtracted `delta` from `c.compton` as well as `c.cutoff` (with comment that the record stays unchanged because the changed photons are not among the first 1,000); generated all-escape runs for 16 b) (line 2611) and 16 c) (line 2654) via `simulate(..., mut={"path_bias": 100.0})`; asserted `compton == cutoff` in 130/131 checks. | `selftest_t16b_20270102_164214.json`: all-escape `no_hit=1000000>130; compton=0; rec_nohit=1000; 9.2=OK` (FAIL only on `no_hit`); 130 PASS (`compton=567982; cutoff=567982`); 131 FAIL (`compton=567981; cutoff=567981`). `selftest_t16c_20270102_164214.json`: all-escape `no_hit=1000000>130; compton=0; rec_nohit=1000; 9.2=OK`; 130 PASS (`compton=569253; cutoff=569253`); 131 FAIL (`compton=569252; cutoff=569252`). |
+| 3. Point 45 (negative `badOk`) | `tests/checks.py`: added `bok < 0` in `check_test10_summary` (line 1869) and `bo < 0` in `judge_stub_t10_mutant` (line 3211). Added selftest cases in `tests/wrong_versions.py` (lines 1450–1460). | `selftest_t10_20270102_164214.json`: `[1,-1,0,0]` FAIL, `[-1,0,0,0]` FAIL, `[0,0,0,0]` PASS. `selftest_tmeta_20270102_164214.json`: stub t10 mutant `[1,-1,0,0]` and `[-1,0,0,0]` both rejected (`non_finite_or_missing_energyStats_value`). |
+| 4. E11 (broken `layout.json`) | `tests/checks.py`: moved `import json` to top (line 9); added `load_layout_json(layout_path)` (line 952) returning dict or raising `ValueError` naming only parent/filename (never full path); in `check_engine_constants` (line 966), switched `object_pairs_hook=tuple` (line 1011) and compared `list(raw_pairs) != EXPECTED_LAYOUT_76`. `tests/run.py`: added `_read_engine_text` (line 356, no full path leak); passed `layout` into `_build_small_plan` (line 867); moved `layout.json` and `functions.wgsl` (plus `engine.wgsl` only in `quick`/`big`/`full` and `again`) inside the existing `try` blocks of `_run_small_suite` (line 1684), `_run_engine_suite` (line 1942), and `_run_single_engine_again` (line 2323); removed the separate missing-WGSL check. `page`, `b1`, and `hidden` unchanged. Added selftests in `tests/wrong_versions.py` (lines 763–800). | `selftest_tconstants_20270102_164214.json`: `[1]` and `[null]` FAIL with `layout.json:not_object`; `load_layout_json` refuses missing, `{`, `[1]`, `null`, `"a"` with `ValueError` without full path, and returns §7.6 dict for valid file. Throwaway copy in `build/` (deleted afterwards): `small` (`small_ERROR_20270102_162303.json`), `quick` (`quick_ERROR_20270102_162304.json`), and `again` of `constants` (`again_tconstants_ERROR_20270102_162306.json`) with `[1]` each exited `1` and wrote 1 FAIL file with `error="engine/layout.json:not_object"`. |
+| 5. E12 (stub result seeds) | `tests/run.py`: set `"seed": planned_seed(9)` for `stub_job_time_shader_text` (line 1511) and `stub_record_read_errors` (line 1522). Left `stub_shader_text` and `stub_harness_mutants` at `0`. | `stub_job_time_shader_text_20270102_162937.json` (`seed=2000900`, `status=PASS`) and `stub_record_read_errors_20270102_162937.json` (`seed=2000900`, `status=PASS`). `stub_shader_text_20270102_162937.json` and `stub_harness_mutants_20270102_162937.json` stay at `seed=0`. |
+
+- Differences from prompt wording:
+  - In `STUB_T17_CASE_SPECS["wrong photons per job count"]`, also listed `("actual_settings", "job_photons"): (199_999, 200_000)` because the recorder saves job 0's settings there as well (the mutation sweep still skips `actual_settings.first_photon` and `actual_settings.job_photons` across all 17 cases, matching the prompt).
+  - The mutation sweep also mutated list items (`shaders[0]`, `face[0..2]`, `direction[0..2]`), giving `7,865` total mutations (`0` accepted).
+  - In `tests/wrong_versions.py`, the per-case `tried`/`ok` counts are stored directly in the `measured` field of each `stub t17 field mutations: <case> (point 16)` row inside `selftest_tmeta_20270102_164214.json`.
+  - In `tests/run.py`, added the 7-line `_read_engine_text` helper so missing `functions.wgsl`/`engine.wgsl` raise a short `engine/<name>` error instead of leaking a full path.
+  - `selftest` and `stub` ran concurrently on the same machine while both waited to finish; both exited `0` with all checks passing.
+- Numbers:
+
+| What | Measured | Limit | Result file |
+|---|---|---|---|
+| `selftest` total checks | 601 (all 546 previous names kept + 55 added, 0 missing) | all pass | `selftest_summary_20270102_164214.json` |
+| `selftest` wrong versions passed | 0 | 0 | `selftest_summary_20270102_164214.json` |
+| `selftest` `b1_statistics` wrong answers | 0 | 0 | `selftest_summary_20270102_164214.json` |
+| `stub_t17` field mutation sweep | 7,865 tried, 0 accepted | 0 accepted | `selftest_tmeta_20270102_164214.json` |
+| `stub` small tests | 10/10 PASS (nvidia ampere, driver 610.91, Chrome 159.0.8154.113) | all PASS | `stub_t*_20270102_162937.json` |
+| `stub` wrong versions caught | 94/94 | 94/94, 0 escapes | 22 `stub_*_20270102_162937.json` files |
+| `stub_t17` cases | 17/17 `ok: true` | 17/17 | `stub_t17_20270102_162937.json` |
+| `stub` worst test 3 metrics | log_unit_ulp_out=3.33, log_energy_ulp=1.87, div_ulp=1.96, invsqrt_ulp=1.33 | 4, 4, 2.5, 2 | `stub_t3_20270102_162937.json` |
+| `tsc -p .` | exit 0, no errors | 0 | terminal |
+
+- Files changed: `tests/checks.py`, `tests/run.py`, `tests/wrong_versions.py`, 55 new result files (`selftest_*_20270102_164214.json`, `stub_*_20270102_162937.json`), `LOG.md`, `AI_MISTAKES.md`.
+- Commands:
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py selftest; echo $?` → `selftest: 601 version checks, slipped=0, b1_stats_wrong=0 -> PASS`, exit `0` (19m54s).
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py stub; echo $?` → 22/22 `status=PASS`, 94/94 wrong versions caught, 17/17 `stub_t17` ok, exit `0` (4m39s).
+  - `~/.local/bin/micromamba run -n webdose tsc -p .; echo $?` → no output, exit `0`.
+- Failed on the way:
+  1. Initial `git commit` via `wsl -- bash -lc` had its commit message truncated to `Step` by PowerShell quoting; amended to `Step 2, try 10: rewrite 16, New limit, 45, E11, E12 in simplest form` (`979ad57`) before running `selftest` and `stub`.
+  2. First run of throwaway `build/probe_e11.py` failed with `Uncommitted changes` because `.gitignore` was not copied into the throwaway repo (`__pycache__` appeared untracked); copied `.gitignore` and re-ran, all 3 commands exited `1` with 1 FAIL file each.
+  3. `selftest` printed the expected `reference.py:834` divide-by-zero warning from the deliberate test 18 wrong-distance mutant.
+- Not checked: real engine runs, `page`, `b1`, `hidden` (unchanged), driver shader cache. Throwaway E11 probe files are deleted (`build/` ignored by git).
+- Questions: none.
+- Time: 26 min · Usage: before used unknown, after used unknown, cost unknown
+- Next: Sabian pushes, then checker runs the short fifth check (reads only the five rewritten parts and what they touch). If 0 differences left: step 3, Sabian's first lock (`tests-locked`).
