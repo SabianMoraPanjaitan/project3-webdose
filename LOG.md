@@ -3072,4 +3072,4 @@ It added one thing about 45: the saved result files show 1 bad photon for each o
 
 It asked for Sabian's decision with date and reasons before the lock. That's the entry above and section 10. Its original report with FAIL stays as it is.
 
-**Correction by Claude (2 Jan, before the first lock):** the entry "after the fifth check" first said 18:05. I had guessed that time. The commit is from 17:52, so that's what it says now.
+**Correction by Claude (2 Jan, before the first lock):** the entry "after the fifth check" first said 18:05. I had guessed that time. The commit is from 17:52, so that's what it says now. The entry "after the fourth check" has the same mistake: it says 16:10, and the commit `cf598ff` is from 15:57. That heading stays, because the prompt of the fifth check names it.
