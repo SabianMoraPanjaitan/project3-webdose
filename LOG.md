@@ -2524,3 +2524,18 @@ No real engine, real B1 or hidden run data, physical power interruption, step 8 
 
 Differences left: 16
 May stay: 1
+
+## 2027-01-02 12:20 · Step 2, after the third check · decisions by Sabian, written down by Claude in the planning chat
+
+| Question | Sabian's answer |
+|---|---|
+| The third check found 16 differences that have to be fixed, 1 that may stay, and 3 outside sections 7, 9 and 11 (E8, E9, E10). Agreed? | yes. All 16 and the 3 get fixed in one round (step-02_v14) |
+| Point 13: a division by a text in quotes can hide a number | may stay. Step 8 searches the code of `engine/` for a division after a closing brace or after a call of something named `for_await`, followed by a text in quotes with a slash. The two examples are in the report of the third check |
+| In `b1` and `hidden`, every rule of 9.2 is right, but there's a NaN or infinity in the record | the attempt has failed. The engine is wrong, and the same seed would give it again. Now in 11.1 |
+| 16 b) and c): an engine where every photon leaves without a hit passes ("Not caught, for Sabian") | new limit: more than 130 of the 1 million photons without a hit is a FAIL. Now in 9.3 and 9.4 |
+
+**Checked by Claude before the decision:** the reference gives 74 (b) and 60 (c) photons without a hit, the same in 32-bit and 64-bit. With an average of 65, chance alone gives more than 130 in about 4 of 10 trillion runs. No NaN or infinity in the record in 9 runs of the reference. Seven of the 19 points looked up in the code (39, 40, 42, 43, gap 1, gap 6, E8): all real. The orchestrator says it looked up all of them.
+
+**Next:** the tester fixes them, then a fourth check that reads only what changed. A difference that still has to be fixed in a file of the first lock after that: stop, Sabian decides, and that part is written again in its simplest form (plan of 27 Dec). Three of the 16 (2, 10 and gap 25) are only in files of the second lock, so they don't hold up the first one.
+
+No limit is looser.

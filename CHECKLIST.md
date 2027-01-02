@@ -3,7 +3,7 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (27 Dec 2026): steps 0 and 1 of the build are done, step 2 (the tests get checked): one more fix round, then Astra's third check
+## Where we are (2 Jan 2027): steps 0 and 1 of the build are done, step 2 (the tests get checked): last fix round after Astra's third check, then a fourth check of only the changes
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
@@ -76,7 +76,7 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Step 0: tools, layout.json, empty engine.ts, attempts for run_b1.sh. Checked by Claude in the planning chat (25 Dec)
 - [x] First run on the RTX 3050. `log` is slightly less exact than the standard asks, limit raised from 3 to 4 ULP by Sabian, before the lock (25 Dec)
 - [x] Step 1: the tests are written. Passed in try 5 (26 Dec)
-- [ ] Step 2: Astra compared the tests with the methodology and found 34 differences (26 Dec). Second check: 12 (27 Dec). The tester fixed those. 8 Claude agents read all tests and found 27 more small gaps: 24 get fixed (27 Dec), then the third check, with the new rule for what may stay (section 10). After that Sabian locks them (step 3). Target 31 Dec
+- [ ] Step 2: Astra compared the tests with the methodology and found 34 differences (26 Dec). Second check: 12 (27 Dec). The tester fixed those. 8 Claude agents read all tests and found 27 more small gaps: 24 fixed (30 Dec). Third check: 16 that have to be fixed, 1 that may stay, 3 outside (31 Dec). One last round, then the fourth check, only of the changes. After that Sabian locks them (step 3). Target 4 Jan
 - [x] `LOG.md` and `AI_MISTAKES.md` have one home, the repo. Agents write there, `publish.py` only copies them back and stops if the Windows copy has lines of its own (25 Dec)
 
 **5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)
