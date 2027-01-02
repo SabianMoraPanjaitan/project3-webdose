@@ -2622,3 +2622,60 @@ No limit is looser.
 - Questions: none.
 - Time: 51 min · Usage: before used unknown%, remaining unknown%, after used unknown%, remaining unknown%, cost unknown
 - Next: Sabian pushes, then checker fourth check (reads only what changed since `be40f60`).
+
+## 2027-01-02 13:58 · Step 2, try 8 · tester, Gemini Helium, high
+- Prompt: step-02_v16
+- Result: PASS
+- Numbers:
+
+| What | Measured | Limit | Result file |
+|---|---|---|---|
+| `tsc -p .` | 0 diagnostics, exit 0 | 0 errors | terminal (commit `e2717dd`) |
+| `python tests/run.py selftest` | 482 checks (463 prior + 19 new), `slipped=0`, `b1_stats_wrong=0`, exit 0 (12m57s) | 0 escapes, 0 stats wrong | `results/tests/selftest_summary_20270102_135730.json` (+ 32 group files) |
+| `python tests/run.py stub` | 10/10 small PASS, 94/94 wrong versions caught (93 prior + 1 new `submit_empty`), 37/37 T22 refusals, `shader_text` 3/3, `job_time_shader_text` 3/3, `record_read_errors` 2/2, exit 0 (45s) | all right PASS, all wrong versions + new groups caught | 22 `results/tests/stub_*_20270102_1344*.json` files |
+| GPU card (`stub`) | `nvidia` `ampere`, driver `610.91`, Chrome `159.0.8154.113`, `log_unit_ulp_out=3.33`, `log_energy_ulp=1.87`, `div_ulp=1.96`, `invsqrt_ulp=1.33` | 4, 4, 2.5, 2 | `results/tests/stub_t3_20270102_134429.json` |
+| `11a` near `-z` chi2 | `34.45` (GPU), `34.44` (Python RIGHT), `95.05` (Python biased, dot `0.000000`, comp `0.000998`) | `< 89.9` | `results/tests/stub_t11a_20270102_134430.json`, `results/tests/selftest_t11a_20270102_135730.json` |
+| Throwaway copy (`build/v16_throwaway`, deleted) | 39/39 PASS | 0 failures | table below |
+
+### The five parts from step-02_v16 (commit `e2717dd`)
+
+| Part | What changed (file:line) | Refusal / proof run (file or shortened output) |
+|---|---|---|
+| 1 (point 39) | `tests/run.py:3154–3161`: moved `check_record_finite(ro.record)` directly after `req_rn_valid` and before GPU/external/Chrome/`counters_text`/meta errors | Throwaway copy table below: `b1` and `hidden` NaN alone + all 7 combos -> `failed`, `failed.json=True`, `saved=0`, `rules=run 0: record_non_finite`, `leaked=[]`; same 7 without NaN -> `not_finished`, `failed.json=False`; filler+scopeError+NaN and missing `requested_run_number`+NaN -> `not_finished`, `failed.json=False` |
+| 2 (E8) | `tests/run.py:556,564`: removed `.pyc` exclusion outside `__pycache__/` in `_verify_lock_and_copy()` (`copy` unchanged) | Throwaway copy table below: `engine/extra.pyc` FAIL (`missing file entry: engine/extra.pyc`); `tests/numpy.pyc` FAIL (`missing file entry: tests/numpy.pyc`; earlier also crashed Python import with `ImportError: bad magic number in 'numpy'`); `tests/__pycache__/foo.cpython-313.pyc` and fresh copy OK |
+| 3 (point 41) | `tests/checks.py:1908–1965,2033–2039,3146–3151`: `_MISSING` sentinel + `check_test11a_summary` requires `near_nz_chi2` unless caller explicitly passes `allow_no_near_nz=True`; added `check_test11a_harness`; `tests/run.py:89,1024–1026` calls `check_test11a_harness`; `tests/wrong_versions.py:2073,2076` pass `allow_no_near_nz=True` for single fixed direction | `results/tests/selftest_t11a_20270102_135730.json`: `34.44` PASS; missing (`missing nearNzChi2`), `null` (`null/missing nearNzChi2`), `"34.44"`, `true`, `false` (`NaN/Inf/invalid (nearNzChi2)`), `95.05`, and omitted arg in summary all FAIL |
+| 4 (points 10, 2, gap 25) | `tests/stub/engine.ts:34,424–429`: added empty-submit variant (no code quoted here); `tests/harness.ts:1686–1692,1914,1923–1998,2057–2249,2368–2371,2477–2479`: parameterized `assertFinalShaderText` and `runEngineJob`, extracted `runJobTimeMode`, added `runStubRecordReadErrorCases` and `runStubJobTimeShaderTextChecks`; `tests/checks.py:2694–2697,2842–2933`: added exact `STUB_T17_CASE_SPECS` entry plus `judge_stub_record_read_error_checks` and `judge_stub_job_time_shader_text_checks`; `tests/run.py:110–111,1326–1327,1394–1395,1498–1519`: wired judges into `all_ok` and saved result files | `stub_t17_20270102_134430.json`: `dispatches encoded but submit([]) called` FAIL only on `17_stub: job[0] missing or invalid dispatches=[]` (`ok=true`); `stub_record_read_errors_20270102_134430.json`: both cases have `result_b64`, 1112 `counters_text`, `readback[validation]:`, no `record_b64`, no `recordReadError`, `fillerFound=null`/`true` (`PASS`); `stub_job_time_shader_text_20270102_134430.json`: `run_calls=1 (ok=true), 0 (ok=false), 0 (ok=false)` (`PASS`); `selftest_tmeta_20270102_135730.json`: 11/11 new meta checks OK (empty, missing case, missing field, wrong error all rejected) |
+| 5 (leftovers) | `tests/harness.ts:2024,2034`: removed `recordReadError` and `recErrOrig`; `tests/run.py:1024–1026`: removed duplicate `11a` limit text; `tests/checks.py:1923,1936,1945`: removed redundant `nz_ok`; `tests/wrong_versions.py:2016–2039`: computed 16M point-40 scatter photons once and flipped/restored element 0 | `stub_record_read_errors_20270102_134430.json` confirms no `recordReadError`; `selftest_t10_20270102_135730.json`: `cos=3 E=511` and `cos=1.5 matching E` both `chi2=58.52, e_rel=0.000016%, bad_ok=1` (`FAIL`, identical); total `selftest` time dropped from 24m33s to 12m57s |
+
+### Throwaway copy (`build/v16_throwaway`, own `git init` & tags, nothing from `results/`, deleted afterwards)
+
+| Part | Case | Result | Output (shortened) |
+|---|---|---|---|
+| E8 | `run.py copy` | PASS | copied 37 files |
+| E8 | fresh clean copy | PASS | `OK` |
+| E8 | file in `tests/__pycache__/` | PASS | `OK` |
+| E8 | extra `engine/extra.pyc` | PASS | `RuntimeError: commit.txt missing file entry: engine/extra.pyc` |
+| E8 | extra `tests/numpy.pyc` | PASS | `RuntimeError: commit.txt missing file entry: tests/numpy.pyc` (created after `import run`; creating before import hit `ImportError: bad magic number in 'numpy'`) |
+| 39 | `b1` / `hidden`: NaN in record w4 alone | PASS | `failed`, `saved=0`, `failed.json=True`, `leaked=[]`, `run 0: record_non_finite` |
+| 39 | `b1` / `hidden`: NaN + each of 7 errors (`scopeError`, `uncapturedError`, `deviceLost`, `externalViolation`, Chrome `159.0.0.0`, wrong `counters_text`, wrong settings) | PASS (14/14) | `failed`, `saved=0`, `failed.json=True`, `leaked=[]`, `run 0: record_non_finite` |
+| 39 | `b1` / `hidden`: no NaN + each of same 7 errors | PASS (14/14) | `not_finished`, `saved=0`, `failed.json=False`, `leaked=[]` (`scope_error`, `uncaptured_error`, `device_lost`, `external_request`, `missing_chrome_version`, `decode_error`, `settings_mismatch`) |
+| 39 | `b1` / `hidden`: filler + `scopeError` + NaN | PASS (2/2) | `not_finished`, `saved=0`, `failed.json=False`, `leaked=[]`, `scope_error` |
+| 39 | `b1` / `hidden`: no `requested_run_number` + NaN | PASS (2/2) | `not_finished`, `saved=0`, `failed.json=False`, `leaked=[]`, `missing_requested_run_number` |
+
+- Deviations from prompt:
+  - Part 3 uses `check_test11a_harness` (thin wrapper around `check_test11a_summary` with `_MISSING` sentinel) so missing dict keys, `None`, text, and booleans are all checked in one place in `tests/checks.py` and directly tested in `selftest`.
+  - Part 4 `job_time` stub runs reuse an extracted `runJobTimeMode` helper in `tests/harness.ts` so `stub` and `job_time` share the exact same code path with no duplication.
+  - Note: in `tests/checks.py:2872`, `judge_stub_record_read_error_checks` explicitly asserts `"recordReadError" not in e` to verify the removed leftover does not reappear.
+- Files changed: `tests/checks.py`, `tests/wrong_versions.py`, `tests/run.py`, `tests/harness.ts`, `tests/stub/engine.ts` (commit `e2717dd`), 55 new result files in `results/tests/` (22 `stub_*_20270102_1344*.json` + 33 `selftest_*_20270102_135730.json`), `LOG.md`, `AI_MISTAKES.md`.
+- Commands:
+  - `tsc -p .` -> `TSC_EXIT=0` (0 diagnostics)
+  - `python tests/run.py stub` -> `STUB_EXIT=0` (45s, Chrome `159.0.8154.113`, `nvidia` `ampere`)
+  - `python tests/run.py selftest` -> `selftest: 482 version checks, slipped=0, b1_stats_wrong=0 -> PASS`, `SELFTEST_EXIT=0` (12m57s)
+- Failed on the way:
+  1. First `tsc -p .` failed with TS2322 (`runNumber` missing in `spec.settings` of `runStubRecordReadErrorCases`); added `runNumber: 0`.
+  2. First `build/v16_verify.py` used wrong helper name (`_load_photons_per_job` -> `_read_photons_per_job`), omitted `.gitignore` in the throwaway repo (`uncommitted_changes` from `__pycache__`), and computed `b1` `counts` in float64 instead of float32 (caused `energy_conservation_mismatch` on `b1` fixture); fixed scratch fixture only, then 39/39 PASS.
+  3. First quick `_eval_meta_checks` run hit `KeyError: 'result_b64'` (`good_data` lacks `result_b64`/`counters_text`; switched to `jt_res_b64`/`jt_ctext`) and built a 1-job list instead of 5 jobs for `t17_sub_empty_ok` (`job count 1 != 5`; switched to `good_jobs`); fixed before commit `e2717dd`, then 163/163 OK.
+- Not checked: real engine code (does not exist yet), real B1/hidden data, physical power loss, step 8 manual page checks, driver-side shader cache across fresh Chrome profiles, physical window visibility beyond Windows AC power check (`BatteryStatus=2, 100%`). Point 13 and gaps 4, 5, 26 intentionally unchanged.
+- Questions: none.
+- Time: 20 min · Usage: before used unknown%, remaining unknown%, after used unknown%, remaining unknown%, cost unknown
+- Next: Sabian pushes, then fourth check (and lock 1 after check passes).
