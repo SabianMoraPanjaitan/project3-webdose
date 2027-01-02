@@ -96,6 +96,7 @@ from reference import (
     PHILOX_K0,
     PHILOX_K1,
     PI,
+    RESULT_WORDS,
     SLICES,
     RunOutput,
     RunSettings,
@@ -1476,6 +1477,7 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
             "result": {
                 "deviceLost": False, "scopeErrors": [],
                 "shader_sha256": "b" * 64, "worstDot": bad_val, "worstComp": None, "worstChi2": 30.0,
+                "nearNzChi2": None,
             },
         }
         ok_11b, je_11b, _ = judge_stub_t11a_mutant(m11_b, ctrl_sh)
@@ -1486,9 +1488,49 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     m2_miss = {"name": "unit returns non-finite (NaN)", "result": {"deviceLost": False, "scopeErrors": [], "fillerFound": False, "shader_sha256": "b" * 64, "umax": None}}
     ok_2m, je_2m, _ = judge_stub_t2_mutant(m2_miss, ctrl_sh)
     outcomes.append(MutantOutcome("meta", "stub t2 missing field instead of null rejected (point 16)", True, False, ok_2m, "null only", "; ".join(je_2m), "FAIL"))
-    m11_miss = {"name": "turn returns non-finite (NaN)", "result": {"deviceLost": False, "scopeErrors": [], "shader_sha256": "b" * 64, "worstComp": None, "worstChi2": 30.0}}
+    m11_miss = {"name": "turn returns non-finite (NaN)", "result": {"deviceLost": False, "scopeErrors": [], "shader_sha256": "b" * 64, "worstComp": None, "worstChi2": 30.0, "nearNzChi2": None}}
     ok_11m, je_11m, _ = judge_stub_t11a_mutant(m11_miss, ctrl_sh)
     outcomes.append(MutantOutcome("meta", "stub t11a missing field instead of null rejected (point 16)", True, False, ok_11m, "null only", "; ".join(je_11m), "FAIL"))
+
+    # Points 16 & 41: judge_stub_t11a_mutant enforces nearNzChi2 on finite and NaN mutants
+    good_t11_dot = {
+        "name": "old dot new off 0.0008 (dot only)",
+        "result": {
+            "deviceLost": False, "scopeErrors": [],
+            "shader_sha256": "b" * 64, "worstDot": 0.000801, "worstComp": 0.0008, "worstChi2": 53.62,
+            "nearNzChi2": 34.45,
+        },
+    }
+    good_t11_nan = {
+        "name": "turn returns non-finite (NaN)",
+        "result": {
+            "deviceLost": False, "scopeErrors": [],
+            "shader_sha256": "b" * 64, "worstDot": None, "worstComp": None, "worstChi2": 30.0,
+            "nearNzChi2": None,
+        },
+    }
+    ok_11d, je_11d, _ = judge_stub_t11a_mutant(good_t11_dot, ctrl_sh)
+    outcomes.append(MutantOutcome("meta", "RIGHT stub t11a dot-only mutant with nearNzChi2 accepted (points 16/41)", True, True, ok_11d, "valid nearNzChi2", "OK" if ok_11d else "; ".join(je_11d), "PASS"))
+    ok_11n, je_11n, _ = judge_stub_t11a_mutant(good_t11_nan, ctrl_sh)
+    outcomes.append(MutantOutcome("meta", "RIGHT stub t11a NaN mutant with nearNzChi2=null accepted (points 16/41)", True, True, ok_11n, "nearNzChi2=null", "OK" if ok_11n else "; ".join(je_11n), "PASS"))
+    t11_dot_miss = copy.deepcopy(good_t11_dot); del t11_dot_miss["result"]["nearNzChi2"]
+    for lbl_11d, obj_11d in (
+        ("stub t11a dot-only missing nearNzChi2 rejected (points 16/41)", t11_dot_miss),
+        ("stub t11a dot-only nearNzChi2=null rejected (points 16/41)", {**good_t11_dot, "result": {**good_t11_dot["result"], "nearNzChi2": None}}),
+        ("stub t11a dot-only nearNzChi2 text rejected (points 16/41)", {**good_t11_dot, "result": {**good_t11_dot["result"], "nearNzChi2": "34.45"}}),
+        ("stub t11a dot-only nearNzChi2=true rejected (points 16/41)", {**good_t11_dot, "result": {**good_t11_dot["result"], "nearNzChi2": True}}),
+        ("stub t11a dot-only nearNzChi2=95.05 rejected (points 16/41)", {**good_t11_dot, "result": {**good_t11_dot["result"], "nearNzChi2": 95.05}}),
+    ):
+        ok_11x, je_11x, _ = judge_stub_t11a_mutant(obj_11d, ctrl_sh)
+        outcomes.append(MutantOutcome("meta", lbl_11d, True, False, ok_11x, "valid nearNzChi2 < 89.9", "; ".join(je_11x), "FAIL"))
+    t11_nan_miss = copy.deepcopy(good_t11_nan); del t11_nan_miss["result"]["nearNzChi2"]
+    for lbl_11n, obj_11n in (
+        ("stub t11a NaN missing nearNzChi2 rejected (points 16/41)", t11_nan_miss),
+        ("stub t11a NaN nearNzChi2 text rejected (points 16/41)", {**good_t11_nan, "result": {**good_t11_nan["result"], "nearNzChi2": "null"}}),
+        ("stub t11a NaN nearNzChi2=30.0 rejected (points 16/41)", {**good_t11_nan, "result": {**good_t11_nan["result"], "nearNzChi2": 30.0}}),
+    ):
+        ok_11y, je_11y, _ = judge_stub_t11a_mutant(obj_11n, ctrl_sh)
+        outcomes.append(MutantOutcome("meta", lbl_11n, True, False, ok_11y, "nearNzChi2=null only", "; ".join(je_11y), "FAIL"))
 
     for lbl_empty, jfn, mname in (
         ("empty stub t2 mutant rejected (point 16)", judge_stub_t2_mutant, "unit returns non-finite (NaN)"),
@@ -1593,37 +1635,82 @@ def _eval_meta_checks(table: np.ndarray) -> list[MutantOutcome]:
     ok_se_e, je_se_e, _ = judge_stub_t17_case({"name": "dispatches encoded but submit([]) called", "run": {}}, sha)
     outcomes.append(MutantOutcome("meta", "stub t17 submit([]) empty run rejected (point 10)", True, False, ok_se_e, "exact dispatches=[] error", "; ".join(je_se_e), "FAIL"))
 
-    # Part 4 (point 2): judge_stub_record_read_error_checks rejects empty, missing case, and missing field
+    # Point 2: judge_stub_record_read_error_checks validates metadata, id, counters_text, and filler
+    rre_wg = math.ceil(jt_n / 64)
+    rre_jobs = [
+        {
+            "first_photon": 0,
+            "job_photons": jt_n,
+            "workgroups": rre_wg,
+            "workgroups_y": 1,
+            "workgroups_z": 1,
+            "dispatches": [{"x": rre_wg, "y": 1, "z": 1}],
+            "settings": dict(jt_job_settings),
+        }
+    ]
+    rre_filler_words = jt_out.to_result_words().astype("<u4").copy()
+    rre_filler_words[-1] = np.uint32(0xDEADBEEF)
+    rre_filler_res_b64 = base64.b64encode(rre_filler_words.tobytes()).decode("ascii")
+    rre_zero_res_b64 = base64.b64encode(np.zeros(RESULT_WORDS, dtype="<u4").tobytes()).decode("ascii")
     good_rre = [
         {
             "name": "record read error without filler",
+            "id": "stub_rec_err_clean",
+            "requested_run_number": jt_rn,
             "result_b64": jt_res_b64,
-            "counters_text": jt_ctext,
+            "counters_text": list(jt_ctext),
             "fillerFound": None,
             "scopeError": "readback[validation]: destroyed buffer",
             "deviceLost": False,
             "uncapturedError": None,
             "recorderError": None,
+            "shaders": [sha],
+            "actual_settings": dict(jt_job_settings),
+            "jobs": copy.deepcopy(rre_jobs),
         },
         {
             "name": "record read error with filler",
-            "result_b64": jt_res_b64,
-            "counters_text": jt_ctext,
+            "id": "stub_rec_err_filler",
+            "requested_run_number": jt_rn,
+            "result_b64": rre_filler_res_b64,
+            "counters_text": list(jt_ctext),
             "fillerFound": True,
             "scopeError": "readback[validation]: destroyed buffer",
             "deviceLost": False,
             "uncapturedError": None,
             "recorderError": None,
+            "shaders": [sha],
+            "actual_settings": dict(jt_job_settings),
+            "jobs": copy.deepcopy(rre_jobs),
         },
     ]
-    ok_rre, je_rre = judge_stub_record_read_error_checks(good_rre)
+    ok_rre, je_rre = judge_stub_record_read_error_checks(good_rre, sha)
     outcomes.append(MutantOutcome("meta", "RIGHT stub record read error checks accepted (point 2)", True, True, ok_rre, "valid 2 cases", "OK" if ok_rre else "; ".join(je_rre), "PASS"))
-    for lbl_rre, obj_rre in (
+    rre_extra_cases: list[tuple[str, Any]] = [
         ("stub record read error empty rejected (point 2)", []),
         ("stub record read error missing 1 case rejected (point 2)", good_rre[:1]),
-        ("stub record read error missing fillerFound rejected (point 2)", [{k: v for k, v in good_rre[0].items() if k != "fillerFound"}, good_rre[1]]),
-    ):
-        ok_rr, je_rr = judge_stub_record_read_error_checks(obj_rre)
+    ]
+    for ci, clbl in enumerate(("clean", "filler")):
+        for fld in list(good_rre[ci].keys()):
+            d_miss = copy.deepcopy(good_rre)
+            del d_miss[ci][fld]
+            rre_extra_cases.append((f"stub record read error {clbl} missing {fld} rejected (point 2)", d_miss))
+            d_bad = copy.deepcopy(good_rre)
+            d_bad[ci][fld] = "wrong"
+            rre_extra_cases.append((f"stub record read error {clbl} {fld}='wrong' rejected (point 2)", d_bad))
+    rre_swapped = copy.deepcopy(good_rre)
+    rre_swapped[0]["result_b64"], rre_swapped[1]["result_b64"] = rre_swapped[1]["result_b64"], rre_swapped[0]["result_b64"]
+    rre_zero_filler = copy.deepcopy(good_rre)
+    rre_zero_filler[1]["result_b64"] = rre_zero_res_b64
+    rre_bad_ctext = copy.deepcopy(good_rre)
+    rre_bad_ctext[0]["counters_text"][0] = str(int(rre_bad_ctext[0]["counters_text"][0]) + 1)
+    rre_extra_cases.extend([
+        ("stub record read error swapped results rejected (point 2)", rre_swapped),
+        ("stub record read error filler all-zero result rejected (point 2)", rre_zero_filler),
+        ("stub record read error counters_text mismatch rejected (point 2)", rre_bad_ctext),
+    ])
+    for lbl_rre, obj_rre in rre_extra_cases:
+        ok_rr, je_rr = judge_stub_record_read_error_checks(obj_rre, sha)
         outcomes.append(MutantOutcome("meta", lbl_rre, True, False, ok_rr, "complete valid cases", "; ".join(je_rr), "FAIL"))
 
     # Part 4 (gap 25): judge_stub_job_time_shader_text_checks rejects empty, missing case, and missing field
@@ -2022,21 +2109,15 @@ def run_all_selftests() -> tuple[int, list[MutantOutcome], dict[str, dict[str, A
         cc, en, okk, _ = scatter_vec(ph10, 1, ea, seed10, "f32")
         c_l10.append(cc); e_l10.append(en); ok_l10.append(okk)
     idx_511 = list(TEST10_REQUIRED_ENERGIES).index(511.0)
-    orig_c0, orig_e0, orig_ok0 = c_l10[idx_511][0], e_l10[idx_511][0], ok_l10[idx_511][0]
-    try:
-        c_l10[idx_511][0] = np.float32(3.0)
-        e_l10[idx_511][0] = np.float32(511.0)
-        ok_l10[idx_511][0] = True
-        r10_c3 = check_test10_scatter(list(TEST10_REQUIRED_ENERGIES), c_l10, e_l10, ok_l10)
-        r10_c15_e = 511.0 / (1.0 + (511.0 / ELECTRON_MASS_KEV) * (1.0 - 1.5))
-        c_l10[idx_511][0] = np.float32(1.5)
-        e_l10[idx_511][0] = np.float32(r10_c15_e)
-        ok_l10[idx_511][0] = True
-        r10_c15 = check_test10_scatter(list(TEST10_REQUIRED_ENERGIES), c_l10, e_l10, ok_l10)
-    finally:
-        c_l10[idx_511][0] = orig_c0
-        e_l10[idx_511][0] = orig_e0
-        ok_l10[idx_511][0] = orig_ok0
+    c_l10[idx_511][0] = np.float32(3.0)
+    e_l10[idx_511][0] = np.float32(511.0)
+    ok_l10[idx_511][0] = True
+    r10_c3 = check_test10_scatter(list(TEST10_REQUIRED_ENERGIES), c_l10, e_l10, ok_l10)
+    r10_c15_e = 511.0 / (1.0 + (511.0 / ELECTRON_MASS_KEV) * (1.0 - 1.5))
+    c_l10[idx_511][0] = np.float32(1.5)
+    e_l10[idx_511][0] = np.float32(r10_c15_e)
+    ok_l10[idx_511][0] = True
+    r10_c15 = check_test10_scatter(list(TEST10_REQUIRED_ENERGIES), c_l10, e_l10, ok_l10)
     c3_only_badok = (not r10_c3.passed) and ("bad_ok=1" in r10_c3.measured)
     c15_only_badok = (not r10_c15.passed) and ("bad_ok=1" in r10_c15.measured)
     add("10", "cos=3 with E=511 fails on bad_ok (point 40)", True, False, CheckResult("10", "cos=3 E=511", not c3_only_badok, r10_c3.limit, r10_c3.measured, "FAIL on bad_ok=1"))

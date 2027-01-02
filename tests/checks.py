@@ -2595,7 +2595,7 @@ STUB_T11A_MUTANT_SPECS: dict[str, dict[str, Any]] = {
     "old dot new off 0.0008 (dot only)": {"dot_fail": True, "comp_fail": False, "chi2_fail": False, "nan_fields": (), "shader_differs": True},
     "phi shifted 0.01 rad (comp only)": {"dot_fail": False, "comp_fail": True, "chi2_fail": False, "nan_fields": (), "shader_differs": True},
     "phi + 0.0009*cos(18*phi)/s (chi2 only)": {"dot_fail": False, "comp_fail": False, "chi2_fail": True, "nan_fields": (), "shader_differs": True},
-    "turn returns non-finite (NaN)": {"dot_fail": None, "comp_fail": None, "chi2_fail": None, "nan_fields": ("worstDot", "worstComp"), "shader_differs": True},
+    "turn returns non-finite (NaN)": {"dot_fail": None, "comp_fail": None, "chi2_fail": None, "nan_fields": ("worstDot", "worstComp", "nearNzChi2"), "shader_differs": True},
 }
 
 STUB_HARNESS_MUTANT_SPECS: dict[str, dict[str, Any]] = {
@@ -2839,13 +2839,14 @@ def judge_stub_shader_text_checks(entries: Any, expected_stub_sha: str) -> tuple
     return len(errs) == 0, errs
 
 
-STUB_RECORD_READ_ERROR_CASES: tuple[str, ...] = (
-    "record read error without filler",
-    "record read error with filler",
-)
+STUB_RECORD_READ_ERROR_SPECS: dict[str, tuple[str, bool]] = {
+    "record read error without filler": ("stub_rec_err_clean", False),
+    "record read error with filler": ("stub_rec_err_filler", True),
+}
+STUB_RECORD_READ_ERROR_CASES: tuple[str, ...] = tuple(STUB_RECORD_READ_ERROR_SPECS.keys())
 
 
-def judge_stub_record_read_error_checks(entries: Any) -> tuple[bool, list[str]]:
+def judge_stub_record_read_error_checks(entries: Any, stub_engine_shader_sha: str) -> tuple[bool, list[str]]:
     """Point 2: validate Chrome stub runs where result is readable and record read throws."""
     if not isinstance(entries, list):
         return False, ["missing_record_read_error_checks"]
@@ -2854,37 +2855,51 @@ def judge_stub_record_read_error_checks(entries: Any) -> tuple[bool, list[str]]:
     if errs:
         return False, errs
     by_name = {str(e["name"]): e for e in entries}
-    for cname in STUB_RECORD_READ_ERROR_CASES:
+    for cname, (sid, expect_filler) in STUB_RECORD_READ_ERROR_SPECS.items():
         e = by_name[cname]
+        if not isinstance(e.get("id"), str) or e["id"] != sid:
+            errs.append(f"{cname}:missing_or_invalid_id")
+        run_spec = {
+            "id": sid,
+            "settings": {
+                "seed": planned_seed(9),
+                "photons": 1_000,
+                "photonsPerJob": 1_000,
+                "startEnergy": 510.99891,
+                "cutoff": 10.0,
+                "beamSize": 10.0,
+                "face": [0.0, 0.0, 0.0],
+                "direction": [0.0, 0.0, 1.0],
+                "reverseJobs": False,
+            },
+        }
+        meta_errs = verify_engine_run_meta(run_spec, e, stub_engine_shader_sha)
+        exp_filler_err = f"{sid}: filler_deadbeef_left" if expect_filler else f"{sid}: missing_or_invalid_fillerFound"
+        scope_val = e.get("scopeError")
+        has_valid_scope_err = isinstance(scope_val, str) and "readback[validation]:" in scope_val
+        exp_meta = {exp_filler_err, f"{sid}: scope_error ({scope_val})"} if has_valid_scope_err else None
+        if exp_meta is None or len(meta_errs) != 2 or set(meta_errs) != exp_meta:
+            errs.append(f"{cname}:meta_errors_mismatch(got={meta_errs})")
+        if not expect_filler and ("fillerFound" not in e or e["fillerFound"] is not None):
+            errs.append(f"{cname}:expected_fillerFound_null")
         res_b64 = e.get("result_b64")
         if "result_b64" not in e or not isinstance(res_b64, str) or not res_b64:
             errs.append(f"{cname}:missing_or_invalid_result_b64")
         else:
             try:
-                decode_result_only_b64(res_b64, filler_found=(e.get("fillerFound") is True))
+                ro = decode_result_only_b64(res_b64, filler_found=expect_filler)
+                words = np.frombuffer(base64.b64decode(res_b64, validate=True), dtype="<u4")
             except Exception as exc:
                 errs.append(f"{cname}:invalid_result_b64({type(exc).__name__})")
-        ct = e.get("counters_text")
-        if "counters_text" not in e or not isinstance(ct, list) or len(ct) != 1112 or not all(isinstance(x, str) for x in ct):
-            errs.append(f"{cname}:missing_or_invalid_counters_text")
+            else:
+                has_deadbeef = bool(np.any(words == np.uint32(0xDEADBEEF)))
+                if expect_filler and not has_deadbeef:
+                    errs.append(f"{cname}:missing_filler_in_result_b64")
+                elif not expect_filler and has_deadbeef:
+                    errs.append(f"{cname}:unexpected_filler_in_result_b64")
+                errs.extend(f"{cname}:{ce}" for ce in check_counters_text_match(e.get("counters_text"), ro.counters))
         if "record_b64" in e:
             errs.append(f"{cname}:unexpected_record_b64")
-        if "recordReadError" in e:
-            errs.append(f"{cname}:unexpected_recordReadError")
-        if "scopeError" not in e or not isinstance(e["scopeError"], str) or "readback[validation]:" not in e["scopeError"]:
-            errs.append(f"{cname}:missing_or_invalid_scopeError")
-        if "deviceLost" not in e or e["deviceLost"] is not False:
-            errs.append(f"{cname}:missing_or_invalid_deviceLost")
-        if "uncapturedError" not in e or e["uncapturedError"] is not None:
-            errs.append(f"{cname}:missing_or_invalid_uncapturedError")
-        if "recorderError" not in e or e["recorderError"] is not None:
-            errs.append(f"{cname}:missing_or_invalid_recorderError")
-        if "fillerFound" not in e:
-            errs.append(f"{cname}:missing_fillerFound")
-        elif cname == "record read error without filler" and e["fillerFound"] is not None:
-            errs.append(f"{cname}:expected_fillerFound_null")
-        elif cname == "record read error with filler" and e["fillerFound"] is not True:
-            errs.append(f"{cname}:expected_fillerFound_true")
     return len(errs) == 0, errs
 
 
@@ -3155,7 +3170,7 @@ def judge_stub_t11a_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str
     errs.extend(_check_mutant_shader_hash(res.get("shader_sha256"), control_sha, bool(spec["shader_differs"])))
     nan_fields = set(spec["nan_fields"])
     vals: dict[str, float] = {}
-    for k in ("worstDot", "worstComp", "worstChi2"):
+    for k in ("worstDot", "worstComp", "worstChi2", "nearNzChi2"):
         if k not in res:
             errs.append(f"missing_field:{k}")
             continue
@@ -3167,7 +3182,7 @@ def judge_stub_t11a_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str
             vals[k] = fv
             if not math.isfinite(fv):
                 errs.append(f"unexpected_non_finite:{k}")
-    if not nan_fields and len(vals) == 3 and all(math.isfinite(v) for v in vals.values()):
+    if not nan_fields and len(vals) == 4 and all(math.isfinite(v) for v in vals.values()):
         if spec["dot_fail"] is True and not (vals["worstDot"] > TEST11_DOT_LIMIT):
             errs.append(f"expected_dot_fail(got={vals['worstDot']})")
         if spec["dot_fail"] is False and not (vals["worstDot"] <= TEST11_DOT_LIMIT):
@@ -3178,8 +3193,11 @@ def judge_stub_t11a_mutant(entry: Any, control_sha: str) -> tuple[bool, list[str
             errs.append(f"expected_comp_pass(got={vals['worstComp']})")
         if spec["chi2_fail"] is True and not (vals["worstChi2"] >= TEST11_PHI_CHI2_LIMIT):
             errs.append(f"expected_chi2_fail(got={vals['worstChi2']})")
-        if spec["chi2_fail"] is False and not (vals["worstChi2"] < TEST11_PHI_CHI2_LIMIT):
-            errs.append(f"expected_chi2_pass(got={vals['worstChi2']})")
+        if spec["chi2_fail"] is False:
+            if not (vals["worstChi2"] < TEST11_PHI_CHI2_LIMIT):
+                errs.append(f"expected_chi2_pass(got={vals['worstChi2']})")
+            if not (vals["nearNzChi2"] < TEST11_PHI_CHI2_LIMIT):
+                errs.append(f"expected_near_nz_chi2_pass(got={vals['nearNzChi2']})")
     if cr.passed:
         errs.append("mutant_passed_check")
     return len(errs) == 0, errs, cr

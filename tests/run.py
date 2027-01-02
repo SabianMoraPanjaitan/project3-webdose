@@ -1324,7 +1324,7 @@ def cmd_stub() -> int:
     )
     st_ok, st_errs = judge_stub_shader_text_checks(resp.get("shader_text_checks"), stub_eng_sha)
     jtst_ok, jtst_errs = judge_stub_job_time_shader_text_checks(resp.get("job_time_shader_text_checks"))
-    rre_ok, rre_errs = judge_stub_record_read_error_checks(resp.get("record_read_error_checks"))
+    rre_ok, rre_errs = judge_stub_record_read_error_checks(resp.get("record_read_error_checks"), stub_eng_sha)
     t22_mut_checks = []
     if isinstance(raw_t22_muts, list):
         for m in raw_t22_muts:

@@ -2157,10 +2157,7 @@ async function runStubRecordReadErrorCases(
           return (desc: GPUBufferDescriptor) => {
             const buf = origCreateBuf(desc);
             if ((desc.usage & GPUBufferUsage.MAP_READ) !== 0 && desc.size === RECORD_WORDS * 4) {
-              const origMap = buf.mapAsync.bind(buf);
               buf.mapAsync = async () => {
-                // Keep real error scope capture after submit, then fail readback
-                void origMap;
                 throw new Error("simulated record mapAsync error");
               };
             }
