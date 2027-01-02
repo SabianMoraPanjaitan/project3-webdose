@@ -3352,3 +3352,40 @@ Read only, no test was run again.
 - Result: PASS
 - `python tests/run.py lock 2` added 12 files to `tests/LOCK.csv`, 23 now. All 23 hashes checked again with `sha256sum`. `engine/` and `tests/` were the same as in commit `eaa1af5`, which passed `quick`. Tag: `harness-locked`.
 - Next: step 6, builder.
+
+## 2027-01-02 19:03 · Step 6, try 1 · builder, Claude Opus 5.6, low effort
+- Prompt: step-06_v1
+- Result: PASS. `big` was run twice, both times exit code 0 and 20 files with PASS, from commit `1a57d0e`. No code was changed.
+- Time of one job: 9.2 ms in run 1, 5.3 ms in run 2. Limit 500 ms. `photons_per_job` stays 200,000.
+- SHA-256 of the final shader, in all 40 files: `324d26cbf3694915b2a29b38bdc2ffdf92f920be97e55b72edc7d988dad729cf`, as it has to be
+- Numbers. Files: `results/tests/<name>_<time>.json`. Run 1: `20270102_190132`, job time `20270102_190023`. Run 2: `20270102_190324`, job time `20270102_190218`. Percentages are the distance from the expected value, as in the file.
+
+| Test | Run 1 | Run 2 | Limit | File |
+|---|---|---|---|---|
+| Job time | 0.0092 s | 0.0053 s | 0.5 s | `big_job_time` |
+| 9 chi-square | 31.92 | 31.92 | below 82.0 | `big_t9` |
+| 9 share without a hit | 0.055844 (0.041%) | the same | 0.055821 within 0.55% | `big_t9` |
+| 9 biggest difference from 64-bit Python | 2 photons | 2 photons | 100 | `big_t9` |
+| 12 Compton per photon | 4.29952 (0.020%) | the same | 4.3004 within 0.12% | `big_t12` |
+| 12 photoelectric per photon | 0.11341 (0.014%) | the same | 0.11343 within 0.4% | `big_t12` |
+| 12 energy that leaves | 188.418 keV (0.019%) | the same | 188.382 within 0.11% | `big_t12` |
+| 13 share at the cutoff | 0.307172 (0.058%) | the same | 0.306993 within 0.8% | `big_t13` |
+| 18 chi-square | 6.01 (df 4) | 31.30 (df 30) | below 33.38, below 82.04 | `big_t18` |
+| 18 hits in slices out of reach | 0 | 0 | 0 | `big_t18` |
+| 20 worst Compton | 0.032% | 0.032% | 0.17% | `big_t20` |
+| 20 worst photoelectric | 0.057% | 0.057% | 0.6% | `big_t20` |
+| 20 worst energy that leaves | 0.028% | 0.028% | 0.17% | `big_t20` |
+| 14, rules of 9.2 | OK in the job and all ten runs | the same | exactly true | the 11 `big_t14_...` |
+| The nine `check` calls | 9/9 exact | 9/9 exact | each exactly once | `big_t15_static` |
+| Numbers without a source | 0 | 0 | 0 | `big_tconstants` |
+
+- Random beam of test 18, run 1: 232.154572 keV, face (0, 15, 15.5), direction (-0.599164, -0.793086, -0.109622). Run 2: 94.023272 keV, face (0, 0, 0), direction (0.271826, 0.102652, 0.956856).
+- Every run of test 12 (section 11.4), 2 in total: 19:01:32, `big_t12_20270102_190132.json`, PASS. 19:03:24, `big_t12_20270102_190324.json`, PASS. The time is the one in the file name.
+- Counters of test 9 for step 7: `test9_counters_20270102_190132.json` and `test9_counters_20270102_190324.json`, 1,112 numbers each. Compared between the two runs: all 1,112 equal.
+- Files changed: 40 result files, `LOG.md`
+- Commands: `python tests/run.py big` (twice): `exit 0`, 75 s and 69 s. `git status --porcelain -- engine tests` before each run: nothing.
+- Failed on the way: nothing. No test failed.
+- Not checked: tests 9, 12, 13 and 20 have fixed seeds, so the second run is no new statistical evidence for them, only test 18 had a new beam. The graphics driver may keep its own shader cache. Before the first run the charger was in, the screen wasn't locked and the processor was at 20%. I didn't see the Chrome window itself.
+- Questions: none
+- Time: 4 min · Usage: before used 49% (remaining 51%), after unknown, cost unknown
+- Next: Sabian pushes, then the orchestrator scores this report. After a PASS: step 7, the page (builder).
