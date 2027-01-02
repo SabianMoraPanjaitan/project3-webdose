@@ -3,7 +3,7 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (2 Jan 2027): steps 0 to 4 of the build are done, the tests are locked (tag `tests-locked`), and `small` passes. Next is step 5, the engine itself
+## Where we are (2 Jan 2027): steps 0 to 5 of the build are done. The engine runs on the graphics card and passes `quick`. Next is Sabian's second lock (step 5b)
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
@@ -79,7 +79,8 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Step 2: Astra compared the tests with the methodology and found 34 differences (26 Dec). Second check: 12 (27 Dec). The tester fixed those. 8 Claude agents read all tests and found 27 more small gaps: 24 fixed (30 Dec). Third check: 16 that have to be fixed, 1 that may stay, 3 outside (31 Dec). The tester fixed those. Fourth check, only of the changes: 3 that have to be fixed and 2 outside (2 Jan). All five were written again in their simplest form. Fifth check, only of those parts: 2 differences and 4 smaller points, all six stay (Sabian, 2 Jan, reasons in `LOG.md`)
 - [x] Step 3: first lock, 11 files, tag `tests-locked` (Sabian, 2 Jan)
 - [x] Step 4: table and `functions.wgsl`, all ten small tests pass on the first try (builder, 2 Jan)
-- [ ] Step 5: `engine.wgsl` and `engine.ts`, done when `quick` passes
+- [x] Step 5: `engine.wgsl` and `engine.ts`, `quick` passes on the first try, 35 of 35 files (builder, 2 Jan)
+- [ ] Step 5b: second lock, tag `harness-locked` (Sabian)
 - [x] `LOG.md` and `AI_MISTAKES.md` have one home, the repo. Agents write there, `publish.py` only copies them back and stops if the Windows copy has lines of its own (25 Dec)
 
 **5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)

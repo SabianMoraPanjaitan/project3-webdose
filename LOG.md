@@ -3252,3 +3252,20 @@ Read only, no test was run again.
 - Questions: none
 - Time: 5 min · Usage: before unknown, after unknown, cost unknown
 - Next: Sabian pushes, then the orchestrator scores this report. After a PASS: step 5b, the second lock (Sabian).
+
+## 2027-01-02 18:27 · Step 5, try 1 · checked by Claude in the planning chat, before the push
+
+Read only, no test was run again.
+
+| What | Result |
+|---|---|
+| Lock | all 11 files fit `tests/LOCK.csv`. Nothing changed in `tests/` at all since `tests-locked`, so also not in the files of the second lock |
+| Result files | 70 files, two runs of `quick`, all PASS, all from commit `37f151b`, all on nvidia |
+| `engine.wgsl` against 7.4 | read all 20 lines, `deposit`, `finish`, the record and the nine error calls next to their rule: no difference found |
+| `engine.ts` against 7.1, 7.5 and 7.6 | read the whole file: every refusal, the order of each job, the error scopes, the table hash and `shaderText()`: no difference found |
+| The two stricter refusals (seed or run number below 0 or too big, workgroup size that isn't a whole number of 1 or more) | fine. They only refuse more, and no number in a dose changes |
+| Files the builder may not see | none of its 40 tool calls names `tests/stub/`, `results/b1/`, `B1_RESULTS.md` or `B1_GEANT4_REVIEW.md` |
+
+**Correction:** the heading of the builder's report says "low effort". The saved session says medium, for the whole step, as Sabian decided on 2 Jan.
+
+**What this shows, and what it doesn't:** the engine agrees with our own reference in Python, photon by photon for the first 1,000 photons of three beams, and in the dose of 200,000 photons (test 16 d). That doesn't show that it agrees with Geant4. That's B1. Not tested yet: runs of 14 million photons (step 6), jobs in reverse order and workgroups of 32 and 128 (step 8).
