@@ -3471,5 +3471,5 @@ Read only, no test was run again.
 - Failed on the way: no run failed. The first draft had one number without a source, fixed before the commit (`AI_MISTAKES.md`). The builder tried to open the page with its own browser tool, which couldn't connect.
 - Not checked: another browser, an older browser, another card, a card that fails test 3, no WebGPU, a lost device, an error of the card during a run, a broken rule of 9.2, a `b1_status.json` that exists (right or with a wrong hash), other photon numbers, an empty photon field, a small screen. Sabian didn't say separately that the drawings were gone after each refusal, only that the curve was back afterwards. The code removes them before it reads the fields (line 208). The time on the page is one single measurement and not a speed result.
 - Questions: none
-- Time: 7 min, with Sabian's clicking · Usage: before used 60% (remaining 40%), after unknown
+- Time: 7 min, with Sabian's clicking · Usage: before used 60% (remaining 40%), after used 64% (remaining 36%), cost 4%
 - Next: Sabian pushes, then the orchestrator scores this report. After a PASS: Sabian's design round, `page` again, his second outside code review, then step 8 (checker).
