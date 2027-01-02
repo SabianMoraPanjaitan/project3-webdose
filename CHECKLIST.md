@@ -3,7 +3,7 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (2 Jan 2027): steps 0 to 7 of the build are done. The engine runs on the graphics card and passes `quick` and `big`. All tests are locked (tags `tests-locked` and `harness-locked`). The page works and gives the same numbers. Next: Sabian's second outside code review, then step 8. The design of the page comes after B1
+## Where we are (2 Jan 2027): steps 0 to 7 of the build are done. The engine runs on the graphics card and passes `quick` and `big`. All tests are locked (tags `tests-locked` and `harness-locked`). The page works and gives the same numbers. Next: step 8. The design of the page comes after B1
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
@@ -83,10 +83,10 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Step 5b: second lock, 23 files now, tag `harness-locked` (Sabian, 2 Jan)
 - [x] Step 6: `big` passes on the first try, one job takes less than 10 ms (builder, 2 Jan)
 - [x] Step 7: the page, plain. `page` passes on the first try, all 1,112 numbers equal (builder, 2 Jan)
-- [ ] Try the page in another browser and on a phone, then the second outside code review
+- [x] Second outside code review, on the page: 3 small points, nothing changes now (Sabian, 2 Jan)
 - [ ] Step 8: Astra checks the whole engine and the page in a clean copy
 - [ ] Steps 9 and 10: Sabian approves the engine (tag `engine-v0.1-a0`) and starts B1
-- [ ] After B1 and the hidden case: Sabian designs the look of the page, then `page` and step 8 again
+- [ ] After B1 and the hidden case: Sabian designs the look of the page, then `page` and step 8 again. Also free the link of the save button, and try other browsers and a phone
 - [x] `LOG.md` and `AI_MISTAKES.md` have one home, the repo. Agents write there, `publish.py` only copies them back and stops if the Windows copy has lines of its own (25 Dec)
 
 **5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)

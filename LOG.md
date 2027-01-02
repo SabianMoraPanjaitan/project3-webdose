@@ -3494,3 +3494,17 @@ Read only, no test was run again.
 **What it costs later:** a change of the page means step 8 again, before the new version gets a tag (section 10). The result of B1 stays valid, as long as the SHA-256 of the shader stays the same.
 
 **Next:** try the page in another browser, Sabian's second outside code review (with the page), then step 8.
+
+## 2027-01-02 19:47 · After step 7 · outside code review of the page, decision by Sabian, written down by Claude in the planning chat
+
+Sabian ran his second cloud review (`/code-review ultra`, several Claude agents) on a separate copy, in which the only change was the page from step 7 (`page.ts`, `index.html`, `page.css` and the new rows in `constants.csv`). No serious bug, 3 small points. A Claude session read the code for each one, and all three are real. None changes a dose.
+
+| # | Where | What | Sabian |
+|---|---|---|---|
+| 1 | `engine/page.ts`, `readSettings` | `photonsPerJob: 200000` is typed in and not read from `constants.csv`. The two are equal today, and the job size can't change the dose (test 17) | stays. **If `photons_per_job` in `constants.csv` ever changes, this line has to change too.** No test notices a difference: the check of the numbers only lists it for `page.ts` |
+| 2 | `engine/page.ts`, `readBack` | the handling of the three error scopes also stands in `engine.ts` | stays. It works, and sharing it would mean changing the engine |
+| 3 | `engine/page.ts`, `save` | the link for `dose.json` is never freed, so each click keeps a small file in memory until the page is closed. The saved file is right | fixed in his design round, after B1 and the hidden case |
+
+Nothing in `engine/` or `tests/` changes now. Nobody has tried the page in another browser yet.
+
+**Next:** step 8, the checker.
