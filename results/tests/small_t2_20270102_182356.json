@@ -1,0 +1,20 @@
+{
+  "command": "small",
+  "test": "2",
+  "name": "Decimal unit()",
+  "seed": 2000200,
+  "shader_sha256": "c1ee1708180660ffce4ad9b267acaa153bd12fb3cec9b059b98077483691e302",
+  "commit": "37f151b",
+  "engine_js_sha256": "d79da7af94de31c287a0266226ab8f66174a97f38b60f94f63522d85f234c772",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "exact 2^-24 and 1 - 2^-24",
+  "measured": "u(0)=5.96046448e-08, u(max)=0.99999994",
+  "inputs": {},
+  "status": "PASS"
+}

@@ -3158,3 +3158,97 @@ Read only, no test was run again.
 **Why the numbers equal those of the tester's stand-in engine** (like chi-square 114.86, 58.52 and 53.62): same seeds, and section 7.3 gives every formula and every function name. So two right versions have to give the same numbers.
 
 **Still without a real test:** `slice_of`, `bin_of`, `counts` and the record. Step 5 uses them for the first time.
+
+## 2027-01-02 18:24 · Step 5, try 1 · builder, Claude Opus 5.6, low effort
+- Prompt: step-05_v1
+- Result: PASS. `quick` gave exit code 0 and 35 files with PASS, from commit `37f151b`. Run twice, both times everything passed.
+- Numbers, from the second run (`results/tests/<name>_20270102_182403.json`, small tests `..._182356.json`. First run: `..._182303.json` and `..._182257.json`). Test 8 draws a new secret seed each time, so both runs are given where they differ:
+
+| Test | Measured | Limit | File |
+|---|---|---|---|
+| 1 Philox | 0 wrong of 3 official and 4,096 random | 0 | `small_t1` |
+| 2 `unit` | 5.96046448e-08 and 0.99999994, test says exact | 2^-24 and 1 - 2^-24 | `small_t2` |
+| 3 `log` 0.5 to 2 | 1.74e-07 | 2^-21 = 4.77e-07 | `small_t3` |
+| 3 `log` elsewhere | 3.33 ULP (`unit`), 1.87 ULP (energies) | 4 ULP | `small_t3` |
+| 3 `exp` | 0.609 of the limit | 3 + 2 times \|x\| ULP | `small_t3` |
+| 3 sine, cosine | 3.45e-07, 3.98e-07 | 2^-11 = 4.88e-04 | `small_t3` |
+| 3 division, `inverseSqrt` | 1.96 ULP, 1.33 ULP | 2.5 ULP, 2 ULP | `small_t3` |
+| 4 table | 0 of 512 different, halfway 0.00032%, 10 keV 0.00001%, 512 keV 0.00013% | 0, 0.002%, 0.01%, 0.01% | `small_t4` |
+| 5 dose counter | all exact | exact | `small_t5` |
+| 6 photon numbers | 0 wrong of 4,194,304 | 0 | `small_t6` |
+| 7 start square | 0 outside, chi-square 114.86 | 0, below 180.8 | `small_t7` |
+| 10 scatter angle | chi-square 58.52, energy 0.000018%, 0 false | below 111.1, 0.0005%, 0 | `small_t10` |
+| 11 a) | old · new 0.000001, parts 0.000000 (as printed), chi-square 53.62, close to -z 34.45 | 0.0005, 0.001, below 89.9 | `small_t11a` |
+| 15 a) | 22, 18, 6, 21, 2, 17, 21, 23, 2, test says exact | exactly the right number | `small_t15a` |
+| The nine `check` calls | 9/9 exact | each exactly once | `quick_t15_static` |
+| Numbers without a source | 0 | 0 | `quick_tconstants` |
+| 14, rules of 9.2 | OK in all 11 runs | exactly true | `quick_t14_8a`, `_8b`, `_8c`, `_11b`, `_15c`, `_16a`, `_16b`, `_16c`, `_17_J`, `_17_J2`, `_17_65536` |
+| 8 a) 510.99891 keV | words 14 and 15: 0 photons different. Start 1.19e-07 cm. Path and place 0.052 of the limit (first run), 0.050 (second). Cosine 0. Direction 3.37e-07, 3.17e-07. Slice and type: 0 wrong | 20. 0.00001. 1. 0.00001. 0.001. 0 | `quick_t8a` |
+| 8 b) 30 keV | 0 different. Start 0. Path and place 0.016, 0.015. Cosine 0. Direction 3.30e-07, 3.17e-07. 0 wrong | same | `quick_t8b` |
+| 8 c) 511 keV, tilted | 0 different. Start 2.38e-07. Path 0.052, 0.050. Place 0.058, 0.043. Cosine 0. Direction 3.06e-07, 2.93e-07. 0 wrong | same | `quick_t8c` |
+| 8, word 0 and the two counter sums | part of the PASS, no number of their own in the file | exact | `quick_t8a`, `b`, `c` |
+| 11 b) | 0.000000 (as printed), 949 photons | 0.0005 | `quick_t11b` |
+| 15 b) direction 1.2 | word 2266 = 823, finished = 177, 0 photons different | 700 to 950, sum 1,000, 20 | `quick_t15b` |
+| 15 b) 5 keV and table of 5 | part of the PASS, no number of their own in the file | word = 1,000, rest 0 | `quick_t15b` |
+| 15 c) | 0.0000% | 0.5% | `quick_t15c` |
+| 16 a) | OK | the row of test 16 | `quick_t16a` |
+| 16 b), 16 c) | 74 and 60 photons without a hit, sums and bins right | 130 | `quick_t16b`, `quick_t16c` |
+| 16 d) | slices 0.0004%, side profiles 0.0138%, picture 0.0016%, 0 wrong zeros | 0.1%, 0.5%, 0.5%, 0 | `quick_t16d` |
+| 17 short | all identical | identical | `quick_t17s` |
+| 22 | OK, every refusal and the six error scopes | all | `quick_t22` |
+
+- SHA-256 of the final shader: `324d26cbf3694915b2a29b38bdc2ffdf92f920be97e55b72edc7d988dad729cf`
+- The rule behind each part, section 7.4 (lines in `engine/engine.wgsl`):
+
+| Part | Rule, quoted | Line |
+|---|---|---|
+| 1 | "if id = 0: store seed, run number and photons in words 2269 to 2271. if !in_job(id): end" | 44 to 50 |
+| 2 | "photon = photon_number(id); p = start_point(photon); d = direction; E = start_energy" | 52 to 55 |
+| 3 | "for step = 1, 2, ... 200" | 60 |
+| 4 | "w = draws(photon, step, 0)" | 62 |
+| 5 | "E not from 10 to 512? error 2260, stop this photon" | 64 |
+| 6 | "m = mu(E); m.x + m.y not from 0.09 to 6? error 2261, stop" | 66, 67 |
+| 7 | "path = max(-log(unit(w.x)), 0) / (m.x + m.y); not from 0 to 1000? error 2262, stop" | 69, 70 |
+| 8 | "p = p + path * d" | 72 |
+| 9 | "inside = 0 <= p.z < 30 and -15 < p.x < 15 and -15 < p.y < 15" | 78 to 80 |
+| 10 | "not inside: if step = 1: no hit + 1. left + 1; add64(1110, counts(E)); finish" | 82 to 91 |
+| 11 | "k = slice_of(p.z), bx = bin_of(p.x), by = bin_of(p.y). one of them not from 0 to 29? error 2263, stop. if step = 1: first hits[k] + 1" | 93 to 99 |
+| 12 | "if unit(w.y) * (m.x + m.y) < m.y: photoelectric + 1; deposit(counts(E)); finish" | 103 to 109 |
+| 13 | "Compton + 1; s = scatter(photon, step, E); not s.ok? error 2264, stop" | 111 to 114 |
+| 14 | "s.energy not from 1 to E? error 2265, stop" | 116 |
+| 15 | "t = turn(d, s.cosine, pi * (2 * unit(w.z) - 1)). t.w not from 0.99 to 1.01? error 2266, stop. t.xyz · t.xyz not from 0.9999 to 1.0001? error 2267, stop" | 118 to 120 |
+| 16 | "ends = s.energy <= cutoff; e_new = 0 if ends, else s.energy" | 126, 127 |
+| 17 | "deposit(counts(E) - counts(e_new))" | 129 |
+| 18 | "if ends: cutoff + 1; finish" | 131 to 135 |
+| 19 | "E = e_new; d = t.xyz" | 137, 138 |
+| 20 | "still alive after step 200: error 2268, stop" | 141 |
+| deposit | "`add64(k, n)`, then `add64(210 + 30k + bx, n)`. If k is 5, 15 or 25: with \|p.y\| < 2 also the x profile at bx, and with \|p.x\| < 2 also the y profile at by" | 21 to 31 |
+| finish | "finished + 1, `add64(1111, photon)`, end" | 34 to 36, and the `return` after each call |
+| error | "`check` adds 1 to that one word, then end. No dose, not finished" | `return` in 64, 67, 70, 96, 114, 116, 119, 120. After 141 the function ends |
+| record | "start in line 2, path and place after line 8, slice and type in line 10 to 13, cosine and direction after line 15, only for step 1. Words 14 and 15 when the photon ends. Not after an error: then both stay 0" | 6 to 14, 56, 57, 73 to 76, 85, 100, 105, 112, 121 to 124, 37, 38 |
+
+- Section 7.5 (lines in `engine/engine.ts`):
+
+| Row | Rule, quoted | Line |
+|---|---|---|
+| Device | "the caller makes it. Default limits are enough" | 114, only the device of the caller is used |
+| Refuse | "a setting that is NaN or infinite" and all others of that row | 29 to 56, table hash 60 to 63, lost device 121 |
+| Run number | "the caller picks it" | 72 to 77, only passed on |
+| Start | "new buffers for every run, all 0" | 131 to 135 |
+| Each job | "write the settings, encode the job, then one submit with ceil(job photons / workgroup size) workgroups" | 156 to 163 |
+| Jobs | "queue them without waiting. The last one may be smaller" | 150 to 155 |
+| Job time | "The number stands as `photons_per_job` in `constants.csv`" | the row `photons_per_job`. Measuring is step 6 |
+| Errors | "three error scopes (validation, out-of-memory, internal) around buffers, pipelines and every submit", "no partial result" | 89 to 112, setup 130 and 147, jobs 154 and 165, destroy and throw 170 to 172 |
+| Reading back | "once, after the last job, by the caller" | 169, `run()` only gives the two buffers |
+| 64-bit | "`BigInt(high) * 4294967296n + BigInt(low)`" | caller, not in `run()` |
+| `gap` (7.1) | "0.1 / (size of the direction part at right angles to that side), from the numbers in `Settings`, before anything is rounded to 32-bit" | 57 |
+| `shaderText()` (5) | "one line `const NAME = 123;` for each entry of `layout.json`, in its order, each ending with LF, then `functions.wgsl`, then `engine.wgsl`, both unchanged and with nothing in between" | 177 to 180 |
+
+- Files changed: `engine/engine.wgsl`, `engine/engine.ts`, `engine/constants.csv`, 70 result files, `LOG.md`, `AI_MISTAKES.md`. `functions.wgsl` not changed.
+- Commands: `tsc -p .`: no error. `build/check_engine.py`: `True 0 error(s)` and `True 9/9 exact`, file deleted afterwards. `python tests/run.py quick` (twice): exit 0, about 45 s each.
+- Failed on the way: nothing. No test failed.
+- Two small choices, more strict than the row "Refuse": `run()` also refuses a seed or run number that is negative or doesn't fit in 32 bits, because it would silently become another seed. And a `workgroupSize` that isn't a whole number of 1 or more.
+- Not checked: `reverseJobs` and `workgroupSize` 32 and 128 are built, but `quick` doesn't use them (17 full does, step 8). Errors 2262 to 2265, 2267 and 2268 never happened in a real run, they can't be caused from outside. No run with 14 million photons yet (step 6). The graphics driver may keep its own shader cache. Before the first run I saw that the charger was in, the screen wasn't locked and the computer was quiet. I didn't see the Chrome window itself.
+- Questions: none
+- Time: 5 min · Usage: before unknown, after unknown, cost unknown
+- Next: Sabian pushes, then the orchestrator scores this report. After a PASS: step 5b, the second lock (Sabian).

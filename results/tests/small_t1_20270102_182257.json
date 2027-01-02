@@ -1,0 +1,22 @@
+{
+  "command": "small",
+  "test": "1",
+  "name": "Philox",
+  "seed": 3541178408,
+  "shader_sha256": "00f5887e332fbe578229ec61440468f041c6911222aeb953e15d48cb15b64f20",
+  "commit": "37f151b",
+  "engine_js_sha256": "d79da7af94de31c287a0266226ab8f66174a97f38b60f94f63522d85f234c772",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "0 mismatches (3 official + 4096 random)",
+  "measured": "official_bad=0, random_bad=0",
+  "inputs": {
+    "t1_secret_seed": 3541178408
+  },
+  "status": "PASS"
+}

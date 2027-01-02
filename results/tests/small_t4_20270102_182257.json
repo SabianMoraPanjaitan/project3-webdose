@@ -1,0 +1,20 @@
+{
+  "command": "small",
+  "test": "4",
+  "name": "Table",
+  "seed": 2000400,
+  "shader_sha256": "7d8b329dc8de602d9dc36bc2724b790e8f705a144d1177846b9be3f23ac8d42f",
+  "commit": "37f151b",
+  "engine_js_sha256": "d79da7af94de31c287a0266226ab8f66174a97f38b60f94f63522d85f234c772",
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "isFallbackAdapter": false
+  },
+  "driver": "610.91",
+  "chrome": "159.0.8154.113",
+  "limit": "tab_bad=0; half<=0.002%; edges<=0.01%",
+  "measured": "tab_bad=0, half=0.00032%, e10=0.00001%, e512=0.00013%",
+  "inputs": {},
+  "status": "PASS"
+}
