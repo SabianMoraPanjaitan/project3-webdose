@@ -3399,3 +3399,15 @@ Read only, no test was run again.
 - **Test 12 is the first comparison of our engine with the 10 Geant4 runs** (hits and energy that leaves, not the dose per slice): Compton 0.020% away (limit 0.12%), photoelectric 0.014% (0.4%), energy that leaves 0.019% (0.11%). One seed, so it's one sample and not two: the second run gave the same numbers on purpose.
 - This isn't B1. B1 is about the dose in every slice, with 10 runs of our own.
 - Time of one job: 9.2 and 5.3 ms for 200,000 photons. These are two single measurements and not a speed result. Speed is B2.
+
+## 2027-01-02 19:13 · Before step 7 · decisions by Sabian about the page, written down by Claude in the planning chat
+
+| Question | Sabian's answer |
+|---|---|
+| Is an extra file `engine/page.css` for the styling OK? It isn't in the file list of section 5 | yes. The rule `default-src 'self'` of our own server blocks a `<style>` block in `index.html` (tried in Chrome by the orchestrator). Only sizes, places and colours go in there, never a number or a text that belongs to the result |
+| Does the page also refuse the seeds of the hidden case, 3,000,000 to 3,999,999? Section 7.5 only names the seeds of B1 | yes. Section 9.1 keeps them for the hidden case only |
+| How does the page look? | plain first. After step 7 has passed, Sabian designs the look himself in a separate round. Then `page` runs again, then his second outside code review, then step 8 |
+
+`METHODOLOGY.md` is locked and doesn't change: the first answer adds a file, and the second one makes the page stricter. No limit, test or dose changes.
+
+**Claude's mistake:** the `<style>` block was Claude's idea, without looking at the server's rule in section 3 first.
