@@ -3063,3 +3063,11 @@ May stay: 0
 **Next:** Sabian pushes, the orchestrator reads this, then step 3: `python tests/run.py lock 1`, commit, tag `tests-locked`. After the lock `METHODOLOGY.md` can't change without a new lock.
 
 No limit is looser.
+
+## 2027-01-02 17:52 · Step 2, the checker's answer to the decision · written down by Claude in the planning chat
+
+Sabian showed the checker (GPT Astra) the reasons for the six points. Its answer, pasted by Sabian: it accepts all six, and votes for going on with the first lock. 45 and 46 count as known limits of how well the tests notice broken answers. E10 is fine together with the new line about `again`. It also thinks that another rewrite could bring more problems than it solves.
+
+It added one thing about 45: the saved result files show 1 bad photon for each of the two planted mistakes, but not at which energy.
+
+It asked for Sabian's decision with date and reasons before the lock. That's the entry above and section 10. Its original report with FAIL stays as it is.
