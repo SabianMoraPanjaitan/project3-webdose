@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photon dose in water</title>
+  <link rel="stylesheet" href="page.css">
+  <script type="module" src="../build/engine/page.js"></script>
+</head>
+<body>
+  <h1>Photon dose in water</h1>
+
+  <section>
+    <h2>Graphics card</h2>
+    <p id="card"></p>
+    <p id="card-test" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Settings</h2>
+    <p><label for="photons">Photons</label> <input id="photons" type="number" value="14000000" autocomplete="off"></p>
+    <p><label for="seed">Seed</label> <input id="seed" type="number" value="2000900" autocomplete="off"></p>
+    <p>
+      <button id="run" type="button" disabled>Run</button>
+      <button id="save" type="button" disabled>Save dose.json</button>
+    </p>
+    <p id="status" role="status"></p>
+  </section>
+
+  <section id="result" hidden>
+    <h2>Result</h2>
+    <p id="numbers"></p>
+    <p id="how-sure"></p>
+    <h3>Depth curve</h3>
+    <svg id="curve" role="img" aria-label="Depth curve"></svg>
+    <h3>Dose picture from the side</h3>
+    <svg id="picture" role="img" aria-label="Dose picture from the side"></svg>
+  </section>
+</body>
+</html>
