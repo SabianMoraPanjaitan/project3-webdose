@@ -3,7 +3,7 @@
 The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If one has to change, write the date and the reason at the bottom.
 
 
-## Where we are (2 Jan 2027): steps 0 to 5 of the build are done. The engine runs on the graphics card and passes `quick`. Next is Sabian's second lock (step 5b)
+## Where we are (2 Jan 2027): steps 0 to 6 of the build are done. The engine runs on the graphics card and passes `quick` and `big`. All tests are locked (tags `tests-locked` and `harness-locked`). Next is step 7, the page
 
 **Done**
 - [x] Geant4 reference: test locked (`b1-locked`), 10 final runs, all checks passed
@@ -80,7 +80,9 @@ The questions are fixed since 23 Dec 2026 (full version in `project3.md`). If on
 - [x] Step 3: first lock, 11 files, tag `tests-locked` (Sabian, 2 Jan)
 - [x] Step 4: table and `functions.wgsl`, all ten small tests pass on the first try (builder, 2 Jan)
 - [x] Step 5: `engine.wgsl` and `engine.ts`, `quick` passes on the first try, 35 of 35 files (builder, 2 Jan)
-- [ ] Step 5b: second lock, tag `harness-locked` (Sabian)
+- [x] Step 5b: second lock, 23 files now, tag `harness-locked` (Sabian, 2 Jan)
+- [x] Step 6: `big` passes on the first try, one job takes less than 10 ms (builder, 2 Jan)
+- [ ] Step 7: the page, done when `page` passes. Then Sabian's second outside code review, before step 8
 - [x] `LOG.md` and `AI_MISTAKES.md` have one home, the repo. Agents write there, `publish.py` only copies them back and stops if the Windows copy has lines of its own (25 Dec)
 
 **5. Paper**, after the methodology. It doesn't hold up the build (new folder `paper/`, for people. `research/` stays as the evidence)

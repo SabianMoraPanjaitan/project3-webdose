@@ -3389,3 +3389,13 @@ Read only, no test was run again.
 - Questions: none
 - Time: 4 min · Usage: before used 49% (remaining 51%), after used 51% (remaining 49%), cost 2%
 - Next: Sabian pushes, then the orchestrator scores this report. After a PASS: step 7, the page (builder).
+
+## 2027-01-02 19:05 · Step 6, try 1 · checked by Claude in the planning chat, before the push
+
+Read only, no test was run again.
+
+- All 23 locked files fit `tests/LOCK.csv`. Since `harness-locked` only `LOG.md` and 40 new result files changed, nothing in `engine/` or `tests/`.
+- All 40 files say PASS, from commit `1a57d0e`, on nvidia, with the shader `324d26cb...`. The numbers in the builder's table are the ones in the files.
+- **Test 12 is the first comparison of our engine with the 10 Geant4 runs** (hits and energy that leaves, not the dose per slice): Compton 0.020% away (limit 0.12%), photoelectric 0.014% (0.4%), energy that leaves 0.019% (0.11%). One seed, so it's one sample and not two: the second run gave the same numbers on purpose.
+- This isn't B1. B1 is about the dose in every slice, with 10 runs of our own.
+- Time of one job: 9.2 and 5.3 ms for 200,000 photons. These are two single measurements and not a speed result. Speed is B2.
