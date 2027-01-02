@@ -3346,3 +3346,9 @@ Read only, no test was run again.
 **Decided by Sabian:** the 16 in `toString(16)` gets no row of its own in `constants.csv`. It only turns the hash into text and has nothing to do with the dose. The check of the numbers passes, because the file already has a 16 for something else.
 
 **Still open:** nobody has tried an older browser. That comes with the page (step 7).
+
+## 2027-01-02 18:53 · Step 5b · Sabian, second lock
+
+- Result: PASS
+- `python tests/run.py lock 2` added 12 files to `tests/LOCK.csv`, 23 now. All 23 hashes checked again with `sha256sum`. `engine/` and `tests/` were the same as in commit `eaa1af5`, which passed `quick`. Tag: `harness-locked`.
+- Next: step 6, builder.
