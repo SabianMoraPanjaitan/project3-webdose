@@ -60,7 +60,8 @@ function checkSettings(s: Settings, workgroupSize: number): number {
 async function checkTable(table: Float32Array<ArrayBuffer>): Promise<void> {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", table));
   const expected = JSON.parse(await loadText("table.json")).table_sha256;
-  if (digest.toHex() !== expected) throw new Error("refused: table hash");
+  const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (hex !== expected) throw new Error("refused: table hash");
 }
 
 // The uniform buffer of section 7.1, in its order.
@@ -116,8 +117,7 @@ export async function run(device: GPUDevice, table: Float32Array, s: Settings): 
   const gap = checkSettings(s, workgroupSize);
   const tableCopy = new Float32Array(table);
   await checkTable(tableCopy);
-  const layout: Record<string, number> = JSON.parse(await loadText("layout.json"));
-  const code = await shaderText();
+  const { layout, code } = await loadShader();
   if ((await Promise.race([device.lost, Promise.resolve(null)])) !== null) throw new Error("refused: the device is lost");
 
   const buffers: GPUBuffer[] = [];
@@ -173,9 +173,15 @@ export async function run(device: GPUDevice, table: Float32Array, s: Settings): 
   }
 }
 
-// The final shader of section 5.
-export async function shaderText(): Promise<string> {
-  const layout: Record<string, number> = JSON.parse(await loadText("layout.json"));
+// Loads the three files once. Gives the layout and the final shader of section 5.
+async function loadShader(): Promise<{ layout: Record<string, number>; code: string }> {
+  const [layoutText, functions, engine] = await Promise.all(
+    ["layout.json", "functions.wgsl", "engine.wgsl"].map(loadText));
+  const layout: Record<string, number> = JSON.parse(layoutText);
   const lines = Object.entries(layout).map(([name, value]) => `const ${name} = ${value};\n`);
-  return lines.join("") + await loadText("functions.wgsl") + await loadText("engine.wgsl");
+  return { layout, code: lines.join("") + functions + engine };
+}
+
+export async function shaderText(): Promise<string> {
+  return (await loadShader()).code;
 }
