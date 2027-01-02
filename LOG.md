@@ -2903,3 +2903,48 @@ May stay: 0
 - Questions: none.
 - Time: 26 min · Usage: before used unknown, after used 32% (remaining 68%), cost unknown
 - Next: Sabian pushes, then checker runs the short fifth check (reads only the five rewritten parts and what they touch). If 0 differences left: step 3, Sabian's first lock (`tests-locked`).
+
+## 2027-01-02 17:13 · Step 2, try 11 · tester, Gemini Helium, high
+- Prompt: step-02_v20
+- Result: PASS
+- Commit tested: `32bd4b6` (not pushed). Base: `b35390e` (clean on entry; `git diff --stat 979ad57 HEAD -- tests engine` printed nothing).
+- `git diff --stat b35390e 32bd4b6`:
+  - `tests/checks.py`: +4 / -2 (6 lines changed)
+  - `tests/wrong_versions.py`: +19 / -40 (59 lines changed)
+  - Total: 2 files changed, 23 insertions(+), 42 deletions(-). Nothing in `engine/`, `tests/stub/`, `tests/harness.ts`, `tests/run.py`, `METHODOLOGY.md`, `B1_TEST.md`, or `geant4-reference/`.
+
+### The two parts
+
+| Part | What changed (file and line) | Run where mistake was refused (with result file) |
+|---|---|---|
+| 1. Point 16 (non-dict `run` in `judge_stub_t17_case`) | `tests/checks.py`: lines 3412–3413 add `if not isinstance(run_obj, dict): return False, ["missing_or_invalid_run"], meta_errs` right after the first `verify_engine_run_meta` call (covers all 17 cases and preserves `meta_errs`); line 3429 simplified to `if not judge_errs:`. `tests/wrong_versions.py`: lines 1760–1778 extend the existing field-mutation loop to also mutate `("run",)` itself (delete, `"wrong"`, `null`) on `entry_ok = {"name": cname, "run": r_ok_obj}`, keeping all check names. | New judge in `selftest_tmeta_20270102_171247.json`: 17 cases, `tried=7916`, `ok=0` (0 accepted). Direct check on `32bd4b6`: all 17 × 5 non-dict `run` values (missing, `null`, `[]`, `7`, `"x"`) returned `False`, `judge_errs=["missing_or_invalid_run"]`, `meta_errs=["17_stub: missing_run"]`. Old judge (throwaway copy in `build/`, deleted afterwards): `tried=7916`, `ok=6` (`del`/`"wrong"`/`null` on `run` in `ignore photonsPerJob` and `ignore reverseJobs`). Real Chrome `stub_t17_20270102_165601.json`: 17/17 `ok: true`. |
+| 2. Cleanup from try 10 | `tests/wrong_versions.py`: lines 29–30 import `_t17_get_path` and `_t17_set_path` from `checks`; line 1731 uses `_t17_set_path`; lines 1760–1778 use `_t17_get_path` and `_t17_set_path` and collapse the three mutation blocks into one loop (`("del", "wrong", "null")`); line 1707 changes comment `"fifth check rewrite"` to `"fix after the fourth check"`; line 779 changes `layout_e11_{abs(hash(lbl_ll))}.json` to fixed `layout_e11.json`. `tests/checks.py`: line 954 removes unused `if layout_path.parent.name else layout_path.name` from `load_layout_json`. | Behavior unchanged; verified by `selftest_tconstants_20270102_171247.json` (all 5 `load_layout_json` error cases report `layout_e11.json` with `ValueError` and no full path; `RIGHT` returns §7.6 dict) and `selftest_tmeta_20270102_171247.json` (all 601 check names preserved, 0 missing, 0 added). |
+
+- Differences from prompt wording: none.
+- Numbers:
+
+| What | Measured | Limit | Result file |
+|---|---|---|---|
+| `selftest` total checks | 601 (601 previous names kept, 0 missing, 0 added) | all pass | `selftest_summary_20270102_171247.json` |
+| `selftest` wrong versions passed | 0 | 0 | `selftest_summary_20270102_171247.json` |
+| `selftest` `b1_statistics` wrong answers | 0 | 0 | `selftest_summary_20270102_171247.json` |
+| `stub_t17` field mutations (new judge) | 7,916 tried, 0 ok | 0 ok | `selftest_tmeta_20270102_171247.json` |
+| `stub_t17` field mutations (old judge probe, deleted) | 7,916 tried, 6 ok | (expected to catch) | throwaway copy in `build/` |
+| `stub` small tests | 10/10 PASS (nvidia ampere, driver 610.91, Chrome 159.0.8154.113) | all PASS | `stub_t*_20270102_165601.json` |
+| `stub` wrong versions caught | 94/94 | 94/94, 0 escapes | 22 `stub_*_20270102_165601.json` files |
+| `stub_t17` cases | 17/17 `ok: true` | 17/17 | `stub_t17_20270102_165601.json` |
+| `stub` worst test 3 metrics | log_unit_abs_mid=1.74e-07, log_unit_ulp_out=3.33, log_energy_ulp=1.87, exp_ulp_ratio=0.609, sin_abs=3.45e-07, cos_abs=3.98e-07, div_ulp=1.96, invsqrt_ulp=1.33 | 2^-21, 4, 4, 1, 2^-11, 2^-11, 2.5, 2 | `stub_t3_20270102_165601.json` |
+| `tsc -p .` | exit 0, no errors | 0 | terminal |
+
+- Files changed: `tests/checks.py`, `tests/wrong_versions.py`, 55 new result files (`33` `selftest_*_20270102_171247.json`, `22` `stub_*_20270102_165601.json`), `LOG.md`, `AI_MISTAKES.md`.
+- Commands:
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py selftest; echo $?` → `selftest: 601 version checks, slipped=0, b1_stats_wrong=0 -> PASS`, exit `0` (18m0s).
+  - `~/.local/bin/micromamba run -n webdose python tests/run.py stub; echo $?` → 22/22 `status=PASS`, 94/94 wrong versions caught, 17/17 `stub_t17` ok, exit `0` (1m14s).
+  - `~/.local/bin/micromamba run -n webdose tsc -p .; echo $?` → no output, exit `0`.
+- Failed on the way:
+  1. Initial WSL shell invocation hit PowerShell quote parsing on `PIPESTATUS` / `python3 -c`; re-ran directly without nested quoting.
+  2. `selftest` printed the expected `reference.py:834` divide-by-zero warning from the deliberate test 18 wrong-distance mutant.
+- Not checked: real engine runs, `page`, `b1`, `hidden` (unchanged), driver shader cache. Throwaway scripts/copy in `build/` are deleted.
+- Questions: none.
+- Time: 21 min · Usage: before used unknown, after used unknown, cost unknown
+- Next: Sabian pushes, then the short fifth check by the checker. 0 differences left: step 3, Sabian's first lock (`tests-locked`).

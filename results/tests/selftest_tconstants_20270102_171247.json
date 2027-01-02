@@ -1,0 +1,837 @@
+{
+  "command": "selftest",
+  "test": "constants",
+  "seed": 0,
+  "inputs": {
+    "languages": [
+      "wgsl",
+      "ts",
+      "py"
+    ]
+  },
+  "commit": "32bd4b6",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "constants",
+      "name": "RIGHT constants (incl make_table.py, 0xffff, 0x1p-23f, page.ts & index.html listed)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "0 error(s); page_listed=['page.ts:640']; html_listed=['index.html:888', 'index.html:320']",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "engine/limits.ts unsourced 7777 (gap 1)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (limits.ts:7777)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "engine/sub/helper.ts unsourced 8888 (gap 1)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (sub/helper.ts:8888)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "missing engine.ts fails (gap 1)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (missing_required:engine.ts)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "missing engine.wgsl fails (gap 1)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (missing_required:engine.wgsl)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "missing functions.wgsl fails (gap 1)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (missing_required:functions.wgsl)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "missing constants.csv fails (gap 1)",
+      "added": true,
+      "limit": "all literals sourced; required files present; layout==\u00a77.6",
+      "measured": "missing_required:constants.csv",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "missing make_table.py fails (gap 1)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (missing_required:make_table.py)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "missing page.ts allowed for quick (gap 1)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "0 error(s)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "missing page.ts fails for page/full (gap 1)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (missing_required:page.ts)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "missing index.html allowed for quick (gap 1)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "0 error(s)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "missing index.html fails for page/full (gap 1)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (missing_required:index.html)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "empty engine.ts fails (gap 1)",
+      "added": true,
+      "limit": "empty_required",
+      "measured": "1 error(s) (empty_required:engine.ts)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "empty engine.wgsl fails (gap 1)",
+      "added": true,
+      "limit": "empty_required",
+      "measured": "1 error(s) (empty_required:engine.wgsl)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "empty functions.wgsl fails (gap 1)",
+      "added": true,
+      "limit": "empty_required",
+      "measured": "1 error(s) (empty_required:functions.wgsl)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "empty constants.csv fails (gap 1)",
+      "added": true,
+      "limit": "empty_required",
+      "measured": "7 error(s) (empty_required:constants.csv, constants.csv:missing_required_columns, engine.wgsl:510.99891, functions.wgsl:0xffffu, functions.wgsl:0.5, functions.wgsl:0x1p-23f, make_table.py:510.99891)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "empty make_table.py fails (gap 1)",
+      "added": true,
+      "limit": "empty_required",
+      "measured": "1 error(s) (empty_required:make_table.py)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "empty page.ts fails (gap 1)",
+      "added": true,
+      "limit": "empty_required",
+      "measured": "1 error(s) (empty_required:page.ts)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "empty index.html fails (gap 1)",
+      "added": true,
+      "limit": "empty_required",
+      "measured": "1 error(s) (empty_required:index.html)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "whitespace-only engine.ts fails (gap 1)",
+      "added": true,
+      "limit": "empty_required",
+      "measured": "1 error(s) (empty_required:engine.ts)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "layout.json null fails (gap 2)",
+      "added": true,
+      "limit": "layout.json:not_object",
+      "measured": "2 error(s) (layout.json:not_object, engine.ts:30)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "layout.json [1] fails (E11)",
+      "added": true,
+      "limit": "layout.json:not_object",
+      "measured": "2 error(s) (layout.json:not_object, engine.ts:30)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "layout.json [null] fails (E11)",
+      "added": true,
+      "limit": "layout.json:not_object",
+      "measured": "2 error(s) (layout.json:not_object, engine.ts:30)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "load_layout_json missing fails without full path (E11)",
+      "added": true,
+      "limit": "ValueError without full path",
+      "measured": "tmpr9lmb9g9/layout_e11.json:missing",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "load_layout_json { fails without full path (E11)",
+      "added": true,
+      "limit": "ValueError without full path",
+      "measured": "tmpr9lmb9g9/layout_e11.json:parse_error:JSONDecodeError",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "load_layout_json [1] fails without full path (E11)",
+      "added": true,
+      "limit": "ValueError without full path",
+      "measured": "tmpr9lmb9g9/layout_e11.json:not_object",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "load_layout_json null fails without full path (E11)",
+      "added": true,
+      "limit": "ValueError without full path",
+      "measured": "tmpr9lmb9g9/layout_e11.json:not_object",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "load_layout_json \"a\" fails without full path (E11)",
+      "added": true,
+      "limit": "ValueError without full path",
+      "measured": "tmpr9lmb9g9/layout_e11.json:not_object",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "RIGHT load_layout_json returns object (E11)",
+      "added": true,
+      "limit": "dict == \u00a77.6",
+      "measured": "OK",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "constants.csv row missing name (gap 2)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (constants.csv:row6:missing_name)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "constants.csv row missing value (gap 2)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (constants.csv:row6:missing_value)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "constants.csv row missing source (gap 2)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (constants.csv:row6:missing_source)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "RIGHT constants.csv complete row with -15 accepted (gap 2)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "0 error(s)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "RIGHT constants.csv complete row with water.csv SHA-256 accepted (gap 2)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "0 error(s)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "constants.csv row abc with 98765 in engine.ts fails only on 98765 (gap 2)",
+      "added": true,
+      "limit": "1 error(s) (engine.ts:98765)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "RIGHT index.html comment-like script accepted and 98765 listed (gap 1)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "0 error(s); html_listed=['index.html:98765']",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "other.html comment-like script fails on 98765 (gap 1)",
+      "added": true,
+      "limit": "1 error(s) (other.html:98765)",
+      "measured": "1 error(s) (other.html:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "layout.json extra entry fails (gap 2)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (layout.json:mismatch_section_7_6)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "layout.json missing entry fails (gap 2)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (layout.json:mismatch_section_7_6)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "layout.json wrong value fails (gap 2)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (layout.json:mismatch_section_7_6)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "layout.json wrong order fails (gap 2)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (layout.json:mismatch_section_7_6)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "make_table.py unsourced number 12345",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (make_table.py:12345)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "510.9989 instead of 510.99891",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.wgsl:510.9989)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "0xffff hex literal unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (functions.wgsl:0xffffu)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "0x1p-23f hex float unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (functions.wgsl:0x1p-23f)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "RIGHT identifiers f32/vec3/i32/u32 ignored",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "0 error(s)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "leading-dot .5 unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "2 error(s) (engine.wgsl:.5, functions.wgsl:0.5)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "trailing-dot 5. unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.wgsl:5.)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "RIGHT trailing-dot 1. allowed",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "0 error(s)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "underscore integer 1_000_000 unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:1_000_000)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "BigInt literal 4294967296n unsourced",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:4294967296n)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "unparseable literal 0xZZ fails",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:UNPARSEABLE:0xZZ)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS // inside double-quoted string does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS // inside single-quoted string does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS // inside backtick template does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS /* inside string does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS number inside string literal still searched",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:9999)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "Python # inside double-quoted string does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (make_table.py:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "Python # inside single-quoted string does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (make_table.py:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS regex /\"/ before string does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS regex with / and quotes inside [...] does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS regex with escaped \\/ and quote does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS regex after return does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS regex after ( and , does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS regex inside ${...} template expr does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS for-await regex does not hide 98765",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS // comment ends at U+2028",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS // comment ends at U+2029",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS // comment ends at CR",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS regex ends at U+2028 (unterminated)",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:SCAN_ERROR:unterminated_ts_regex)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "RIGHT TS U+2028 allowed inside quoted string",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "0 error(s)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "RIGHT TS U+2029 allowed inside single-quoted string",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "0 error(s)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS number inside regex literal searched",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "TS unterminated regex fails safely",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.ts:SCAN_ERROR:unterminated_ts_regex)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "RIGHT TS division stays division and comment stays free",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "0 error(s)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "RIGHT TS compound /= division stays division and comment stays free",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "0 error(s)",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "WGSL // comment ends at U+2028",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.wgsl:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "WGSL // comment ends at U+2029",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.wgsl:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "WGSL // comment ends at U+0085",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.wgsl:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "WGSL // comment ends at U+000B",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.wgsl:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "WGSL // comment ends at U+000C",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.wgsl:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "constants",
+      "name": "WGSL // comment ends at CR",
+      "added": true,
+      "limit": "only 0, 1, 2, layout.json(\u00a77.6), constants.csv (exact match, all rows sourced)",
+      "measured": "1 error(s) (engine.wgsl:98765)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "command": "selftest",
+  "test": "11a",
+  "seed": 2001100,
+  "inputs": {
+    "n_dirs": 9,
+    "n_per_dir": 1000000,
+    "n_near_nz": 100000
+  },
+  "commit": "32bd4b6",
+  "wrong_versions_passed": 0,
+  "b1_stats_wrong_answers": 0,
+  "results": [
+    {
+      "test": "11a",
+      "name": "RIGHT reference",
+      "added": false,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000001, comp=0.000000, chi2=53.62, near_nz_chi2=34.44",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "turns as if always along z",
+      "added": false,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=2.000000, comp=2.000000, chi2=53.56, near_nz_chi2=32.67",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "g is always 1",
+      "added": false,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "NaN/Inf",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "old dot new off 0.0008 (dot only)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000801, comp=0.000800, chi2=53.62, near_nz_chi2=34.44",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "phi shifted 0.01 rad (comp only)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000001, comp=0.010000, chi2=53.16, near_nz_chi2=34.44",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "phi + 0.0009*cos(18*phi)/s (chi2 only)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000001, comp=0.000900, chi2=326.53, near_nz_chi2=34.44",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "near-pole |cos|=0.9999995 biased phi caught",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000000, comp=0.000000, chi2=700000.00",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "RIGHT near-pole |cos|=0.9999995 uniform phi",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000000, comp=0.000000, chi2=0.02",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "RIGHT near -z batch uniform phi (point 41)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000000, comp=0.000000, chi2=34.44, near_nz_chi2=34.44",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "near -z biased phi caught by chi2 only (point 41)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000000, comp=0.000998, chi2=95.05, near_nz_chi2=95.05",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "RIGHT nearNzChi2=34.44 accepted (point 41)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000000, comp=0.000000, chi2=34.44, near_nz_chi2=34.44",
+      "status": "PASS",
+      "expected": "PASS",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "nearNzChi2 missing rejected (point 41)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "missing nearNzChi2",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "nearNzChi2 null rejected (point 41)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "null/missing nearNzChi2",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "nearNzChi2 text rejected (point 41)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "NaN/Inf/invalid (nearNzChi2)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "nearNzChi2 true rejected (point 41)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "NaN/Inf/invalid (nearNzChi2)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "nearNzChi2 false rejected (point 41)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "NaN/Inf/invalid (nearNzChi2)",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "nearNzChi2=95.05 rejected (point 41)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "dot=0.000000, comp=0.000000, chi2=95.05, near_nz_chi2=95.05",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    },
+    {
+      "test": "11a",
+      "name": "omitting near_nz_chi2 in summary rejected (point 41)",
+      "added": true,
+      "limit": "dot<=0.0005; comp<=0.001; chi2<89.9",
+      "measured": "missing nearNzChi2",
+      "status": "FAIL",
+      "expected": "FAIL",
+      "ok": true
+    }
+  ]
+}
