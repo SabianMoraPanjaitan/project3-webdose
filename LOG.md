@@ -3807,3 +3807,13 @@ None.
 Sabian confirmed the power, workload and visibility conditions. I did not monitor Windows myself. Driver shader caching was not measured. No real device loss, GPU reset or physical card fault induced. The six internal error branches were verified by reading, not triggered by external inputs. No real passing B1 status was created. No B1 or hidden run, Geant4 slice comparison, or different browser or GPU.
 
 Differences left: 0
+
+## 2027-01-02 20:28 · Step 8, try 1 · checked by Claude in the planning chat
+
+Read only, no test was run again.
+
+- All 23 locked files fit `tests/LOCK.csv`. The checker only changed `LOG.md`, `AI_MISTAKES.md` and 114 new result files. Nothing in `engine/` or `tests/`.
+- Counted in the result files: 112 files of two `full` runs from commit `35c9045` (110 PASS, 2 INFO for the workgroup sizes 32 and 128, which have no limit) and 2 files of `page`, both PASS. The shader is `324d26cb...` in every file of the whole engine.
+- New compared with steps 5 and 6: test 17 in full length (jobs in reverse order, and after a new start of Chrome) gives exactly the same bits.
+- Read the whole report: 0 differences with section 7. The page showed no dose in each of the 11 cases in which the checker changed one number on purpose.
+- `README.md` still said that there's no engine code. Status, table and the prayer before step 8 (`PRAYER.md`, Sabian's wish) updated.
